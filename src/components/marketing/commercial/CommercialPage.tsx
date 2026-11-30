@@ -3,7 +3,6 @@ import { HomeChrome } from "../HomeChrome";
 import { DesignDrawing } from "./DesignDrawing";
 import { FabricationDrawing } from "./FabricationDrawing";
 import { InstallationDrawing } from "./InstallationDrawing";
-import { FieldVideo } from "./FieldVideo";
 import { PhotoBack } from "./PhotoBack";
 import {
   BladeIcon,
@@ -85,47 +84,80 @@ const STEPS = [
   },
 ] as const;
 
+const HERO_CARDS = [
+  {
+    href: "#design",
+    title: "Design",
+    body: "Site survey, permit drawings and day and night mockups.",
+  },
+  {
+    href: "#fabrication",
+    title: "Fabrication",
+    body: "Letters, cabinets and lighting built and tested to the drawing.",
+  },
+  {
+    href: "#installation",
+    title: "Installation",
+    body: "Mounted, powered and signed off on site.",
+  },
+] as const;
+
 /**
  * Public /commercial marketing page — design, fabrication, installation.
- * Server-rendered; HomeChrome + FieldVideo are the only client islands.
+ * Server-rendered; HomeChrome is the only client island.
  */
 export function CommercialPage() {
   return (
     <div
-      className={cn(
-        "marketing-bw",
-        styles.page,
-        shell.ready,
-      )}
+      className={cn("marketing-bw", styles.page, shell.ready)}
       data-testid="commercial-page"
     >
       <HomeChrome commercialLogo current="commercial" />
 
       <main id="top">
-        <section
-          className={cn(styles.bgs, styles.fadeBottom, styles.intro)}
-          id="top-intro"
-        >
+        <section className={cn(styles.bgs, styles.fadeBottom, styles.hero)}>
           <PhotoBack
-            src="/commercial/wood-letters.jpg"
-            pos="50% 40%"
-            w1={0.42}
-            w2={0.6}
+            src="/commercial/install-letters.jpg"
+            pos="50% 28%"
+            w1={0.3}
+            w2={0.72}
+            sideWash
+            priority
           />
           <div className={styles.w}>
-            <h1 className={styles.h2}>From first sketch to a lit sign.</h1>
-            <p className={styles.lede}>
-              Design, fabrication and installation, handled by one team. You
-              talk to the same people from the first visit to the day the sign
-              turns on.
+            <h1 className={cn(styles.heroTitle, styles.rise, styles.riseTitle)}>
+              Signs for commercial buildings, designed, built and installed.
+            </h1>
+            <p className={cn(styles.heroLede, styles.rise, styles.riseLede)}>
+              Procurity Commercial handles the whole sign. We survey the site,
+              draw it, fabricate it and put it on the wall, with one team and
+              one schedule.
             </p>
+            <div className={cn(styles.heroCta, styles.rise, styles.riseCta)}>
+              <a
+                className={cn(styles.b, "pc-press")}
+                href="mailto:info@procurity.pro"
+              >
+                Start a project
+              </a>
+              <a className={cn(styles.k, "pc-press")} href="#process">
+                How a project runs
+              </a>
+            </div>
+            <ul className={cn(styles.hs, styles.rise, styles.riseHs)}>
+              {HERO_CARDS.map((card) => (
+                <li key={card.href}>
+                  <a href={card.href}>
+                    <b>{card.title}</b>
+                    <span>{card.body}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section
-          className={cn(styles.bgs, styles.section)}
-          id="services"
-        >
+        <section className={cn(styles.bgs, styles.section)} id="services">
           <PhotoBack
             src="/commercial/window-store.jpg"
             pos="50% 40%"
@@ -133,7 +165,7 @@ export function CommercialPage() {
             w2={0.74}
           />
           <div className={styles.w}>
-            <div className={styles.svc}>
+            <div className={styles.svc} id="design">
               <div className={styles.svcTx}>
                 <h2 className={styles.h3}>Design</h2>
                 <p>
@@ -175,7 +207,7 @@ export function CommercialPage() {
               </div>
             </div>
 
-            <div className={cn(styles.svc, styles.svcRev)}>
+            <div className={cn(styles.svc, styles.svcRev)} id="fabrication">
               <div className={styles.svcTx}>
                 <h2 className={styles.h3}>Fabrication</h2>
                 <p>
@@ -218,7 +250,7 @@ export function CommercialPage() {
               </div>
             </div>
 
-            <div className={styles.svc}>
+            <div className={styles.svc} id="installation">
               <div className={styles.svcTx}>
                 <h2 className={styles.h3}>Installation</h2>
                 <p>
@@ -290,12 +322,15 @@ export function CommercialPage() {
           </div>
         </section>
 
-        <section className={cn(styles.bgs, styles.section)} id="process">
+        <section
+          className={cn(styles.bgs, styles.section, styles.process)}
+          id="process"
+        >
           <PhotoBack
-            src="/commercial/install-letters.jpg"
-            pos="50% 25%"
-            w1={0.52}
-            w2={0.7}
+            src="/commercial/wood-letters.jpg"
+            pos="50% 40%"
+            w1={0.55}
+            w2={0.72}
           />
           <div className={styles.w}>
             <h2 className={styles.h2}>How a project runs.</h2>
@@ -311,21 +346,6 @@ export function CommercialPage() {
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        <section className={styles.band}>
-          <div className={cn(styles.w, styles.bg2)}>
-            <div>
-              <h2 className={styles.h2}>
-                Signs go up last. The work starts first.
-              </h2>
-              <p>
-                We follow the construction schedule, so your sign is ready the
-                week the doors open.
-              </p>
-            </div>
-            <FieldVideo />
           </div>
         </section>
 

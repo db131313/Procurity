@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import { cn } from "@/lib/cn";
 import styles from "./Commercial.module.css";
 
 type Props = {
@@ -10,13 +11,23 @@ type Props = {
   w1: number;
   /** Bottom wash opacity 0–1 */
   w2: number;
+  /** Left-to-right dark gradient for hero readability */
+  sideWash?: boolean;
+  priority?: boolean;
 };
 
 /** Decorative full-bleed section photo under a dark wash. */
-export function PhotoBack({ src, pos, w1, w2 }: Props) {
+export function PhotoBack({
+  src,
+  pos,
+  w1,
+  w2,
+  sideWash = false,
+  priority = false,
+}: Props) {
   return (
     <div
-      className={styles.bgi}
+      className={cn(styles.bgi, sideWash && styles.bgiSide)}
       style={
         {
           "--pos": pos,
@@ -31,7 +42,7 @@ export function PhotoBack({ src, pos, w1, w2 }: Props) {
         alt=""
         fill
         sizes="100vw"
-        priority={false}
+        priority={priority}
         className={styles.bgiImg}
       />
       <div className={styles.wash} />
