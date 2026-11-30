@@ -138,13 +138,14 @@
 .ml2 {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .ml2 a {
-  font-size: 38px;
+  font-size: clamp(25px, 7.8vw, 30px);
+  white-space: nowrap;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   padding: 10px 0;
   opacity: 0;
   transform: translateY(18px);
@@ -175,6 +176,35 @@
   transition-delay: 0.46s;
 }
 
+.mb {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.m2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 15px;
+  color: #8b9096;
+  opacity: 0;
+  transition: opacity 0.4s 0.5s;
+}
+
+.m2 a {
+  padding: 6px 0;
+}
+
+.m2 a:hover,
+.m2 a:active {
+  color: #fff;
+}
+
+.menuOpen .m2 {
+  opacity: 1;
+}
+
 .mcta {
   display: block;
   text-align: center;
@@ -183,8 +213,8 @@
   opacity: 0;
   transform: translateY(18px);
   transition:
-    opacity 0.4s 0.54s,
-    transform 0.5s 0.54s cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 0.4s 0.58s,
+    transform 0.5s 0.58s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .ml2 a:active {

@@ -86,6 +86,7 @@ export function HomeChrome({
           >
             Commercial
           </Link>
+          <Link href="/contact">Contact</Link>
           <Link href="/login">Log in</Link>
           <Link
             href="/signup"
@@ -130,13 +131,29 @@ export function HomeChrome({
             Procurity Commercial
           </Link>
         </div>
-        <Link
-          href="/signup"
-          className={cn("bw-btn-primary pc-press", shell.mcta)}
-          onClick={() => setMenu(false)}
-        >
-          Start free
-        </Link>
+        <div className={shell.mb}>
+          <div className={shell.m2}>
+            <Link href="/contact" onClick={() => setMenu(false)}>
+              Contact
+            </Link>
+            <Link href="/terms" onClick={() => setMenu(false)}>
+              Terms
+            </Link>
+            <Link href="/privacy" onClick={() => setMenu(false)}>
+              Privacy
+            </Link>
+            <Link href="/refunds" onClick={() => setMenu(false)}>
+              Refunds and cancellation
+            </Link>
+          </div>
+          <Link
+            href="/signup"
+            className={cn("bw-btn-primary pc-press", shell.mcta)}
+            onClick={() => setMenu(false)}
+          >
+            Start free
+          </Link>
+        </div>
       </div>
     </>
   );

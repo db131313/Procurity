@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomeChrome } from "../HomeChrome";
+import { SiteFooter } from "../SiteFooter";
 import { DesignDrawing } from "./DesignDrawing";
 import { FabricationDrawing } from "./FabricationDrawing";
 import { InstallationDrawing } from "./InstallationDrawing";
@@ -373,6 +374,12 @@ export function CommercialPage() {
                 Back to Procurity
               </Link>
             </div>
+            <p className={cn(styles.mail, styles.mailWide)}>
+              Quotes are free. Work starts after you approve the design and we
+              receive the deposit. See our{" "}
+              <Link href="/terms#commercial-projects">terms</Link> and{" "}
+              <Link href="/refunds#commercial">refund policy</Link>.
+            </p>
             <p className={styles.mail}>
               Or write to{" "}
               <a href="mailto:info@procurity.pro">info@procurity.pro</a>
@@ -381,14 +388,7 @@ export function CommercialPage() {
         </section>
       </main>
 
-      <footer className={styles.footer}>
-        <div className={cn(styles.w, styles.footerInner)}>
-          <span>Procurity Commercial</span>
-          <span>
-            <a href="mailto:info@procurity.pro">info@procurity.pro</a>
-          </span>
-        </div>
-      </footer>
+      <SiteFooter onCommercial />
     </div>
   );
 }

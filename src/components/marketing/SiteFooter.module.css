@@ -1,0 +1,76 @@
+.footer {
+  border-top: 1px solid #24282c;
+  padding: 56px 0 36px;
+  color: #8b9096;
+  font-size: 14px;
+  background: #0b0d0e;
+}
+
+.footer a:hover {
+  color: #fff;
+}
+
+.w {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.fg {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 40px;
+}
+
+.fg h4 {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.fg a {
+  display: block;
+  padding: 4px 0;
+}
+
+.fg p {
+  margin-top: 8px;
+}
+
+.fl2 {
+  color: #fff;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.fb {
+  margin-top: 44px;
+  padding-top: 20px;
+  border-top: 1px solid #24282c;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.fb nav {
+  display: flex;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .fg {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 820px) {
+  .w {
+    padding: 0 32px;
+  }
+}
