@@ -114,7 +114,7 @@
   pointer-events: none;
 }
 
-.hh h2 {
+.hh h1 {
   margin: 0;
   font-size: clamp(40px, 4.9vw, 80px);
   font-weight: 800;
@@ -397,7 +397,7 @@
     max-width: none;
     text-align: center;
   }
-  .hh h2 {
+  .hh h1 {
     font-size: 36px;
   }
   .hh .cap {

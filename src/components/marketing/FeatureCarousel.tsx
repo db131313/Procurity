@@ -722,7 +722,7 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
         className={cn(styles.hh, styles.reveal, ready && styles.revealOn)}
         data-testid="car-header"
       >
-        <h2 style={{ opacity: copyOpacity }}>
+        <h1 style={{ opacity: copyOpacity }}>
           {headText.split("\n").map((line, i, arr) => (
             <span key={`${i}-${line}`}>
               {line}
@@ -737,7 +737,7 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
               Coming soon
             </span>
           ) : null}
-        </h2>
+        </h1>
         <div className={styles.cap} aria-live="polite" data-testid="car-caption">
           <span style={{ opacity: copyOpacity }}>{capText}</span>
         </div>

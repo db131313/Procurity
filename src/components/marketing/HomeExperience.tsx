@@ -119,28 +119,31 @@ export function HomeExperience({ initialCityId }: Props) {
             data-testid="home-swarm-section"
             id="map"
           >
-            <div className="mx-auto flex max-w-3xl flex-col items-center px-5 pb-4 pt-16 text-center md:pt-20">
-              <h1 className="text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl md:text-[2.75rem]">
+            <div className="mx-auto flex max-w-3xl flex-col items-center px-5 pb-4 pt-8 text-center md:pt-10">
+              <p
+                className="max-w-[560px] text-base leading-[1.4] md:text-lg"
+                style={{ color: "#C9CCCF" }}
+              >
                 Every commercial build, scored by how soon it will buy.
-              </h1>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              </p>
+              <div className="mt-4 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
                 <Link
                   href="/signup"
-                  className="bw-btn-primary pc-press h-11 px-6 text-sm"
+                  className="bw-btn-primary pc-press h-11 w-full px-6 text-sm sm:w-auto"
                 >
                   Start free
                 </Link>
                 <button
                   type="button"
                   onClick={() => openMap()}
-                  className="bw-btn-ghost pc-press h-11 px-6 text-sm"
+                  className="bw-btn-ghost pc-press h-11 w-full px-6 text-sm sm:w-auto"
                   data-testid="explore-map"
                 >
                   Explore the map
                 </button>
               </div>
             </div>
-            <div className="relative h-[min(70vh,640px)] min-h-[360px] w-full md:h-[min(75vh,720px)]">
+            <div className="relative h-[min(78svh,680px)] min-h-[360px] w-full md:h-[min(80vh,760px)]">
               {mapLoad ? (
                 <HomeSwarmMap
                   onExplore={openMap}
