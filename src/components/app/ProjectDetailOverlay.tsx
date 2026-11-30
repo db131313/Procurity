@@ -245,12 +245,22 @@ export function ProjectDetailOverlay({
 
   const p = detail?.project;
   const inPipeline = Boolean(detail?.inPipeline || added);
-  const streetLat = p?.latitude ?? project?.latitude ?? 0;
-  const streetLng = p?.longitude ?? project?.longitude ?? 0;
+  // Prefer live `project` coords unless detail matches this project (avoids stale
+  // previous-project coords while a new detail fetch is in flight).
+  const detailMatches = Boolean(detail?.project?.id === project?.id);
+  const streetLat = detailMatches
+    ? (p?.latitude ?? project?.latitude ?? 0)
+    : (project?.latitude ?? 0);
+  const streetLng = detailMatches
+    ? (p?.longitude ?? project?.longitude ?? 0)
+    : (project?.longitude ?? 0);
   const hasStreetCoords =
     Number.isFinite(streetLat) &&
     Number.isFinite(streetLng) &&
     !(streetLat === 0 && streetLng === 0);
+  const streetEnabled = isPublic
+    ? Boolean(detail?.project?.id === project?.id)
+    : true;
 
   if (paywalled) {
     return null;
@@ -267,10 +277,12 @@ export function ProjectDetailOverlay({
         <>
           {hasStreetCoords ? (
             <StreetViewHeader
+              key={project.id}
               lat={streetLat}
               lng={streetLng}
               className="w-full"
               projectId={isPublic ? project.id : undefined}
+              enabled={streetEnabled}
             />
           ) : (
             <div className="flex h-56 w-full flex-col items-center justify-center gap-3 bg-ink sm:h-72 md:h-80">
