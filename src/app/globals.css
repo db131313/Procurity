@@ -72,6 +72,8 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  /* Dark overscroll / Safari bar strip behind marketing intro */
+  background: #0b0d0e;
 }
 
 html,

@@ -7,6 +7,7 @@ import { HomeMapHero } from "./HomeMapHero";
 import { FeatureCarousel } from "./FeatureCarousel";
 import { HomeBelowBw } from "./HomeBelowBw";
 import { HomeChrome } from "./HomeChrome";
+import { useIntroThemeColor } from "./useIntroThemeColor";
 import { cn } from "@/lib/cn";
 import { SLIDES } from "@/content/carousel";
 import shell from "./HomeShell.module.css";
@@ -35,6 +36,7 @@ export function HomeExperience({ initialCityId }: Props) {
   const [introDone, setIntroDone] = useState(false);
   const [mapLoad] = useState(true);
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
+  useIntroThemeColor(!introDone);
 
   const openMap = useCallback(
     (opts?: { cityId?: string; projectId?: string }) => {
