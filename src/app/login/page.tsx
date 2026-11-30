@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { Logo } from "@/components/brand/Logo";
+import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { redirectIfAuthenticated } from "@/lib/auth/redirect-if-authenticated";
 import { safeAppNext } from "@/lib/route/safe-next";
 
@@ -65,6 +66,9 @@ export default async function LoginPage({ searchParams }: Props) {
           </p>
         </div>
       </section>
+      <div className="lg:col-span-2">
+        <SiteFooter />
+      </div>
     </main>
   );
 }

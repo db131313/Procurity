@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { Logo } from "@/components/brand/Logo";
+import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { redirectIfAuthenticated } from "@/lib/auth/redirect-if-authenticated";
 import { getPickerCity } from "@/lib/cities/picker";
+import { trialSentence } from "@/lib/company";
 import { safeAppNext } from "@/lib/route/safe-next";
 
 type Props = {
@@ -10,6 +12,7 @@ type Props = {
     city?: string;
     checkout?: string;
     tier?: string;
+    plan?: string;
     next?: string;
     code?: string;
   }>;
@@ -19,7 +22,12 @@ export default async function SignUpPage({ searchParams }: Props) {
   const sp = await searchParams;
   const city = typeof sp.city === "string" ? sp.city : null;
   const checkout = sp.checkout === "1" || sp.checkout === "true";
-  const tier = typeof sp.tier === "string" ? sp.tier : "growth";
+  const tier =
+    typeof sp.plan === "string"
+      ? sp.plan
+      : typeof sp.tier === "string"
+        ? sp.tier
+        : "growth";
   const picker = getPickerCity(city);
   const next = safeAppNext(sp.next);
   const initialPromoCode =
@@ -82,6 +90,7 @@ export default async function SignUpPage({ searchParams }: Props) {
               initialPromoCode={initialPromoCode}
             />
           </div>
+          <p className="mt-6 text-center text-sm text-slate">{trialSentence()}</p>
           <p className="mt-8 text-center text-sm text-slate">
             <Link href={city ? `/teaser/${city}` : "/"} className="font-semibold text-purple">
               Back
@@ -89,6 +98,9 @@ export default async function SignUpPage({ searchParams }: Props) {
           </p>
         </div>
       </section>
+      <div className="lg:col-span-2">
+        <SiteFooter />
+      </div>
     </main>
   );
 }

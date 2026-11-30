@@ -729,10 +729,26 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
               {i < arr.length - 1 ? <br /> : null}
             </span>
           ))}
+          {activeScreen === "measure" || activeScreen === "design" ? (
+            <span
+              className="ml-2 inline-block align-middle rounded-full border border-white/30 px-2.5 py-0.5 text-[12px] font-medium tracking-normal text-neutral-200"
+              data-testid="car-coming-soon"
+            >
+              Coming soon
+            </span>
+          ) : null}
         </h2>
         <div className={styles.cap} aria-live="polite" data-testid="car-caption">
           <span style={{ opacity: copyOpacity }}>{capText}</span>
         </div>
+        <p
+          className="mt-3 text-[12px] text-neutral-400"
+          data-testid="car-illustrative"
+          style={{ opacity: copyOpacity }}
+        >
+          Illustrative example. Companies, contacts and numbers shown are not
+          real.
+        </p>
       </div>
 
       <div
