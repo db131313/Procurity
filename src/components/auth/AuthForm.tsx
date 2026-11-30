@@ -73,8 +73,10 @@ export function AuthForm({
   const [promoCode, setPromoCode] = useState(() =>
     normalizePromoCodeInput(initialPromoCode || ""),
   );
+  const [agreed, setAgreed] = useState(false);
   const continueTo = safeAppNext(next);
   const busy = pending || checkoutBusy;
+  const canSubmit = mode === "login" || agreed;
 
   function persistCity() {
     if (!city) return;
@@ -367,6 +369,33 @@ export function AuthForm({
           </p>
         )}
 
+        {mode === "signup" && (
+          <label className="flex items-start gap-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              required
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 rounded border-line"
+              data-testid="signup-terms"
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" className="font-semibold text-purple underline">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/privacy"
+                className="font-semibold text-purple underline"
+              >
+                Privacy policy
+              </Link>
+              .
+            </span>
+          </label>
+        )}
+
         {error && (
           <p className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {error}
@@ -375,7 +404,7 @@ export function AuthForm({
 
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || !canSubmit}
           aria-busy={busy || undefined}
           className="pc-gradient-bg flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white disabled:opacity-60"
         >

@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import {
+  company,
+  companyAddressLines,
+} from "@/lib/company";
 import styles from "./SiteFooter.module.css";
 
 type Props = {
@@ -13,13 +17,14 @@ type Props = {
  */
 export function SiteFooter({ onCommercial = false, className }: Props) {
   const year = new Date().getFullYear();
+  const address = companyAddressLines();
   const designHref = onCommercial ? "#design" : "/commercial#design";
   const fabHref = onCommercial ? "#fabrication" : "/commercial#fabrication";
   const installHref = onCommercial
     ? "#installation"
     : "/commercial#installation";
-  const howHref = onCommercial ? "/#how-it-works" : "#how-it-works";
-  const pricingHref = onCommercial ? "/#pricing" : "#pricing";
+  const howHref = "/#how-it-works";
+  const pricingHref = "/#pricing";
 
   return (
     <footer className={cn(styles.footer, className)} data-testid="site-footer">
@@ -29,15 +34,18 @@ export function SiteFooter({ onCommercial = false, className }: Props) {
             <span className={styles.fl2}>Procurity</span>
             <p>Software and signage services for commercial buildings.</p>
             <p>
-              Procurity Pro LLC
+              {company.legalName}
               <br />
-              97 Diamond Street
-              <br />
-              Brooklyn, NY 11222
+              {address.map((line) => (
+                <span key={line}>
+                  {line}
+                  <br />
+                </span>
+              ))}
             </p>
             <p>
-              <a href="tel:+12126710293">(212) 671-0293</a>
-              <a href="mailto:info@procurity.pro">info@procurity.pro</a>
+              <a href={`tel:${company.phoneTel}`}>{company.phone}</a>
+              <a href={`mailto:${company.email}`}>{company.email}</a>
             </p>
           </div>
           <div>
@@ -52,7 +60,7 @@ export function SiteFooter({ onCommercial = false, className }: Props) {
             <Link href={designHref}>Design</Link>
             <Link href={fabHref}>Fabrication</Link>
             <Link href={installHref}>Installation</Link>
-            <a href="mailto:info@procurity.pro">Start a project</a>
+            <a href={`mailto:${company.email}`}>Start a project</a>
           </div>
           <div>
             <h4>Company</h4>
@@ -63,7 +71,9 @@ export function SiteFooter({ onCommercial = false, className }: Props) {
           </div>
         </div>
         <div className={styles.fb}>
-          <span>© {year} Procurity Pro LLC. All rights reserved.</span>
+          <span>
+            © {year} {company.legalName}. All rights reserved.
+          </span>
           <nav aria-label="Legal">
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>

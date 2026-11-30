@@ -95,6 +95,8 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
     text: string;
   } | null>(null);
   const [displayCount, setDisplayCount] = useState(0);
+  /** Hide "Loading projects" / counter after 3s still loading (never show 0). */
+  const [loadTooSlow, setLoadTooSlow] = useState(false);
   const dotsRef = useRef<SwarmDot[]>([]);
   const matrixRef = useRef<{ x: number; y: number }[]>([]);
   const pingsRef = useRef<Ping[]>([]);
@@ -109,6 +111,12 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
   const firstFrameRef = useRef(false);
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
+
+  useEffect(() => {
+    setLoadTooSlow(false);
+    const t = window.setTimeout(() => setLoadTooSlow(true), 3000);
+    return () => window.clearTimeout(t);
+  }, [retryKey]);
 
   const bumpProgress = useCallback((v: number) => {
     setProgress((p) => {
@@ -134,6 +142,10 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
   }, [pins]);
 
   const totalVisible = filteredPins.length;
+  const countValue = displayCount || totalVisible;
+  const pinsLoaded = pins !== null;
+  const showCounter = !error && pinsLoaded && countValue > 0;
+  const showLoadingLabel = !error && !pinsLoaded && !loadTooSlow;
   const showBlob = !blobGone && !error;
 
   // Parallel: pins fetch + us-atlas geometry
@@ -527,7 +539,7 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
         >
           <ThinkingBlob
             size="fullscreen"
-            label="Loading projects"
+            label={showLoadingLabel ? "Loading projects" : ""}
             progress={progress}
           />
         </div>
@@ -584,17 +596,21 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
         data-testid="swarm-chrome"
         aria-hidden={!uiOn}
       >
-        <div>
-          <p
-            className="text-4xl font-semibold tabular-nums tracking-tight text-white md:text-5xl"
-            data-testid="swarm-count"
-          >
-            {formatCount(displayCount || totalVisible)}
-          </p>
-          <p className="mt-1 text-xs text-neutral-400 md:text-sm">
-            projects on the map right now
-          </p>
-        </div>
+        {showCounter ? (
+          <div>
+            <p
+              className="text-4xl font-semibold tabular-nums tracking-tight text-white md:text-5xl"
+              data-testid="swarm-count"
+            >
+              {formatCount(countValue)}
+            </p>
+            <p className="mt-1 text-xs text-neutral-400 md:text-sm">
+              projects on the map right now
+            </p>
+          </div>
+        ) : (
+          <div />
+        )}
 
         <div
           className="pointer-events-auto w-[min(100%,280px)] shrink-0"

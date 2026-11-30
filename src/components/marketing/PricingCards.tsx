@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { formatPlanZipAccess, PLAN_PRICING } from "@/lib/db/types";
 import { cn } from "@/lib/cn";
+import { company } from "@/lib/company";
 import {
   normalizePromoCodeInput,
   PROMO_CODE_STORAGE_KEY,
@@ -50,6 +52,10 @@ export function PricingCards({
   const tiers = ["starter", "growth", "pro"] as const;
   const isMarketing = variant === "marketing";
   const isBw = variant === "bw";
+  const showAnnual = company.annualPricing;
+  const billAnnual = showAnnual && annual;
+  /** Marketing homepage: real links to signup. Otherwise keep checkout flow. */
+  const linkToSignup = isBw || ctaHref.includes("/signup");
 
   function readPromoCode(): string {
     try {
@@ -88,14 +94,15 @@ export function PricingCards({
         body: JSON.stringify({
           tier,
           ...(promotionCode ? { promotionCode } : {}),
-          ...(annual ? { interval: "year" } : {}),
+          ...(billAnnual ? { interval: "year" } : {}),
         }),
       });
       if (res.status === 401) {
         const url = new URL(ctaHref, window.location.origin);
         url.searchParams.set("tier", tier);
+        url.searchParams.set("plan", tier);
         url.searchParams.set("checkout", "1");
-        if (annual) url.searchParams.set("interval", "year");
+        if (billAnnual) url.searchParams.set("interval", "year");
         if (promotionCode) url.searchParams.set("code", promotionCode);
         window.location.href = `${url.pathname}${url.search}`;
         return;
@@ -116,8 +123,11 @@ export function PricingCards({
   }
 
   return (
-    <div data-testid="pricing-cards" data-billing={annual ? "annual" : "monthly"}>
-      {(isBw || !isMarketing) && (
+    <div
+      data-testid="pricing-cards"
+      data-billing={billAnnual ? "annual" : "monthly"}
+    >
+      {showAnnual && (isBw || !isMarketing) && (
         <div className="mb-8 flex flex-col items-center gap-2">
           <div className="flex items-center justify-center gap-3">
             <span
@@ -203,7 +213,8 @@ export function PricingCards({
       >
         {tiers.map((tier, idx) => {
           const plan = PLAN_PRICING[tier];
-          const price = annual ? plan.annual : plan.monthly;
+          const price = billAnnual ? plan.annual : plan.monthly;
+          const signupHref = `/signup?plan=${tier}`;
           const featured = tier === "growth";
           const zipLabel = formatPlanZipAccess(tier);
           return (
@@ -282,7 +293,7 @@ export function PricingCards({
                   /mo
                 </span>
               </p>
-              {annual && (
+              {billAnnual && (
                 <p
                   className={cn(
                     "mt-1 text-xs",
@@ -326,32 +337,57 @@ export function PricingCards({
                   </li>
                 ))}
               </ul>
-              <button
-                type="button"
-                disabled={loading !== null}
-                onClick={() => startTrial(tier)}
-                className={cn(
-                  "mt-6 flex h-12 w-full items-center justify-center gap-2 text-sm transition disabled:opacity-60",
-                  isBw
-                    ? featured
-                      ? "bw-btn-primary rounded-full"
-                      : "bw-btn-ghost rounded-full"
-                    : isMarketing
+              {linkToSignup ? (
+                <Link
+                  href={signupHref}
+                  className={cn(
+                    "mt-6 flex h-12 w-full items-center justify-center gap-2 text-sm transition",
+                    isBw
                       ? featured
-                        ? "rounded-lg bg-[#2563EB] font-medium text-[#FBF7F0] hover:bg-[#1d4ed8]"
-                        : "rounded-lg border border-[#E7DFD0] bg-transparent font-medium text-[#14213D] hover:bg-[#F8F1E6]"
-                      : cn(
-                          "rounded-full font-bold",
-                          featured
-                            ? "bg-white text-ink"
-                            : "bg-[#2563EB] text-white",
-                        ),
-                )}
-                aria-busy={loading === tier || undefined}
-              >
-                {loading === tier ? <WorkingSpinner /> : null}
-                {loading === tier ? "Starting…" : "Start free trial"}
-              </button>
+                        ? "bw-btn-primary rounded-full"
+                        : "bw-btn-ghost rounded-full"
+                      : isMarketing
+                        ? featured
+                          ? "rounded-lg bg-[#2563EB] font-medium text-[#FBF7F0] hover:bg-[#1d4ed8]"
+                          : "rounded-lg border border-[#E7DFD0] bg-transparent font-medium text-[#14213D] hover:bg-[#F8F1E6]"
+                        : cn(
+                            "rounded-full font-bold",
+                            featured
+                              ? "bg-white text-ink"
+                              : "bg-[#2563EB] text-white",
+                          ),
+                  )}
+                >
+                  Start free trial
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={loading !== null}
+                  onClick={() => startTrial(tier)}
+                  className={cn(
+                    "mt-6 flex h-12 w-full items-center justify-center gap-2 text-sm transition disabled:opacity-60",
+                    isBw
+                      ? featured
+                        ? "bw-btn-primary rounded-full"
+                        : "bw-btn-ghost rounded-full"
+                      : isMarketing
+                        ? featured
+                          ? "rounded-lg bg-[#2563EB] font-medium text-[#FBF7F0] hover:bg-[#1d4ed8]"
+                          : "rounded-lg border border-[#E7DFD0] bg-transparent font-medium text-[#14213D] hover:bg-[#F8F1E6]"
+                        : cn(
+                            "rounded-full font-bold",
+                            featured
+                              ? "bg-white text-ink"
+                              : "bg-[#2563EB] text-white",
+                          ),
+                  )}
+                  aria-busy={loading === tier || undefined}
+                >
+                  {loading === tier ? <WorkingSpinner /> : null}
+                  {loading === tier ? "Starting…" : "Start free trial"}
+                </button>
+              )}
             </article>
           );
         })}

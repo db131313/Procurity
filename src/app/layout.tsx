@@ -12,15 +12,18 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.procurity.pro"),
   title: "Procurity — Find your next job before anyone else does",
   description:
     "See which new construction projects are ready to buy, who to contact, and go from lead to paid deposit in one place. Built for sales teams that sell to new construction.",
   applicationName: "Procurity",
+  alternates: { canonical: "/" },
   openGraph: {
     title: "Procurity — Find your next job before anyone else does",
     description:
       "See which new construction projects are ready to buy, who to contact, and go from lead to paid deposit in one place.",
     type: "website",
+    url: "https://www.procurity.pro",
   },
   twitter: {
     card: "summary_large_image",
@@ -28,6 +31,7 @@ export const metadata: Metadata = {
     description:
       "See which new construction projects are ready to buy, who to contact, and go from lead to paid deposit in one place.",
   },
+
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
