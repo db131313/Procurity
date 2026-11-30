@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PricingCards } from "./PricingCards";
+import { SiteFooter } from "./SiteFooter";
 
 const STEPS = [
   {
@@ -81,28 +82,7 @@ export function HomeBelowBw() {
         </div>
       </section>
 
-      <footer className="border-t border-[var(--line)] px-5 py-8 md:px-10">
-        <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 text-sm text-[var(--mute)] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Procurity</p>
-          <nav className="flex flex-wrap gap-4">
-            <Link href="#how-it-works" className="hover:text-white">
-              How it works
-            </Link>
-            <Link href="#pricing" className="hover:text-white">
-              Pricing
-            </Link>
-            <Link href="/commercial" className="hover:text-white">
-              Commercial
-            </Link>
-            <Link href="/login" className="hover:text-white">
-              Log in
-            </Link>
-            <Link href="/signup" className="hover:text-white">
-              Start free
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
