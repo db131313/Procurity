@@ -91,6 +91,9 @@ export function HomeBelowBw() {
             <Link href="#pricing" className="hover:text-white">
               Pricing
             </Link>
+            <Link href="/commercial" className="hover:text-white">
+              Commercial
+            </Link>
             <Link href="/login" className="hover:text-white">
               Log in
             </Link>

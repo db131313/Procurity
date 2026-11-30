@@ -6,6 +6,7 @@ import { HomeSwarmMap } from "./HomeSwarmMap";
 import { HomeMapHero } from "./HomeMapHero";
 import { FeatureCarousel } from "./FeatureCarousel";
 import { HomeBelowBw } from "./HomeBelowBw";
+import { HomeChrome } from "./HomeChrome";
 import { cn } from "@/lib/cn";
 import { SLIDES } from "@/content/carousel";
 import shell from "./HomeShell.module.css";
@@ -32,9 +33,7 @@ export function HomeExperience({ initialCityId }: Props) {
   const [focusProjectId, setFocusProjectId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [introDone, setIntroDone] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [solid, setSolid] = useState(false);
-  const [mapLoad, setMapLoad] = useState(false);
+  const [mapLoad] = useState(true);
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const openMap = useCallback(
@@ -49,18 +48,6 @@ export function HomeExperience({ initialCityId }: Props) {
   const closeMap = useCallback(() => {
     setMapOpen(false);
     setFocusProjectId(null);
-  }, []);
-
-  const setMenu = useCallback((open: boolean) => {
-    setMenuOpen(open);
-    if (typeof document !== "undefined") {
-      document.body.style.overflow = open ? "hidden" : "";
-    }
-  }, []);
-
-  // Start map fetch as soon as intro begins
-  useEffect(() => {
-    setMapLoad(true);
   }, []);
 
   // Intro: blob fills screen ~4.6s (or 300ms if reduced-motion), wait up to +2s for video
@@ -96,30 +83,6 @@ export function HomeExperience({ initialCityId }: Props) {
     };
   }, []);
 
-  // Header glass after 40px scroll
-  useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Esc + resize close menu
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenu(false);
-    };
-    const mq = window.matchMedia("(min-width:821px)");
-    const onMq = (e: MediaQueryListEvent) => {
-      if (e.matches) setMenu(false);
-    };
-    window.addEventListener("keydown", onKey);
-    mq.addEventListener("change", onMq);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      mq.removeEventListener("change", onMq);
-    };
-  }, [setMenu]);
-
   return (
     <div
       className={cn(
@@ -132,66 +95,7 @@ export function HomeExperience({ initialCityId }: Props) {
 
       {!mapOpen && (
         <>
-          <header
-            className={cn(shell.sh, solid && shell.shSolid)}
-            id="sh"
-            data-testid="home-header"
-          >
-            <Link href="/" className={shell.logo} aria-label="Procurity home">
-              Procurity
-            </Link>
-            <nav className={shell.dl} data-testid="home-desktop-nav">
-              <Link href="#how-it-works">How it works</Link>
-              <Link href="#pricing">Pricing</Link>
-              <Link href="/login">Log in</Link>
-              <Link
-                href="/signup"
-                className="bw-btn-primary pc-press h-9 px-4 text-sm"
-              >
-                Start free
-              </Link>
-            </nav>
-            <button
-              type="button"
-              className={cn(shell.burger, menuOpen && shell.burgerOpen)}
-              id="burger"
-              data-testid="home-burger"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={menuOpen}
-              aria-controls="menu"
-              onClick={() => setMenu(!menuOpen)}
-            >
-              <i />
-              <i />
-            </button>
-          </header>
-
-          <div
-            className={cn(shell.menu, menuOpen && shell.menuOpen)}
-            id="menu"
-            data-testid="home-menu"
-            aria-hidden={!menuOpen}
-            inert={!menuOpen ? true : undefined}
-          >
-            <div className={shell.ml2}>
-              <Link href="#how-it-works" onClick={() => setMenu(false)}>
-                How it works
-              </Link>
-              <Link href="#pricing" onClick={() => setMenu(false)}>
-                Pricing
-              </Link>
-              <Link href="/login" onClick={() => setMenu(false)}>
-                Log in
-              </Link>
-            </div>
-            <Link
-              href="/signup"
-              className={cn("bw-btn-primary pc-press", shell.mcta)}
-              onClick={() => setMenu(false)}
-            >
-              Start free
-            </Link>
-          </div>
+          <HomeChrome current="home" />
 
           <div
             className={cn(shell.intro, introDone && shell.introDone)}
