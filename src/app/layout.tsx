@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Instrument_Serif } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { SiteProviders } from "@/components/SiteProviders";
@@ -56,13 +57,29 @@ export const viewport: Viewport = {
   themeColor: "#0B0D0E",
 };
 
-export default function RootLayout({
+/** Paths that keep html/body dark so iOS Safari chrome stays dark, not white. */
+function isMarketingDarkPath(path: string | null): boolean {
+  if (!path) return false;
+  return (
+    path === "/" ||
+    path === "/commercial" ||
+    path.startsWith("/commercial/") ||
+    path === "/ios-bar-test"
+  );
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const path = (await headers()).get("x-pathname");
+  const marketingDark = isMarketingDarkPath(path);
+
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${GeistSans.variable} ${instrument.variable}`}
+      className={`h-full antialiased ${GeistSans.variable} ${instrument.variable}${
+        marketingDark ? " marketing-dark" : ""
+      }`}
     >
       <head>
         <link rel="preconnect" href="https://tiles.openfreemap.org" />
