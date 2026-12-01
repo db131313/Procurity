@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getProject } from "@/lib/db/store";
 import {
   bearingDegrees,
+  clampHeading,
   fetchStreetViewMeta,
   formatStreetViewDate,
   googleStreetViewReportUrl,
@@ -73,6 +74,9 @@ export async function GET(request: Request) {
       attribution: null,
       provider: null,
       status: "NO_KEY",
+      panoLat: null,
+      panoLng: null,
+      distanceM: null,
     });
   }
 
@@ -89,6 +93,12 @@ export async function GET(request: Request) {
       attribution: null,
       provider: meta.provider ?? null,
       status: meta.status,
+      panoId: meta.panoId ?? null,
+      panoLat: meta.panoLat ?? null,
+      panoLng: meta.panoLng ?? null,
+      distanceM: meta.distanceM ?? null,
+      lat,
+      lng,
     });
   }
 
@@ -104,9 +114,11 @@ export async function GET(request: Request) {
       Number.isFinite(meta.panoLat) &&
       Number.isFinite(meta.panoLng)
     ) {
-      heading = bearingDegrees(
-        { lat: meta.panoLat, lng: meta.panoLng },
-        { lat, lng },
+      heading = clampHeading(
+        bearingDegrees(
+          { lat: meta.panoLat, lng: meta.panoLng },
+          { lat, lng },
+        ),
       );
     }
 
@@ -128,6 +140,9 @@ export async function GET(request: Request) {
         lat,
         lng,
         panoId: meta.panoId ?? null,
+        panoLat: meta.panoLat ?? null,
+        panoLng: meta.panoLng ?? null,
+        distanceM: meta.distanceM ?? null,
         heading,
         imagePath,
       });
@@ -146,6 +161,9 @@ export async function GET(request: Request) {
       status: meta.status,
       heading,
       panoId: meta.panoId ?? null,
+      panoLat: meta.panoLat ?? null,
+      panoLng: meta.panoLng ?? null,
+      distanceM: meta.distanceM ?? null,
       lat,
       lng,
       v,
@@ -164,6 +182,9 @@ export async function GET(request: Request) {
       attribution: null,
       provider: "mapillary",
       status: meta.status || "NO_IMAGERY",
+      panoLat: null,
+      panoLng: null,
+      distanceM: meta.distanceM ?? null,
     });
   }
 
@@ -182,6 +203,7 @@ export async function GET(request: Request) {
       lng,
       panoId: null,
       heading: null,
+      distanceM: meta.distanceM ?? null,
       imagePath,
     });
   }
@@ -200,6 +222,9 @@ export async function GET(request: Request) {
     status: meta.status,
     heading: null,
     panoId: null,
+    panoLat: null,
+    panoLng: null,
+    distanceM: meta.distanceM ?? null,
     lat,
     lng,
     v,
