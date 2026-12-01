@@ -20,6 +20,7 @@
     "test:mappers": "tsx --test src/lib/cities/mappers.test.ts",
     "test:standard": "tsx --test src/lib/data/standard.test.ts src/lib/data/standard-contract.test.ts",
     "test:nj": "tsx --test src/lib/sources/nj-parcels.test.ts",
+    "test:dashboard": "tsx --test src/lib/dashboard/home-stats.test.ts",
     "test:fresh": "tsx --test src/lib/map/ensure-fresh.test.ts",
     "test:location-picker": "tsx --test src/lib/cities/location-picker.test.ts",
     "sync:cities": "tsx scripts/sync-city.ts"
