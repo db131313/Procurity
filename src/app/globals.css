@@ -91,6 +91,41 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* While homepage intro runs: animate html/body so iOS 26 Safari bar tint follows the blob. */
+@keyframes intro-html-tint {
+  0% {
+    background-color: #0b0d0e;
+  }
+  18% {
+    background-color: #1b7f94;
+  }
+  38% {
+    background-color: #5b3fc4;
+  }
+  58% {
+    background-color: #b02f78;
+  }
+  78% {
+    background-color: #b97a12;
+  }
+  100% {
+    background-color: #0b0d0e;
+  }
+}
+
+html.intro-running,
+html.intro-running body {
+  animation: intro-html-tint 4.6s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.intro-running,
+  html.intro-running body {
+    animation: none;
+    background-color: #0b0d0e;
+  }
+}
+
 a {
   color: inherit;
   text-decoration: none;
