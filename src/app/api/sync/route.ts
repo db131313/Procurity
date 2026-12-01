@@ -16,6 +16,15 @@ import { vancouverSource } from "@/lib/sources/vancouver";
 import { philadelphiaSource } from "@/lib/sources/philadelphia";
 import { newOrleansSource } from "@/lib/sources/new-orleans";
 import { portlandSource } from "@/lib/sources/portland";
+import { bergenSource } from "@/lib/sources/bergen";
+import { hudsonSource } from "@/lib/sources/hudson";
+import { essexNjSource } from "@/lib/sources/essex-nj";
+import { passaicSource } from "@/lib/sources/passaic";
+import { unionNjSource } from "@/lib/sources/union-nj";
+import { middlesexNjSource } from "@/lib/sources/middlesex-nj";
+import { morrisSource } from "@/lib/sources/morris";
+import { monmouthSource } from "@/lib/sources/monmouth";
+import { somersetSource } from "@/lib/sources/somerset";
 import type { DataSource } from "@/lib/sources/types";
 import type { CityCode } from "@/lib/db/types";
 
@@ -36,6 +45,15 @@ type CityParam =
   | "philadelphia"
   | "new_orleans"
   | "portland"
+  | "bergen"
+  | "hudson"
+  | "essex_nj"
+  | "passaic"
+  | "union_nj"
+  | "middlesex_nj"
+  | "morris"
+  | "monmouth"
+  | "somerset"
   | "all";
 
 const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
@@ -51,6 +69,15 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   philadelphia: philadelphiaSource,
   new_orleans: newOrleansSource,
   portland: portlandSource,
+  bergen: bergenSource,
+  hudson: hudsonSource,
+  essex_nj: essexNjSource,
+  passaic: passaicSource,
+  union_nj: unionNjSource,
+  middlesex_nj: middlesexNjSource,
+  morris: morrisSource,
+  monmouth: monmouthSource,
+  somerset: somersetSource,
 };
 
 /**

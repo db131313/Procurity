@@ -16,6 +16,15 @@ import { vancouverSource } from "@/lib/sources/vancouver";
 import { philadelphiaSource } from "@/lib/sources/philadelphia";
 import { newOrleansSource } from "@/lib/sources/new-orleans";
 import { portlandSource } from "@/lib/sources/portland";
+import { bergenSource } from "@/lib/sources/bergen";
+import { hudsonSource } from "@/lib/sources/hudson";
+import { essexNjSource } from "@/lib/sources/essex-nj";
+import { passaicSource } from "@/lib/sources/passaic";
+import { unionNjSource } from "@/lib/sources/union-nj";
+import { middlesexNjSource } from "@/lib/sources/middlesex-nj";
+import { morrisSource } from "@/lib/sources/morris";
+import { monmouthSource } from "@/lib/sources/monmouth";
+import { somersetSource } from "@/lib/sources/somerset";
 import { syncDobData } from "@/lib/dob/sync";
 import { isDatabaseConfigured } from "@/lib/db/prisma";
 import { getSyncMeta, listProjects } from "@/lib/db/store";
@@ -25,7 +34,7 @@ import type { DataSource } from "@/lib/sources/types";
 export const MAP_DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_DAYS = 21;
 
-/** Core metros required before the map is considered "complete". */
+/** Core metros required before the map is considered "complete". NJ + new cities sync via syncAllCities. */
 const ACTIVE_CITIES = [
   "nyc",
   "chicago",
@@ -50,6 +59,15 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   philadelphia: philadelphiaSource,
   new_orleans: newOrleansSource,
   portland: portlandSource,
+  bergen: bergenSource,
+  hudson: hudsonSource,
+  essex_nj: essexNjSource,
+  passaic: passaicSource,
+  union_nj: unionNjSource,
+  middlesex_nj: middlesexNjSource,
+  morris: morrisSource,
+  monmouth: monmouthSource,
+  somerset: somersetSource,
 };
 
 export type EnsureFreshResult = {

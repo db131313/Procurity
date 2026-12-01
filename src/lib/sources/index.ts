@@ -7,6 +7,10 @@ import { hudsonSource } from "./hudson";
 import { essexNjSource } from "./essex-nj";
 import { passaicSource } from "./passaic";
 import { unionNjSource } from "./union-nj";
+import { middlesexNjSource } from "./middlesex-nj";
+import { morrisSource } from "./morris";
+import { monmouthSource } from "./monmouth";
+import { somersetSource } from "./somerset";
 import { rocklandSource } from "./rockland";
 import { putnamSource } from "./putnam";
 import { orangeNySource } from "./orange-ny";
@@ -55,6 +59,10 @@ export const DATA_SOURCES: DataSource[] = [
   essexNjSource,
   passaicSource,
   unionNjSource,
+  middlesexNjSource,
+  morrisSource,
+  monmouthSource,
+  somersetSource,
   rocklandSource,
   putnamSource,
   orangeNySource,

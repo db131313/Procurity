@@ -235,6 +235,8 @@
   right: 0;
   height: 100lvh;
   min-height: 100dvh;
+  /* Opaque fill for the blob stage; IntroBarTint strips sit above at z-61 so
+     iOS 26 Safari samples the strip colour at the screen edges. */
   background: #0b0d0e;
   display: grid;
   place-items: center;

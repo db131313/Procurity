@@ -1,0 +1,85 @@
+/* Fixed edge strips so iOS 26 Safari samples blob-tinted colours for chrome bars. */
+
+@keyframes introBarTint {
+  0% {
+    background-color: #0b0d0e;
+  }
+  18% {
+    background-color: #1b7f94;
+  }
+  38% {
+    background-color: #5b3fc4;
+  }
+  58% {
+    background-color: #b02f78;
+  }
+  78% {
+    background-color: #b97a12;
+  }
+  100% {
+    background-color: #0b0d0e;
+  }
+}
+
+.strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 61;
+  pointer-events: none;
+  background-color: #0b0d0e;
+  background-image: linear-gradient(
+    110deg,
+    #22d3ee,
+    #8b5cf6,
+    #ec4899,
+    #f59e0b
+  );
+  background-blend-mode: soft-light;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+  animation: introBarTint 4.6s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+}
+
+.strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    110deg,
+    #22d3ee,
+    #8b5cf6,
+    #ec4899,
+    #f59e0b
+  );
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.top {
+  top: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 6px);
+  min-height: 6px;
+}
+
+.bottom {
+  bottom: 0;
+  height: calc(env(safe-area-inset-bottom, 0px) + 6px);
+  min-height: 6px;
+}
+
+.fade {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    animation: none;
+    background-color: #0b0d0e;
+    background-image: none;
+  }
+
+  .strip::after {
+    display: none;
+  }
+}

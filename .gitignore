@@ -27,6 +27,7 @@
 # local JSON store (seeded at runtime)
 /data/store.json
 /data/jobs-store.json
+/data/nj-parcel-cache.json
 /data/uploads/
 
 # debug
