@@ -91,28 +91,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* While homepage intro runs: animate html/body so iOS 26 Safari bar tint follows the blob. */
-@keyframes intro-html-tint {
-  0% {
-    background-color: #0b0d0e;
-  }
-  18% {
-    background-color: #1b7f94;
-  }
-  38% {
-    background-color: #5b3fc4;
-  }
-  58% {
-    background-color: #b02f78;
-  }
-  78% {
-    background-color: #b97a12;
-  }
-  100% {
-    background-color: #0b0d0e;
-  }
-}
-
 /* Marketing pages: keep Safari chrome sampling dark after intro ends. */
 html.marketing-dark,
 html.marketing-dark body {
@@ -120,17 +98,21 @@ html.marketing-dark body {
   background-color: #0b0d0e;
 }
 
-html.intro-running,
-html.intro-running body {
-  animation: intro-html-tint 3.2s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+/* While intro runs: same aurora gradient on <html> so Safari bars sample it. */
+html.intro-running {
+  background: linear-gradient(
+    to bottom,
+    var(--aurora-a) 0%,
+    var(--aurora-b) 35%,
+    var(--aurora-c) 70%,
+    var(--aurora-d) 100%
+  );
+  background-size: 100% 100lvh;
+  background-repeat: no-repeat;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html.intro-running,
-  html.intro-running body {
-    animation: none;
-    background-color: #0b0d0e;
-  }
+html.intro-running body {
+  background: transparent;
 }
 
 a {
