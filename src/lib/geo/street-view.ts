@@ -5,6 +5,9 @@
 
 export type StreetViewProvider = "google" | "mapillary";
 
+/** Reject Google panos farther than this from the project (metres). */
+export const GOOGLE_PANO_MAX_DISTANCE_M = 40;
+
 export type StreetViewMeta = {
   available: boolean;
   /** Capture date label seed, e.g. "2023-05" */
@@ -19,6 +22,8 @@ export type StreetViewMeta = {
   panoLat?: number | null;
   /** Google pano camera lng (from metadata location) */
   panoLng?: number | null;
+  /** Distance from pano (or Mapillary camera) to project, metres */
+  distanceM?: number | null;
 };
 
 function mapillaryToken(): string | null {
@@ -83,7 +88,7 @@ type MapillaryImage = {
   geometry?: { type: string; coordinates: [number, number] };
 };
 
-function haversineM(
+export function haversineM(
   lat1: number,
   lng1: number,
   lat2: number,
@@ -97,6 +102,34 @@ function haversineM(
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * True when a Google pano is close enough to face the building.
+ * Missing pano coords are rejected (cannot verify street).
+ */
+export function isGooglePanoAcceptable(
+  project: { lat: number; lng: number },
+  pano: { lat: number | null | undefined; lng: number | null | undefined },
+  maxDistanceM: number = GOOGLE_PANO_MAX_DISTANCE_M,
+): { ok: boolean; distanceM: number | null } {
+  if (
+    pano.lat == null ||
+    pano.lng == null ||
+    !Number.isFinite(pano.lat) ||
+    !Number.isFinite(pano.lng)
+  ) {
+    return { ok: false, distanceM: null };
+  }
+  const distanceM = haversineM(project.lat, project.lng, pano.lat, pano.lng);
+  return { ok: distanceM <= maxDistanceM, distanceM };
+}
+
+/** Clamp heading into [0, 360). */
+export function clampHeading(heading: number): number {
+  if (!Number.isFinite(heading)) return 0;
+  const h = heading % 360;
+  return h < 0 ? h + 360 : h;
 }
 
 /**
@@ -213,6 +246,7 @@ export async function fetchGoogleStreetViewMeta(
       "https://maps.googleapis.com/maps/api/streetview/metadata",
     );
     url.searchParams.set("location", `${lat},${lng}`);
+    url.searchParams.set("radius", String(GOOGLE_PANO_MAX_DISTANCE_M));
     url.searchParams.set("source", "outdoor");
     url.searchParams.set("key", key);
     const res = await fetch(url.toString(), {
@@ -244,6 +278,23 @@ export async function fetchGoogleStreetViewMeta(
       body.location && Number.isFinite(body.location.lng)
         ? body.location.lng
         : null;
+    const check = isGooglePanoAcceptable(
+      { lat, lng },
+      { lat: panoLat, lng: panoLng },
+    );
+    if (!check.ok) {
+      // Wrong-street pano is worse than no Google photo — fall through to Mapillary.
+      return {
+        available: false,
+        date: body.date || null,
+        status: "PANO_TOO_FAR",
+        provider: "google",
+        panoId: body.pano_id || null,
+        panoLat,
+        panoLng,
+        distanceM: check.distanceM,
+      };
+    }
     return {
       available: true,
       date: body.date || null,
@@ -252,6 +303,7 @@ export async function fetchGoogleStreetViewMeta(
       panoId: body.pano_id || null,
       panoLat,
       panoLng,
+      distanceM: check.distanceM,
     };
   } catch {
     return {
@@ -287,12 +339,18 @@ export async function fetchMapillaryStreetViewMeta(
         imageId: null,
       };
     }
+    const coords = img.geometry?.coordinates;
+    const distanceM =
+      coords && Number.isFinite(coords[0]) && Number.isFinite(coords[1])
+        ? haversineM(lat, lng, coords[1], coords[0])
+        : null;
     return {
       available: true,
       date: dateKeyFromMs(img.captured_at),
       status: "OK",
       provider: "mapillary",
       imageId: img.id,
+      distanceM,
     };
   } catch {
     return {
@@ -374,8 +432,8 @@ export function googleStreetViewStaticUrl(
   const h = Math.min(Math.max(opts?.height ?? 400, 100), 640);
   const url = new URL("https://maps.googleapis.com/maps/api/streetview");
   url.searchParams.set("size", `${w}x${h}`);
-  url.searchParams.set("fov", "80");
-  url.searchParams.set("pitch", "5");
+  url.searchParams.set("fov", "70");
+  url.searchParams.set("pitch", "0");
   url.searchParams.set("source", "outdoor");
   url.searchParams.set("return_error_code", "true");
   if (opts?.panoId) {
@@ -384,7 +442,7 @@ export function googleStreetViewStaticUrl(
     url.searchParams.set("location", `${lat},${lng}`);
   }
   if (opts?.heading != null && Number.isFinite(opts.heading)) {
-    url.searchParams.set("heading", String(opts.heading));
+    url.searchParams.set("heading", String(clampHeading(opts.heading)));
   }
   url.searchParams.set("key", key);
   return url.toString();

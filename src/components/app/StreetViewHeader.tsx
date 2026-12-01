@@ -30,6 +30,9 @@ type MetaResponse = {
   status?: string;
   heading?: number | null;
   panoId?: string | null;
+  panoLat?: number | null;
+  panoLng?: number | null;
+  distanceM?: number | null;
   lat?: number;
   lng?: number;
   code?: string;
@@ -53,11 +56,23 @@ export function StreetViewHeader({
   projectId,
   enabled = true,
 }: Props) {
+  const [svDebug, setSvDebug] = useState(false);
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [imgError, setImgError] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgRetry, setImgRetry] = useState(0);
   const [lookAround, setLookAround] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
+
+  useEffect(() => {
+    try {
+      setSvDebug(
+        new URLSearchParams(window.location.search).get("svdebug") === "1",
+      );
+    } catch {
+      setSvDebug(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!enabled) {
@@ -73,6 +88,7 @@ export function StreetViewHeader({
     setMeta(null);
     setImgError(false);
     setImgLoaded(false);
+    setImgRetry(0);
     setLookAround(false);
     setFullScreen(false);
 
@@ -123,7 +139,16 @@ export function StreetViewHeader({
     return () => window.removeEventListener("keydown", onKey);
   }, [fullScreen]);
 
-  const showImage = Boolean(enabled && meta?.available && meta.imagePath && !imgError);
+  const imgSrc = useMemo(() => {
+    if (!meta?.imagePath) return null;
+    if (imgRetry === 0) return meta.imagePath;
+    const join = meta.imagePath.includes("?") ? "&" : "?";
+    return `${meta.imagePath}${join}r=1`;
+  }, [meta?.imagePath, imgRetry]);
+
+  const showImage = Boolean(
+    enabled && meta?.available && imgSrc && !imgError,
+  );
   const isGoogle = meta?.provider === "google" || meta?.attribution === "Google";
   const canLookAround = Boolean(
     showImage && isGoogle && EMBED_KEY && meta?.available,
@@ -133,8 +158,8 @@ export function StreetViewHeader({
     if (!canLookAround || !meta) return null;
     const params = new URLSearchParams({
       key: EMBED_KEY,
-      pitch: "5",
-      fov: "80",
+      pitch: "0",
+      fov: "70",
     });
     if (meta.heading != null && Number.isFinite(meta.heading)) {
       params.set("heading", String(meta.heading));
@@ -149,6 +174,33 @@ export function StreetViewHeader({
 
   // Fixed height so sheet animation doesn't jump when imagery resolves
   const frameClass = "h-56 w-full sm:h-72 md:h-80";
+
+  const debugStrip = svDebug ? (
+    <div
+      className="bg-black px-3 py-2 font-mono text-[10px] leading-relaxed text-emerald-300"
+      data-testid="streetview-debug"
+    >
+      <div>projectId={projectId || "—"}</div>
+      <div>
+        lat={lat.toFixed(6)} lng={lng.toFixed(6)}
+      </div>
+      <div>
+        provider={meta?.provider ?? "—"} status={meta?.status ?? "—"}
+      </div>
+      <div>panoId={meta?.panoId ?? "—"}</div>
+      <div>
+        panoLat=
+        {meta?.panoLat != null ? meta.panoLat.toFixed(6) : "—"} panoLng=
+        {meta?.panoLng != null ? meta.panoLng.toFixed(6) : "—"}
+      </div>
+      <div>
+        distanceM=
+        {meta?.distanceM != null ? meta.distanceM.toFixed(1) : "—"} heading=
+        {meta?.heading != null ? meta.heading.toFixed(1) : "—"}
+      </div>
+      <div className="break-all">imagePath={imgSrc ?? meta?.imagePath ?? "—"}</div>
+    </div>
+  ) : null;
 
   const attributionBar = showImage && (imgLoaded || lookAround) && (
     <div className="absolute inset-x-0 bottom-0 z-[5] flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-[11px] text-white">
@@ -274,8 +326,8 @@ export function StreetViewHeader({
           )}
           {/* eslint-disable-next-line @next/next/no-img-element -- proxied API image */}
           <img
-            key={meta!.imagePath!}
-            src={meta!.imagePath!}
+            key={imgSrc!}
+            src={imgSrc!}
             alt="Street-level photo of project location"
             className={cn(
               frameClass,
@@ -283,7 +335,14 @@ export function StreetViewHeader({
               imgLoaded ? "opacity-100" : "opacity-0",
             )}
             onLoad={() => setImgLoaded(true)}
-            onError={() => setImgError(true)}
+            onError={() => {
+              if (imgRetry === 0) {
+                setImgLoaded(false);
+                setImgRetry(1);
+                return;
+              }
+              setImgError(true);
+            }}
           />
           {canLookAround && imgLoaded && (
             <button
@@ -320,6 +379,7 @@ export function StreetViewHeader({
           </p>
         </div>
       ) : null}
+      {debugStrip}
     </div>
   );
 }

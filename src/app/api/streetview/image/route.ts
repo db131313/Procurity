@@ -4,6 +4,7 @@ import { getProject } from "@/lib/db/store";
 import {
   findNearbyMapillaryImage,
   googleStreetViewStaticUrl,
+  haversineM,
   mapillaryThumbUrl,
 } from "@/lib/geo/street-view";
 import { readTeaserViewIds } from "@/lib/teaser/view-cookie";
@@ -11,8 +12,13 @@ import { clientIp, rateLimitOk } from "@/lib/teaser/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-const CACHE_HEADERS = {
+const ANON_CACHE = {
   "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+  Vary: "Cookie",
+};
+
+const AUTH_CACHE = {
+  "Cache-Control": "private, max-age=3600",
 };
 
 /**
@@ -24,6 +30,8 @@ export async function GET(request: Request) {
   const user = await getCurrentUser();
   const url = new URL(request.url);
   const projectId = (url.searchParams.get("projectId") || "").trim();
+  // Accepted for cache-busting / debug; presence is enough.
+  void url.searchParams.get("v");
 
   if (!user) {
     if (!projectId) {
@@ -46,10 +54,7 @@ export async function GET(request: Request) {
     url.searchParams.get("provider")?.trim().toLowerCase() ||
     (url.searchParams.get("id") ? "mapillary" : null);
 
-  const anonHeaders =
-    !user && projectId
-      ? { ...CACHE_HEADERS, Vary: "Cookie" }
-      : CACHE_HEADERS;
+  const cacheHeaders = user ? AUTH_CACHE : ANON_CACHE;
 
   if (provider === "google") {
     let lat = Number(url.searchParams.get("lat"));
@@ -61,11 +66,31 @@ export async function GET(request: Request) {
         ? Number(headingRaw)
         : null;
 
-    // Anonymous: always resolve coords from the unlocked project (ignore spoofed lat/lng)
-    if (!user && projectId) {
+    // Prefer DB project coords when projectId is present (auth or anon).
+    if (projectId) {
       const project = await getProject(projectId);
       if (!project) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+      if (
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        process.env.NODE_ENV !== "production"
+      ) {
+        const drift = haversineM(
+          lat,
+          lng,
+          project.latitude,
+          project.longitude,
+        );
+        if (drift > 5) {
+          console.info("[streetview/image] query coords differ from project", {
+            projectId,
+            query: { lat, lng },
+            project: { lat: project.latitude, lng: project.longitude },
+            driftM: Math.round(drift * 10) / 10,
+          });
+        }
       }
       lat = project.latitude;
       lng = project.longitude;
@@ -97,7 +122,7 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": upstream.headers.get("Content-Type") || "image/jpeg",
-        ...anonHeaders,
+        ...cacheHeaders,
       },
     });
   }
@@ -108,7 +133,7 @@ export async function GET(request: Request) {
   if (!imageId) {
     let lat = Number(url.searchParams.get("lat"));
     let lng = Number(url.searchParams.get("lng"));
-    if (!user && projectId) {
+    if (projectId) {
       const project = await getProject(projectId);
       if (!project) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -145,7 +170,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       "Content-Type": upstream.headers.get("Content-Type") || "image/jpeg",
-      ...anonHeaders,
+      ...cacheHeaders,
     },
   });
 }
