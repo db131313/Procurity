@@ -24,6 +24,12 @@ import { PricingCards } from "./PricingCards";
 import { AskProcurity } from "./AskProcurity";
 import { PICKER_CITIES, CITY_COOKIE, type PickerCity } from "@/lib/cities/picker";
 import {
+  formatCitySelection,
+  parseCitySelection,
+  unionBoundsForSelection,
+} from "@/lib/cities/location-picker";
+import { LocationPicker } from "@/components/location/LocationPicker";
+import {
   TEASER_FREE_VIEWS,
   TEASER_VIEWS_LOCAL_KEY,
 } from "@/lib/teaser/constants";
@@ -85,9 +91,10 @@ function writeLocalViews(ids: string[]) {
   }
 }
 
-function setCityCookie(cityId: string) {
+function setCityCookie(cityId: string | string[]) {
+  const raw = Array.isArray(cityId) ? formatCitySelection(cityId) : cityId;
   try {
-    document.cookie = `${CITY_COOKIE}=${encodeURIComponent(cityId)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    document.cookie = `${CITY_COOKIE}=${encodeURIComponent(raw)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
   } catch {
     // ignore
   }
@@ -121,7 +128,12 @@ export function HomeMapHero({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const pinsRef = useRef<TeaserPin[]>([]);
-  const cityRef = useRef(cityById(initialCityId));
+  const bootIds = (() => {
+    const parsed = parseCitySelection(initialCityId);
+    return parsed.length ? parsed : [cityById(initialCityId).id];
+  })();
+  const cityRef = useRef(cityById(bootIds[0]!));
+  const selectedIdsRef = useRef<string[]>(bootIds);
   const styleIndexRef = useRef(0);
   const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fittedRef = useRef(false);
@@ -144,15 +156,17 @@ export function HomeMapHero({
     "You've explored 3 projects. Pick a plan to keep going.",
   );
   const [proofLine, setProofLine] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>(bootIds);
 
   const city = cityRef.current;
+  selectedIdsRef.current = selectedIds;
   const remaining = Math.max(0, TEASER_FREE_VIEWS - viewedIds.length);
-  const signupHref = `/signup?city=${encodeURIComponent(city.id)}&checkout=1&tier=growth`;
+  const signupHref = `/signup?city=${encodeURIComponent(selectedIds[0] || city.id)}&checkout=1&tier=growth`;
 
   useEffect(() => {
     setViewedIds(readLocalViews());
-    setCityCookie(initialCityId);
-  }, [initialCityId]);
+    setCityCookie(selectedIds);
+  }, [initialCityId, selectedIds]);
 
   useEffect(() => {
     paywallRef.current = paywall;
@@ -187,6 +201,9 @@ export function HomeMapHero({
       ...p,
       color: pinColorForScorePublic(p.displayScore),
     }));
+    if (selectedIds.length) {
+      rows = rows.filter((p) => selectedIds.includes(p.city || ""));
+    }
     if (askTypeKeywords?.length) {
       const keys = askTypeKeywords.map((k) => k.toLowerCase());
       rows = rows.filter((p) => {
@@ -195,7 +212,7 @@ export function HomeMapHero({
       });
     }
     return rows;
-  }, [pins, filters, askTypeKeywords]);
+  }, [pins, filters, askTypeKeywords, selectedIds]);
 
   const selectedScore = selected
     ? effectivePinScore(selected, filters.scoreMode)
@@ -408,16 +425,25 @@ export function HomeMapHero({
 
   const fitCity = useCallback(
     (map: MapLibreMap, all: TeaserPin[], opts?: { glide?: boolean }) => {
-      const cityPins = all.filter((p) => p.city === cityRef.current.id);
+      const ids = selectedIdsRef.current;
+      const cityPins = all.filter((p) => ids.includes(p.city || ""));
       const use = cityPins.length ? cityPins : all;
       const duration = opts?.glide && !prefersReducedMotion() ? 1400 : 700;
       if (!use.length) {
-        map.easeTo({
-          center: cityRef.current.center,
-          zoom: cityRef.current.zoom,
-          duration,
-          easing: (t) => 1 - Math.pow(1 - t, 3),
-        });
+        const box = unionBoundsForSelection(ids);
+        map.fitBounds(
+          [
+            [box.west, box.south],
+            [box.east, box.north],
+          ],
+          {
+            padding: { top: 120, bottom: 220, left: 48, right: 48 },
+            maxZoom: 12,
+            duration,
+            essential: true,
+            easing: (t) => 1 - Math.pow(1 - t, 3),
+          },
+        );
         return;
       }
       const bounds = new LngLatBounds();
@@ -432,6 +458,22 @@ export function HomeMapHero({
     },
     [],
   );
+
+  function onAreasApply(cityIds: string[]) {
+    if (!cityIds.length) return;
+    setSelectedIds(cityIds);
+    setCityCookie(cityIds);
+    cityRef.current = cityById(cityIds[0]!);
+    const map = mapRef.current;
+    if (map) {
+      const cityPins = pinsRef.current.filter((p) =>
+        cityIds.includes(p.city || ""),
+      );
+      fitCity(map, cityPins.length ? cityPins : pinsRef.current, {
+        glide: true,
+      });
+    }
+  }
 
   // Map init — wrapper sizing avoids MapLibre position:relative height collapse
   useEffect(() => {
@@ -926,7 +968,12 @@ export function HomeMapHero({
         )}
 
         <div className="pointer-events-none absolute right-3 top-[calc(4rem+env(safe-area-inset-top,0px)+0.75rem)] z-20 md:right-5">
-          <div className="pointer-events-auto max-w-full">
+          <div className="pointer-events-auto flex max-w-full items-start gap-2">
+            <LocationPicker
+              value={selectedIds}
+              onApply={onAreasApply}
+              label="Select areas"
+            />
             <MapFilters
               value={filters}
               onChange={(next) => {

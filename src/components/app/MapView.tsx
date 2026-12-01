@@ -33,8 +33,16 @@ import {
 import {
   boundsForCity,
   citiesIntersectingBounds,
+  unionBoundsForCities,
   type LonLatBounds,
 } from "@/lib/map/city-bounds";
+import {
+  cityCodesForSelection,
+  formatCitySelection,
+  locationTriggerLabel,
+  parseCitySelection,
+} from "@/lib/cities/location-picker";
+import { getPickerCity } from "@/lib/cities/picker";
 import { MAP_PIN_DEFAULT_LIMIT } from "@/lib/map/pin-limits";
 import {
   effectivePinScore,
@@ -85,9 +93,12 @@ function captureCamera(map: MapLibreMap) {
   });
 }
 
-function persistCityCookie(pickerId: string) {
+function persistCityCookie(pickerIds: string | string[]) {
+  const raw = Array.isArray(pickerIds)
+    ? formatCitySelection(pickerIds)
+    : pickerIds;
   try {
-    document.cookie = `${CITY_COOKIE}=${encodeURIComponent(pickerId)};path=/;max-age=31536000;samesame=lax`.replace(
+    document.cookie = `${CITY_COOKIE}=${encodeURIComponent(raw)};path=/;max-age=31536000;samesame=lax`.replace(
       "samesame",
       "samesite",
     );
@@ -96,9 +107,31 @@ function persistCityCookie(pickerId: string) {
   }
 }
 
+function initialSelection(city?: string): {
+  pickerIds: string[];
+  cityCodes: string[];
+} {
+  const parsed = parseCitySelection(city);
+  if (parsed.length) {
+    return { pickerIds: parsed, cityCodes: cityCodesForSelection(parsed) };
+  }
+  if (city) {
+    const parts = city.split(",").map((p) => p.trim()).filter(Boolean);
+    const ids: string[] = [];
+    for (const p of parts) {
+      const c = getPickerCity(p);
+      if (c?.served) ids.push(c.id);
+    }
+    if (ids.length) {
+      return { pickerIds: ids, cityCodes: cityCodesForSelection(ids) };
+    }
+  }
+  return { pickerIds: ["nyc"], cityCodes: ["nyc"] };
+}
+
 type Props = {
   projects: MapProject[];
-  /** Preferred / default CityCode for first load */
+  /** Preferred CityCode(s) — single or comma-separated picker ids / codes */
   city?: string;
 };
 
@@ -119,16 +152,23 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     initialProjects.length ? initialProjects.length : null,
   );
   const [pinsTruncated, setPinsTruncated] = useState(false);
-  const [activeCity, setActiveCity] = useState(initialCity || "nyc");
-  const [visibleCities, setVisibleCities] = useState<string[]>([
-    initialCity || "nyc",
-  ]);
+  const boot = initialSelection(initialCity);
+  const [activeCities, setActiveCities] = useState<string[]>(boot.cityCodes);
+  const [activePickerIds, setActivePickerIds] = useState<string[]>(
+    boot.pickerIds,
+  );
+  const [areaCounts, setAreaCounts] = useState<
+    Record<string, { label: string } | undefined>
+  >({});
+  const [visibleCities, setVisibleCities] = useState<string[]>(boot.cityCodes);
   const [routeOpen, setRouteOpen] = useState(false);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [agentBanner, setAgentBanner] = useState<string | null>(null);
   const fetchGen = useRef(0);
-  const cityRef = useRef(activeCity);
-  cityRef.current = activeCity;
+  const cityRef = useRef(activeCities[0] || "nyc");
+  cityRef.current = activeCities[0] || "nyc";
+  const activeCitiesKey = activeCities.join(",");
+  const activeCity = activeCities[0] || "nyc";
   const overlayOpen = Boolean(selectedSnapshot);
   const overlayOpenRef = useRef(overlayOpen);
   overlayOpenRef.current = overlayOpen;
@@ -272,20 +312,27 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
 
   const fetchPins = (
     bounds: LonLatBounds,
-    opts?: { preferCity?: string; quiet?: boolean },
+    opts?: {
+      preferCity?: string;
+      quiet?: boolean;
+      /** When set (picker Apply), load these cities together. */
+      forceCities?: string[];
+    },
   ) => {
     const gen = ++fetchGen.current;
     const prefer = opts?.preferCity ?? cityRef.current;
     const intersecting = citiesIntersectingBounds(bounds);
-    // Single-metro: keep fast city-scoped fetch. Multi-metro viewport: only cities in view.
+    // Picker Apply: exact selection. Else progressive viewport multi-city.
     const scope =
-      intersecting.length <= 1
-        ? intersecting.length === 1
-          ? intersecting
-          : prefer
-            ? [prefer]
-            : []
-        : intersecting;
+      opts?.forceCities && opts.forceCities.length
+        ? opts.forceCities
+        : intersecting.length <= 1
+          ? intersecting.length === 1
+            ? intersecting
+            : prefer
+              ? [prefer]
+              : []
+          : intersecting;
 
     setVisibleCities(scope.length ? scope : [prefer]);
     if (!opts?.quiet) {
@@ -341,21 +388,54 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       });
   };
 
-  // First load / metro jump — city-scoped bounds (fast).
+  // Coverage counts for the picker (signed-in).
   useEffect(() => {
-    const cityBounds = boundsForCity(activeCity);
-    void fetchPins(cityBounds, { preferCity: activeCity });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCity]);
+    let cancelled = false;
+    fetch("/api/coverage", { credentials: "same-origin" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          cities?: Array<{
+            id: string;
+            rowCount?: number;
+          }>;
+        };
+        if (cancelled || !Array.isArray(data.cities)) return;
+        const next: Record<string, { label: string }> = {};
+        for (const c of data.cities) {
+          if (!c.id) continue;
+          if (!c.rowCount) next[c.id] = { label: "No data yet" };
+          else next[c.id] = { label: c.rowCount.toLocaleString() };
+        }
+        setAreaCounts(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  // Fit camera when metro changes (picker or prop).
-  const prevCityRef = useRef<string | undefined>(undefined);
+  // First load / area apply — bounds for all selected cities.
   useEffect(() => {
-    if (prevCityRef.current !== undefined && prevCityRef.current !== activeCity) {
+    const cityBounds = unionBoundsForCities(activeCities);
+    void fetchPins(cityBounds, {
+      preferCity: activeCities[0],
+      forceCities: activeCities,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCitiesKey]);
+
+  // Fit camera when selection changes.
+  const prevCitiesRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (
+      prevCitiesRef.current !== undefined &&
+      prevCitiesRef.current !== activeCitiesKey
+    ) {
       clearMapCamera();
       const map = mapRef.current;
       if (map) {
-        const b = boundsForCity(activeCity);
+        const b = unionBoundsForCities(activeCities);
         map.fitBounds(
           [
             [b.west, b.south],
@@ -371,13 +451,17 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         );
       }
     }
-    prevCityRef.current = activeCity;
-  }, [activeCity]);
+    prevCitiesRef.current = activeCitiesKey;
+  }, [activeCitiesKey, activeCities]);
 
   // Sync prop city from SSR / navigation
   useEffect(() => {
-    if (initialCity && initialCity !== activeCity) {
-      setActiveCity(initialCity);
+    if (!initialCity) return;
+    const next = initialSelection(initialCity);
+    const key = next.cityCodes.join(",");
+    if (key && key !== activeCitiesKey) {
+      setActiveCities(next.cityCodes);
+      setActivePickerIds(next.pickerIds);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialCity]);
@@ -789,17 +873,32 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
   }, [route, mapReady]);
 
   function onCityPick(cityCode: string, pickerId: string) {
+    // Single-city callers (route planner / search intents).
     persistCityCookie(pickerId);
-    setActiveCity(cityCode);
+    setActiveCities([cityCode]);
+    setActivePickerIds([pickerId]);
     setSelectedSnapshot(null);
     router.replace(`/app/map?city=${encodeURIComponent(pickerId)}`, {
       scroll: false,
     });
   }
 
+  function onAreasApply(cityIds: string[]) {
+    const codes = cityCodesForSelection(cityIds);
+    if (!codes.length) return;
+    persistCityCookie(cityIds);
+    setActivePickerIds(cityIds);
+    setActiveCities(codes);
+    setSelectedSnapshot(null);
+    router.replace(
+      `/app/map?city=${encodeURIComponent(formatCitySelection(cityIds))}`,
+      { scroll: false },
+    );
+  }
+
   const cityBadgeLabel =
     visibleCities.length > 1
-      ? `${visibleCities.length} metros`
+      ? locationTriggerLabel(activePickerIds)
       : (activeCity || "map").replace(/_/g, " ");
 
   return (
@@ -839,7 +938,12 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       )}
 
       <div className="pointer-events-none absolute right-3 top-3 z-50 flex items-start gap-2 md:right-5 md:top-4">
-        <MapCityPicker value={activeCity} onChange={onCityPick} />
+        <MapCityPicker
+          value={activePickerIds}
+          onChange={onCityPick}
+          onApply={onAreasApply}
+          counts={areaCounts}
+        />
         <MapRoutePanel
           city={activeCity}
           open={routeOpen}

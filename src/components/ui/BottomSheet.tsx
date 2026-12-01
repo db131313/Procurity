@@ -34,6 +34,7 @@ type BottomSheetProps = {
   variant?: "default" | "full";
   /** Paper surface + ease-out for public marketing sheets */
   tone?: "default" | "paper";
+  className?: string;
 };
 
 const DISMISS_OFFSET_PX = 90;
@@ -45,6 +46,7 @@ export function BottomSheet({
   children,
   variant = "default",
   tone = "default",
+  className,
 }: BottomSheetProps) {
   const controls = useDragControls();
   const isFull = variant === "full";
@@ -107,7 +109,10 @@ export function BottomSheet({
           <motion.button
             type="button"
             aria-label="Dismiss"
-            className="fixed inset-0 z-30 bg-ink/40 md:z-40"
+            className={cn(
+              "fixed inset-0 z-30 bg-ink/40 md:z-40",
+              className?.includes("z-[80]") && "!z-[70]",
+            )}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -125,6 +130,7 @@ export function BottomSheet({
               isFull
                 ? "bottom-0 max-h-[min(92dvh,900px)] max-w-xl rounded-t-[24px] pb-[env(safe-area-inset-bottom)] md:bottom-3 md:max-h-[min(90dvh,900px)] md:max-w-2xl"
                 : "bottom-0 max-w-lg rounded-t-[24px] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2",
+              className,
             )}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
