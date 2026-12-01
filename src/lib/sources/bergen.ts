@@ -2,8 +2,11 @@ import type { Project } from "@/lib/db/types";
 import type { DataSource, DataSourceFetchOptions } from "./types";
 
 /**
- * Bergen County (NJ) — stub.
- * TODO: No unified open-data permit feed; do not fabricate fake permit data.
+ * Bergen County (NJ) — waitlist stub.
+ *
+ * Research: NJ DCA Socrata dataset w9se-dmra is machine-readable but has
+ * municipality / block / lot only — no street address or coordinates.
+ * Without addresses we cannot Census-geocode or place pins. Do not fabricate.
  */
 export class BergenSource implements DataSource {
   meta = {
@@ -12,11 +15,11 @@ export class BergenSource implements DataSource {
     county: "Bergen County",
     state: "NJ",
     status: "coming_soon" as const,
-    description: "Coming soon — no unified open permit API yet.",
+    description:
+      "Coming soon — NJ DCA permits lack street addresses (block/lot only).",
   };
 
   async fetchProjects(_opts?: DataSourceFetchOptions): Promise<Project[]> {
-    // TODO: No unified open data for Bergen County permits.
     return [];
   }
 }

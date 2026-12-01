@@ -11,12 +11,12 @@ export class SuffolkSource implements DataSource {
     name: "Suffolk",
     county: "Suffolk County",
     state: "NY",
-    status: "limited" as const,
-    description: "Limited coverage — municipal feeds not wired yet.",
+    status: "coming_soon" as const,
+    description:
+      "Coming soon — no confirmed open permit feed with addresses.",
   };
 
   async fetchProjects(_opts?: DataSourceFetchOptions): Promise<Project[]> {
-    // TODO: No unified open data for Suffolk County permits.
     return [];
   }
 }

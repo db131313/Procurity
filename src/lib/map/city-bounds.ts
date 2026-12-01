@@ -13,6 +13,20 @@ export type LonLatBounds = {
 /** Rough city extents used when the map hasn't measured bounds yet. */
 export const CITY_BOUNDS: Record<string, LonLatBounds> = {
   nyc: { west: -74.28, south: 40.48, east: -73.68, north: 40.95 },
+  /** Shared NY / NJ / CT metro envelope (picker region shares one map view). */
+  ny_metro: { west: -74.55, south: 40.45, east: -72.7, north: 41.55 },
+  bergen: { west: -74.28, south: 40.78, east: -73.85, north: 41.15 },
+  hudson: { west: -74.15, south: 40.65, east: -73.98, north: 40.82 },
+  essex_nj: { west: -74.35, south: 40.68, east: -74.1, north: 40.9 },
+  passaic: { west: -74.4, south: 40.85, east: -74.05, north: 41.15 },
+  union_nj: { west: -74.45, south: 40.55, east: -74.15, north: 40.75 },
+  westchester: { west: -73.98, south: 40.88, east: -73.48, north: 41.35 },
+  nassau: { west: -73.78, south: 40.55, east: -73.4, north: 40.93 },
+  suffolk: { west: -73.5, south: 40.7, east: -71.85, north: 41.2 },
+  rockland: { west: -74.2, south: 41.0, east: -73.85, north: 41.3 },
+  putnam: { west: -73.95, south: 41.3, east: -73.55, north: 41.52 },
+  orange_ny: { west: -74.75, south: 41.15, east: -73.95, north: 41.65 },
+  fairfield_ct: { west: -73.7, south: 40.95, east: -73.05, north: 41.4 },
   chicago: { west: -87.95, south: 41.64, east: -87.5, north: 42.05 },
   los_angeles: { west: -118.7, south: 33.7, east: -117.9, north: 34.35 },
   san_francisco: { west: -122.52, south: 37.7, east: -122.35, north: 37.84 },

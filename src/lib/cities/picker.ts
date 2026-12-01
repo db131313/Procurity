@@ -1,5 +1,9 @@
 import type { CityCode } from "@/lib/db/types";
 
+export const NY_METRO_REGION = "ny_metro" as const;
+
+export type PickerRegion = typeof NY_METRO_REGION | "other";
+
 export type PickerCity = {
   id: string;
   label: string;
@@ -11,6 +15,9 @@ export type PickerCity = {
   /** Rough map center for teaser camera */
   center: [number, number];
   zoom: number;
+  /** Metro grouping for the city picker */
+  region?: PickerRegion;
+  regionLabel?: string;
 };
 
 /**
@@ -27,6 +34,152 @@ export const PICKER_CITIES: PickerCity[] = [
     served: true,
     center: [-73.98, 40.75],
     zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "bergen",
+    label: "Bergen County",
+    shortLabel: "Bergen",
+    state: "NJ",
+    cityCode: "bergen",
+    served: false,
+    center: [-74.07, 40.89],
+    zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "hudson",
+    label: "Hudson County",
+    shortLabel: "Hudson",
+    state: "NJ",
+    cityCode: "hudson",
+    served: false,
+    center: [-74.05, 40.73],
+    zoom: 11.5,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "essex_nj",
+    label: "Essex County",
+    shortLabel: "Essex NJ",
+    state: "NJ",
+    cityCode: "essex_nj",
+    served: false,
+    center: [-74.21, 40.79],
+    zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "passaic",
+    label: "Passaic County",
+    shortLabel: "Passaic",
+    state: "NJ",
+    cityCode: "passaic",
+    served: false,
+    center: [-74.17, 40.95],
+    zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "union_nj",
+    label: "Union County",
+    shortLabel: "Union NJ",
+    state: "NJ",
+    cityCode: "union_nj",
+    served: false,
+    center: [-74.27, 40.66],
+    zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "westchester",
+    label: "Westchester County",
+    shortLabel: "Westchester",
+    state: "NY",
+    cityCode: "westchester",
+    served: false,
+    center: [-73.79, 41.12],
+    zoom: 10.5,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "nassau",
+    label: "Nassau County",
+    shortLabel: "Nassau",
+    state: "NY",
+    cityCode: "nassau",
+    served: false,
+    center: [-73.59, 40.73],
+    zoom: 10.5,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "suffolk",
+    label: "Suffolk County",
+    shortLabel: "Suffolk",
+    state: "NY",
+    cityCode: "suffolk",
+    served: false,
+    center: [-73.0, 40.85],
+    zoom: 9.5,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "rockland",
+    label: "Rockland County",
+    shortLabel: "Rockland",
+    state: "NY",
+    cityCode: "rockland",
+    served: false,
+    center: [-74.0, 41.15],
+    zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "putnam",
+    label: "Putnam County",
+    shortLabel: "Putnam",
+    state: "NY",
+    cityCode: "putnam",
+    served: false,
+    center: [-73.75, 41.43],
+    zoom: 11,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "orange_ny",
+    label: "Orange County",
+    shortLabel: "Orange NY",
+    state: "NY",
+    cityCode: "orange_ny",
+    served: false,
+    center: [-74.3, 41.4],
+    zoom: 10,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
+  },
+  {
+    id: "fairfield_ct",
+    label: "Fairfield County",
+    shortLabel: "Fairfield CT",
+    state: "CT",
+    cityCode: "fairfield_ct",
+    served: false,
+    center: [-73.3, 41.2],
+    zoom: 10,
+    region: NY_METRO_REGION,
+    regionLabel: "NY / NJ / CT metro",
   },
   {
     id: "chicago",

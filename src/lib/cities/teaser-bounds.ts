@@ -10,6 +10,18 @@ export type LatLngBounds = {
 
 const BOUNDS: Record<string, LatLngBounds> = {
   nyc: { minLat: 40.45, maxLat: 41.0, minLng: -74.35, maxLng: -73.65 },
+  bergen: { minLat: 40.78, maxLat: 41.15, minLng: -74.28, maxLng: -73.85 },
+  hudson: { minLat: 40.65, maxLat: 40.82, minLng: -74.15, maxLng: -73.98 },
+  essex_nj: { minLat: 40.68, maxLat: 40.9, minLng: -74.35, maxLng: -74.1 },
+  passaic: { minLat: 40.85, maxLat: 41.15, minLng: -74.4, maxLng: -74.05 },
+  union_nj: { minLat: 40.55, maxLat: 40.75, minLng: -74.45, maxLng: -74.15 },
+  westchester: { minLat: 40.88, maxLat: 41.35, minLng: -73.98, maxLng: -73.48 },
+  nassau: { minLat: 40.55, maxLat: 40.93, minLng: -73.78, maxLng: -73.4 },
+  suffolk: { minLat: 40.7, maxLat: 41.2, minLng: -73.5, maxLng: -71.85 },
+  rockland: { minLat: 41.0, maxLat: 41.3, minLng: -74.2, maxLng: -73.85 },
+  putnam: { minLat: 41.3, maxLat: 41.52, minLng: -73.95, maxLng: -73.55 },
+  orange_ny: { minLat: 41.15, maxLat: 41.65, minLng: -74.75, maxLng: -73.95 },
+  fairfield_ct: { minLat: 40.95, maxLat: 41.4, minLng: -73.7, maxLng: -73.05 },
   chicago: { minLat: 41.6, maxLat: 42.1, minLng: -88.0, maxLng: -87.4 },
   los_angeles: { minLat: 33.6, maxLat: 34.4, minLng: -118.7, maxLng: -117.9 },
   san_francisco: { minLat: 37.65, maxLat: 37.85, minLng: -122.55, maxLng: -122.3 },
