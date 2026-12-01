@@ -235,64 +235,35 @@
   right: 0;
   height: 100lvh;
   min-height: 100dvh;
-  /* Opaque fill for the blob stage; IntroBarTint strips sit above at z-61 so
-     iOS 26 Safari samples the strip colour at the screen edges. */
-  background: #0b0d0e;
+  /* One solid top-to-bottom brand gradient — no blobs / washes / strips. */
+  background: linear-gradient(
+    to bottom,
+    #22d3ee 0%,
+    #8b5cf6 36%,
+    #ec4899 68%,
+    #f59e0b 100%
+  );
+  background-size: 100% 130%;
+  background-position: 0% 0%;
+  background-repeat: no-repeat;
   display: grid;
   place-items: center;
   pointer-events: all;
   transition:
     opacity 1s ease,
     visibility 0s 1s;
-  animation: introOut 1s 7s forwards;
+  animation:
+    introGradientDrift 3s ease-in-out forwards,
+    introOut 1s 7s forwards;
   overflow: hidden;
 }
 
-/* Edge washes: put colour at the top/bottom immediately so Safari bars tint
-   before the centre-grown blob reaches the edges. */
-.intro::before,
-.intro::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0;
-  animation: introWashIn 0.4s ease-out forwards, introWashOut 1s 5.5s forwards;
-}
-
-.intro::before {
-  top: 0;
-  height: calc(28vh + env(safe-area-inset-top, 0px));
-  background: linear-gradient(
-    to bottom,
-    rgba(34, 211, 238, 0.85),
-    rgba(139, 92, 246, 0.6),
-    transparent
-  );
-}
-
-.intro::after {
-  bottom: 0;
-  height: calc(22vh + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(
-    to top,
-    rgba(34, 211, 238, 0.85),
-    rgba(139, 92, 246, 0.6),
-    transparent
-  );
-}
-
-@keyframes introWashIn {
-  to {
-    opacity: 1;
+@keyframes introGradientDrift {
+  from {
+    background-position: 0% 0%;
   }
-}
-
-@keyframes introWashOut {
   to {
-    opacity: 0;
+    background-position: 0% 100%;
   }
 }
 
@@ -308,12 +279,7 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-.introDone::before,
-.introDone::after {
   animation: none;
-  opacity: 0;
 }
 
 @keyframes introOut {
@@ -321,135 +287,6 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-  }
-}
-
-.bl {
-  position: absolute;
-  left: 50%;
-  /* Anchored toward the top so colour hits the status-bar edge sooner. */
-  top: 28%;
-  width: 150vmax;
-  height: 150vmax;
-  margin: -75vmax 0 0 -75vmax;
-  animation: grow 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes grow {
-  from {
-    transform: scale(0.09);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-.bl i {
-  position: absolute;
-  width: 84%;
-  height: 84%;
-  border-radius: 50%;
-  mix-blend-mode: screen;
-  will-change: transform;
-}
-
-.bl i:nth-child(1) {
-  background: radial-gradient(
-    circle,
-    rgba(94, 231, 255, 0.95) 0,
-    rgba(94, 231, 255, 0.5) 28%,
-    rgba(94, 231, 255, 0.16) 52%,
-    rgba(94, 231, 255, 0) 74%
-  );
-  left: -10%;
-  top: -6%;
-  animation: iA 11s ease-in-out infinite alternate;
-}
-
-.bl i:nth-child(2) {
-  background: radial-gradient(
-    circle,
-    rgba(167, 139, 250, 0.95) 0,
-    rgba(167, 139, 250, 0.5) 28%,
-    rgba(167, 139, 250, 0.16) 52%,
-    rgba(167, 139, 250, 0) 74%
-  );
-  right: -10%;
-  top: 0;
-  animation: iB 13s ease-in-out infinite alternate;
-}
-
-.bl i:nth-child(3) {
-  background: radial-gradient(
-    circle,
-    rgba(255, 122, 198, 0.95) 0,
-    rgba(255, 122, 198, 0.5) 28%,
-    rgba(255, 122, 198, 0.16) 52%,
-    rgba(255, 122, 198, 0) 74%
-  );
-  left: 2%;
-  bottom: -10%;
-  animation: iC 14s ease-in-out infinite alternate;
-}
-
-.bl i:nth-child(4) {
-  background: radial-gradient(
-    circle,
-    rgba(255, 196, 107, 0.95) 0,
-    rgba(255, 196, 107, 0.5) 28%,
-    rgba(255, 196, 107, 0.16) 52%,
-    rgba(255, 196, 107, 0) 74%
-  );
-  right: -2%;
-  bottom: -4%;
-  animation: iD 10s ease-in-out infinite alternate;
-}
-
-@keyframes iA {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(26%, 14%) scale(1.1);
-  }
-  100% {
-    transform: translate(10%, 30%) scale(0.92);
-  }
-}
-
-@keyframes iB {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(-24%, 16%) scale(0.92);
-  }
-  100% {
-    transform: translate(-8%, 32%) scale(1.12);
-  }
-}
-
-@keyframes iC {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(26%, -18%) scale(1.12);
-  }
-  100% {
-    transform: translate(8%, -30%) scale(0.92);
-  }
-}
-
-@keyframes iD {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(-26%, -14%) scale(0.92);
-  }
-  100% {
-    transform: translate(-10%, -28%) scale(1.1);
   }
 }
 
@@ -480,15 +317,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bl,
-  .bl i {
+  .intro {
     animation: none;
-  }
-
-  .intro::before,
-  .intro::after {
-    animation: none;
-    opacity: 0.85;
+    background-size: 100% 100%;
+    background-position: 0% 0%;
   }
 
   .menu,

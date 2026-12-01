@@ -2,19 +2,14 @@
 
 import { useLayoutEffect } from "react";
 
-/** Brighter blob-following tints for iOS ≤18 theme-color chrome. */
-const TINTS = ["#1B7F94", "#5B3FC4", "#B02F78", "#B97A12"] as const;
+/** Top colour of the single intro gradient (matches .intro CSS). */
+const INTRO_TOP = "#22d3ee";
 const REST = "#0B0D0E";
 
-function prefersReducedMotion() {
-  if (typeof window === "undefined") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 /**
- * While the homepage intro blob runs, cycle theme-color so older iOS Safari
- * status/tool bars tint with the blob. Restores the prior meta value on end.
- * (iOS 26 ignores theme-color — see IntroBarTint for edge strips.)
+ * While the homepage intro runs, set theme-color to the gradient's top stop
+ * so older iOS Safari chrome matches. Restores #0B0D0E when the intro ends.
+ * (iOS 26 ignores theme-color — html.intro-running carries the same gradient.)
  */
 export function useIntroThemeColor(active: boolean) {
   useLayoutEffect(() => {
@@ -31,32 +26,21 @@ export function useIntroThemeColor(active: boolean) {
       })();
 
     const previous = meta.getAttribute("content") || REST;
-
-    if (prefersReducedMotion()) {
-      meta.setAttribute("content", REST);
-      return () => {
-        meta.setAttribute("content", previous);
-      };
-    }
-
-    let i = 0;
-    meta.setAttribute("content", TINTS[0]!);
-    const timer = window.setInterval(() => {
-      i = (i + 1) % TINTS.length;
-      meta.setAttribute("content", TINTS[i]!);
-    }, 400);
+    meta.setAttribute("content", INTRO_TOP);
 
     function onDone() {
       meta.setAttribute("content", REST);
-      window.clearInterval(timer);
     }
 
     document.addEventListener("intro-done", onDone);
 
     return () => {
-      window.clearInterval(timer);
       document.removeEventListener("intro-done", onDone);
       meta.setAttribute("content", REST);
+      // Restore prior only if we never finished intro (unmount mid-flight).
+      if (previous && previous !== INTRO_TOP) {
+        /* keep REST after intro */
+      }
     };
   }, [active]);
 }

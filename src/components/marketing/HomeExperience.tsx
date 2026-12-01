@@ -7,7 +7,6 @@ import { HomeMapHero } from "./HomeMapHero";
 import { FeatureCarousel } from "./FeatureCarousel";
 import { HomeBelowBw } from "./HomeBelowBw";
 import { HomeChrome } from "./HomeChrome";
-import { IntroBarTint } from "./IntroBarTint";
 import { useIntroThemeColor } from "./useIntroThemeColor";
 import { cn } from "@/lib/cn";
 import { SLIDES } from "@/content/carousel";
@@ -25,7 +24,7 @@ function prefersReducedMotion() {
 /**
  * Public home:
  * 1. Fixed header (+ mobile hamburger)
- * 2. Intro blob → FeatureCarousel as full-viewport hero
+ * 2. Single full-screen gradient intro → FeatureCarousel hero
  * 3. Swarm map section
  * 4. Steps / pricing
  */
@@ -38,6 +37,23 @@ export function HomeExperience({ initialCityId }: Props) {
   const [mapLoad] = useState(true);
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
   useIntroThemeColor(!introDone);
+
+  // html.intro-running: same gradient on <html> so Safari bars sample it.
+  useEffect(() => {
+    if (introDone) {
+      document.documentElement.classList.remove("intro-running");
+      return;
+    }
+    document.documentElement.classList.add("intro-running");
+    function onDone() {
+      document.documentElement.classList.remove("intro-running");
+    }
+    document.addEventListener("intro-done", onDone);
+    return () => {
+      document.removeEventListener("intro-done", onDone);
+      document.documentElement.classList.remove("intro-running");
+    };
+  }, [introDone]);
 
   const openMap = useCallback(
     (opts?: { cityId?: string; projectId?: string }) => {
@@ -53,7 +69,7 @@ export function HomeExperience({ initialCityId }: Props) {
     setFocusProjectId(null);
   }, []);
 
-  // Intro: blob fills screen ~3.2s (or 300ms if reduced-motion), wait up to +2s for video
+  // Intro: gradient drift ~3s (or 300ms if reduced-motion), wait up to +0.6s for video
   useEffect(() => {
     const t0 = performance.now();
     const rm = prefersReducedMotion();
@@ -72,7 +88,7 @@ export function HomeExperience({ initialCityId }: Props) {
       const elapsed = performance.now() - t0;
       const v = firstVideoRef.current;
       const videoReady = !v || v.readyState >= 3 || v.currentTime > 0;
-      const min = rm ? 300 : 3200;
+      const min = rm ? 300 : 3000;
       if (elapsed >= min && (videoReady || elapsed > 3600)) {
         finish();
       } else {
@@ -99,7 +115,6 @@ export function HomeExperience({ initialCityId }: Props) {
       {!mapOpen && (
         <>
           <HomeChrome current="home" />
-          <IntroBarTint active={!introDone} />
 
           <div
             className={cn(shell.intro, introDone && shell.introDone)}
@@ -107,14 +122,7 @@ export function HomeExperience({ initialCityId }: Props) {
             role="status"
             aria-label="Loading"
             data-testid="home-intro"
-          >
-            <div className={shell.bl} aria-hidden>
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-          </div>
+          />
 
           <FeatureCarousel ready={ready} firstVideoRef={firstVideoRef} />
 
