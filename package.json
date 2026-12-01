@@ -15,6 +15,7 @@
     "db:studio": "prisma studio",
     "report:fastsigns": "tsx scripts/fastsigns-coverage.ts",
     "check:company": "node scripts/check-company.mjs",
+    "test:street-view": "tsx --test src/lib/geo/street-view.test.ts",
     "test:tristate": "tsx --test src/lib/sources/tristate-research.test.ts"
   },
   "dependencies": {
