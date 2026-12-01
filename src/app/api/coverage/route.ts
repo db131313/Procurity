@@ -61,6 +61,12 @@ export async function GET() {
       lastSyncOk: sync?.ok ?? null,
       lastSyncError: sync?.error ?? null,
       lastSyncCount: sync?.count ?? null,
+      /** NJ DCA: newest non-future permit date used for the ingest window. */
+      newestPermitDate: sync?.newestPermitDate ?? null,
+      /** NJ DCA: parcel join match rate from the last run (0–1). */
+      matchRate: sync?.matchRate ?? null,
+      partial: sync?.partial ?? false,
+      remaining: sync?.remaining ?? null,
     };
   });
 

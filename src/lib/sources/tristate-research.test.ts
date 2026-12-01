@@ -40,6 +40,8 @@ describe("nj parcel normalize", () => {
     assert.equal(normalizeBlockLot("001.01"), "1.01");
     assert.equal(normalizeBlockLot("5.02"), "5.02");
     assert.equal(normalizeBlockLot("1,5"), "1");
+    assert.equal(normalizeBlockLot("6  01"), "6.01");
+    assert.equal(normalizeBlockLot("6 01"), "6.01");
     assert.equal(parcelCacheKey("0222", "143", "27"), "0222_143_27");
   });
 });

@@ -11,6 +11,13 @@ export type CitySyncEntry = {
   count?: number;
   error?: string | null;
   at: string;
+  /** Parcel match rate for NJ DCA joins (0–1). */
+  matchRate?: number | null;
+  /** Newest non-future permit date used for the NJ window. */
+  newestPermitDate?: string | null;
+  /** True when a soft budget stopped the run early. */
+  partial?: boolean;
+  remaining?: number;
 };
 
 export type CitySyncMap = Record<string, CitySyncEntry>;
@@ -55,11 +62,28 @@ export async function recordCitySync(
   city: string,
   entry: Omit<CitySyncEntry, "at"> & { at?: string },
 ): Promise<void> {
+  const prevMap = await getCitySyncStatus();
+  const prev = prevMap[city];
+
   const full: CitySyncEntry = {
     ok: entry.ok,
     count: entry.count,
     error: entry.error ?? null,
     at: entry.at ?? new Date().toISOString(),
+    matchRate:
+      entry.matchRate !== undefined
+        ? entry.matchRate
+        : (prev?.matchRate ?? null),
+    newestPermitDate:
+      entry.newestPermitDate !== undefined
+        ? entry.newestPermitDate
+        : (prev?.newestPermitDate ?? null),
+    partial:
+      entry.partial !== undefined ? entry.partial : (prev?.partial ?? false),
+    remaining:
+      entry.remaining !== undefined
+        ? entry.remaining
+        : (prev?.remaining ?? undefined),
   };
 
   if (isDatabaseConfigured()) {
@@ -69,19 +93,20 @@ export async function recordCitySync(
       const existing = await prisma.syncMeta.findUnique({
         where: { id: "default" },
       });
-      const prev = (existing?.meta as Record<string, unknown> | null) ?? {};
+      const prevMeta =
+        (existing?.meta as Record<string, unknown> | null) ?? {};
       const citySync = {
-        ...((prev.citySync as CitySyncMap | undefined) ?? {}),
+        ...((prevMeta.citySync as CitySyncMap | undefined) ?? {}),
         [city]: full,
       };
       await prisma.syncMeta.upsert({
         where: { id: "default" },
         create: {
           id: "default",
-          meta: { ...prev, citySync },
+          meta: { ...prevMeta, citySync },
         },
         update: {
-          meta: { ...prev, citySync },
+          meta: { ...prevMeta, citySync },
         },
       });
       return;

@@ -47,6 +47,23 @@ export function formatShortDate(value?: string | null) {
   }
 }
 
+/** NJ DCA cards: "Permit issued Oct 2026" (UTC month/year). */
+export function formatPermitIssuedMonthYear(value?: string | null) {
+  if (!value) return null;
+  try {
+    const d = new Date(value);
+    if (!Number.isFinite(d.getTime())) return null;
+    const label = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(d);
+    return `Permit issued ${label}`;
+  } catch {
+    return null;
+  }
+}
+
 export function scoreTone(score: number) {
   if (score >= 80) return "hot" as const;
   if (score >= 65) return "open" as const;

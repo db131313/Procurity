@@ -10,7 +10,12 @@ import { WorkingSpinner } from "@/components/ui/WorkingIndicator";
 import { ThinkingBlob } from "@/components/ui/ThinkingBlob";
 import { DataFreshnessBadge } from "@/components/ui/DataFreshnessBadge";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { formatMoneyRange, relativeTime, scoreBandLabel } from "@/lib/format";
+import {
+  formatMoneyRange,
+  formatPermitIssuedMonthYear,
+  relativeTime,
+  scoreBandLabel,
+} from "@/lib/format";
 import { addProjectToPipeline } from "@/app/actions/pipeline";
 import { startJobFromProject } from "@/app/actions/jobs";
 import type { ProcurementLead } from "@/lib/projects/leads";
@@ -44,6 +49,9 @@ type OverlayProject = {
   architectName?: string | null;
   hasSignPermit?: boolean;
   description?: string | null;
+  city?: string | null;
+  filingDate?: string | null;
+  sourceDataset?: string | null;
 };
 
 type DetailPayload = {
@@ -382,7 +390,15 @@ export function ProjectDetailOverlay({
                 <div className="mt-4 text-sm text-slate">
                   <span className="font-semibold text-ink">{p.phaseLabel}</span>
                   {" · "}
-                  Last activity {relativeTime(p.lastActivityAt)}
+                  {p.sourceDataset === "nj-dca-w9se-dmra" ||
+                  (p.city &&
+                    /^(bergen|hudson|essex_nj|passaic|union_nj|middlesex_nj|morris|monmouth|somerset)$/.test(
+                      p.city,
+                    ))
+                    ? formatPermitIssuedMonthYear(
+                        p.filingDate || p.lastActivityAt,
+                      ) || `Last activity ${relativeTime(p.lastActivityAt)}`
+                    : `Last activity ${relativeTime(p.lastActivityAt)}`}
                 </div>
 
                 <section className="mt-5">
