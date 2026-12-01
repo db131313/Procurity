@@ -3,72 +3,46 @@
  * Prefer non-blocking use via next/server `after()` so map HTML can paint first.
  */
 
-import { syncAllCities } from "@/lib/cities/sync-all";
-import { chicagoSource } from "@/lib/sources/chicago";
-import { losAngelesSource } from "@/lib/sources/los-angeles";
-import { sanFranciscoSource } from "@/lib/sources/san-francisco";
-import { bostonSource } from "@/lib/sources/boston";
-import { seattleSource } from "@/lib/sources/seattle";
-import { fortWorthSource } from "@/lib/sources/fort-worth";
-import { miamiDadeSource } from "@/lib/sources/miami-dade";
-import { austinSource } from "@/lib/sources/austin";
-import { vancouverSource } from "@/lib/sources/vancouver";
-import { philadelphiaSource } from "@/lib/sources/philadelphia";
-import { newOrleansSource } from "@/lib/sources/new-orleans";
-import { portlandSource } from "@/lib/sources/portland";
-import { bergenSource } from "@/lib/sources/bergen";
-import { hudsonSource } from "@/lib/sources/hudson";
-import { essexNjSource } from "@/lib/sources/essex-nj";
-import { passaicSource } from "@/lib/sources/passaic";
-import { unionNjSource } from "@/lib/sources/union-nj";
-import { middlesexNjSource } from "@/lib/sources/middlesex-nj";
-import { morrisSource } from "@/lib/sources/morris";
-import { monmouthSource } from "@/lib/sources/monmouth";
-import { somersetSource } from "@/lib/sources/somerset";
+import { PICKER_CITIES } from "@/lib/cities/picker";
 import { syncDobData } from "@/lib/dob/sync";
 import { isDatabaseConfigured } from "@/lib/db/prisma";
 import { getSyncMeta, listProjects } from "@/lib/db/store";
 import type { CityCode } from "@/lib/db/types";
+import { getDataSource } from "@/lib/sources";
 import type { DataSource } from "@/lib/sources/types";
+import { recordCitySync } from "./sync-status";
 
 export const MAP_DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_DAYS = 21;
+/** Served cities with fewer rows than this are treated as missing. */
+export const MIN_CITY_ROWS = 5;
+/** Soft budget so Netlify/serverless handlers stay under ~60s. */
+const SYNC_BUDGET_MS = 45_000;
+const METRO_BATCH = 3;
 
-/** Core metros required before the map is considered "complete". NJ + new cities sync via syncAllCities. */
-const ACTIVE_CITIES = [
-  "nyc",
-  "chicago",
-  "los_angeles",
-  "san_francisco",
-  "boston",
-  "seattle",
-  "fort_worth",
-  "miami_dade",
-] as const satisfies readonly CityCode[];
+const NJ_CITIES = new Set<CityCode>([
+  "bergen",
+  "hudson",
+  "essex_nj",
+  "passaic",
+  "union_nj",
+  "middlesex_nj",
+  "morris",
+  "monmouth",
+  "somerset",
+]);
 
-const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
-  chicago: chicagoSource,
-  los_angeles: losAngelesSource,
-  san_francisco: sanFranciscoSource,
-  boston: bostonSource,
-  seattle: seattleSource,
-  fort_worth: fortWorthSource,
-  miami_dade: miamiDadeSource,
-  austin: austinSource,
-  vancouver: vancouverSource,
-  philadelphia: philadelphiaSource,
-  new_orleans: newOrleansSource,
-  portland: portlandSource,
-  bergen: bergenSource,
-  hudson: hudsonSource,
-  essex_nj: essexNjSource,
-  passaic: passaicSource,
-  union_nj: unionNjSource,
-  middlesex_nj: middlesexNjSource,
-  morris: morrisSource,
-  monmouth: monmouthSource,
-  somerset: somersetSource,
-};
+/** Every picker city that is served with a live cityCode. */
+export function servedCityCodes(): CityCode[] {
+  return PICKER_CITIES.filter((c) => c.served && c.cityCode).map(
+    (c) => c.cityCode as CityCode,
+  );
+}
+
+function sourceForCity(city: CityCode): DataSource | null {
+  if (city === "nyc") return null;
+  return getDataSource(city as never) ?? null;
+}
 
 export type EnsureFreshResult = {
   synced: boolean;
@@ -76,6 +50,7 @@ export type EnsureFreshResult = {
   projectCount: number;
   lastSyncAt: string | null;
   error?: string;
+  syncedCities?: string[];
 };
 
 function isStale(lastSyncAt: string | null): boolean {
@@ -85,51 +60,118 @@ function isStale(lastSyncAt: string | null): boolean {
   return Date.now() - t > MAP_DATA_MAX_AGE_MS;
 }
 
-/** Fast metadata peek — does not sync. Avoids loading every project row. */
+async function cityCounts(): Promise<{
+  total: number;
+  byCity: Map<string, number>;
+}> {
+  if (isDatabaseConfigured()) {
+    const { getPrisma } = await import("@/lib/db/prisma");
+    const prisma = getPrisma();
+    const [projectCount, cityGroups] = await Promise.all([
+      prisma.project.count(),
+      prisma.project.groupBy({ by: ["city"], _count: { _all: true } }),
+    ]);
+    const byCity = new Map<string, number>();
+    for (const g of cityGroups) {
+      byCity.set(g.city, g._count._all);
+    }
+    return { total: projectCount, byCity };
+  }
+  const existing = await listProjects();
+  const byCity = new Map<string, number>();
+  for (const p of existing) {
+    byCity.set(p.city, (byCity.get(p.city) ?? 0) + 1);
+  }
+  return { total: existing.length, byCity };
+}
+
+/** Fast metadata peek — does not sync. */
 export async function peekMapFreshness(): Promise<{
   empty: boolean;
   stale: boolean;
   missing: CityCode[];
   projectCount: number;
   lastSyncAt: string | null;
+  counts: Record<string, number>;
 }> {
   const meta = await getSyncMeta();
   const stale = isStale(meta.lastSyncAt);
-
-  if (isDatabaseConfigured()) {
-    const { getPrisma } = await import("@/lib/db/prisma");
-    const prisma = getPrisma();
-    const [projectCount, cityGroups] = await Promise.all([
-      prisma.project.count(),
-      prisma.project.groupBy({ by: ["city"] }),
-    ]);
-    const present = new Set(cityGroups.map((g) => g.city));
-    const missing = ACTIVE_CITIES.filter((c) => !present.has(c)) as CityCode[];
-    return {
-      empty: projectCount === 0,
-      stale,
-      missing,
-      projectCount,
-      lastSyncAt: meta.lastSyncAt,
-    };
-  }
-
-  const existing = await listProjects();
-  const present = new Set(existing.map((p) => p.city));
-  const missing = ACTIVE_CITIES.filter((c) => !present.has(c)) as CityCode[];
+  const { total, byCity } = await cityCounts();
+  const active = servedCityCodes();
+  const missing = active.filter(
+    (c) => (byCity.get(c) ?? 0) < MIN_CITY_ROWS,
+  );
+  const counts: Record<string, number> = {};
+  for (const c of active) counts[c] = byCity.get(c) ?? 0;
   return {
-    empty: existing.length === 0,
+    empty: total === 0,
     stale,
     missing,
-    projectCount: existing.length,
+    projectCount: total,
     lastSyncAt: meta.lastSyncAt,
+    counts,
   };
 }
 
+async function syncOneCity(city: CityCode): Promise<{
+  ok: boolean;
+  count: number;
+  error?: string;
+}> {
+  try {
+    if (city === "nyc") {
+      const nyc = await syncDobData(AUTO_SYNC_DAYS);
+      const count = nyc.counts.projects;
+      await recordCitySync(city, { ok: true, count, error: null });
+      return { ok: true, count };
+    }
+    const source = sourceForCity(city);
+    if (!source) {
+      const error = `No adapter for ${city}`;
+      await recordCitySync(city, { ok: false, error });
+      return { ok: false, count: 0, error };
+    }
+    const projects = await source.fetchProjects({ days: AUTO_SYNC_DAYS });
+    await recordCitySync(city, {
+      ok: true,
+      count: projects.length,
+      error: null,
+    });
+    return { ok: true, count: projects.length };
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    console.warn(`[ensureMapDataFresh] ${city}`, error);
+    await recordCitySync(city, { ok: false, error });
+    return { ok: false, count: 0, error };
+  }
+}
+
+async function runBatched(
+  cities: CityCode[],
+  batchSize: number,
+  started: number,
+): Promise<{ synced: string[]; errors: string[] }> {
+  const synced: string[] = [];
+  const errors: string[] = [];
+  for (let i = 0; i < cities.length; i += batchSize) {
+    if (Date.now() - started > SYNC_BUDGET_MS) break;
+    const batch = cities.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async (city) => {
+        if (Date.now() - started > SYNC_BUDGET_MS) return;
+        const r = await syncOneCity(city);
+        if (r.ok) synced.push(city);
+        else if (r.error) errors.push(`${city}: ${r.error}`);
+      }),
+    );
+  }
+  return { synced, errors };
+}
+
 /**
- * Ensure the store has recent projects.
- * Prefer calling this inside `after()` so the map page can paint first
- * whenever any pins already exist.
+ * Ensure the store has recent projects for every served picker city.
+ * Missing / low-count cities sync in batches; NJ counties one-at-a-time
+ * under a soft time budget so the next `after()` call can resume.
  */
 export async function ensureMapDataFresh(): Promise<EnsureFreshResult> {
   const peek = await peekMapFreshness();
@@ -144,42 +186,45 @@ export async function ensureMapDataFresh(): Promise<EnsureFreshResult> {
     };
   }
 
+  const started = Date.now();
   try {
-    if (empty || stale) {
-      const result = await syncAllCities(AUTO_SYNC_DAYS);
-      const afterMeta = await getSyncMeta();
-      return {
-        synced: true,
-        reason: empty ? "empty" : "stale",
-        projectCount: afterMeta.projectCount,
-        lastSyncAt: afterMeta.lastSyncAt,
-        error: result.ok
-          ? undefined
-          : Object.values(result.results)
-              .filter((r) => !r.ok)
-              .map((r) => r.error)
-              .filter(Boolean)
-              .join("; ") || "partial sync failure",
-      };
+    // Prefer filling missing / low-count cities; on empty/stale also include them.
+    const toSync = missing.length
+      ? missing
+      : servedCityCodes().filter((c) => (peek.counts[c] ?? 0) < MIN_CITY_ROWS);
+
+    // If still empty of work but stale, re-sync a small core set.
+    const queue =
+      toSync.length > 0
+        ? toSync
+        : (["nyc", "chicago", "los_angeles", "san_francisco"] as CityCode[]);
+
+    const nj = queue.filter((c) => NJ_CITIES.has(c));
+    const metro = queue.filter((c) => !NJ_CITIES.has(c));
+
+    const metroResult = await runBatched(metro, METRO_BATCH, started);
+
+    // NJ: one county per ensure call when budget remains (parcel joins are slow).
+    const njSynced: string[] = [];
+    const njErrors: string[] = [];
+    if (nj.length && Date.now() - started < SYNC_BUDGET_MS) {
+      const city = nj[0]!;
+      const r = await syncOneCity(city);
+      if (r.ok) njSynced.push(city);
+      else if (r.error) njErrors.push(`${city}: ${r.error}`);
     }
 
-    await Promise.all(
-      missing.map(async (city) => {
-        if (city === "nyc") {
-          await syncDobData(AUTO_SYNC_DAYS);
-          return;
-        }
-        const source = CITY_SOURCES[city];
-        if (source) await source.fetchProjects({ days: AUTO_SYNC_DAYS });
-      }),
-    );
-
     const afterMeta = await getSyncMeta();
+    const allErrors = [...metroResult.errors, ...njErrors];
+    const syncedCities = [...metroResult.synced, ...njSynced];
+
     return {
-      synced: true,
-      reason: "missing_cities",
+      synced: syncedCities.length > 0 || allErrors.length > 0,
+      reason: empty ? "empty" : stale ? "stale" : "missing_cities",
       projectCount: afterMeta.projectCount,
       lastSyncAt: afterMeta.lastSyncAt,
+      syncedCities,
+      error: allErrors.length ? allErrors.join("; ") : undefined,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

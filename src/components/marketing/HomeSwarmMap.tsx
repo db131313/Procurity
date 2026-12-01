@@ -99,8 +99,8 @@ export function HomeSwarmMap({
     text: string;
   } | null>(null);
   const [displayCount, setDisplayCount] = useState(0);
-  /** Hide "Loading projects" / counter after 3s still loading (never show 0). */
-  const [loadTooSlow, setLoadTooSlow] = useState(false);
+  /** After pins resolve empty, keep "Loading projects" for 60s then show empty copy. */
+  const [emptyWaitDone, setEmptyWaitDone] = useState(false);
   const dotsRef = useRef<SwarmDot[]>([]);
   const matrixRef = useRef<{ x: number; y: number }[]>([]);
   const pingsRef = useRef<Ping[]>([]);
@@ -115,12 +115,6 @@ export function HomeSwarmMap({
   const firstFrameRef = useRef(false);
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
-
-  useEffect(() => {
-    setLoadTooSlow(false);
-    const t = window.setTimeout(() => setLoadTooSlow(true), 3000);
-    return () => window.clearTimeout(t);
-  }, [retryKey]);
 
   const bumpProgress = useCallback((v: number) => {
     setProgress((p) => {
@@ -138,9 +132,12 @@ export function HomeSwarmMap({
   const totalVisible = filteredPins.length;
   const countValue = displayCount || totalVisible;
   const pinsLoaded = pins !== null;
+  const pinsEmpty = pinsLoaded && totalVisible === 0;
   const showCounter = !error && pinsLoaded && countValue > 0;
-  const showLoadingLabel = !error && !pinsLoaded && !loadTooSlow;
-  const showBlob = !blobGone && !error;
+  const showLoadingLabel =
+    !error && (!pinsLoaded || (pinsEmpty && !emptyWaitDone));
+  const showEmptyLabel = !error && pinsEmpty && emptyWaitDone;
+  const showBlob = !error && (!blobGone || showLoadingLabel);
 
   // Parallel: pins fetch + us-atlas geometry
   useEffect(() => {
@@ -148,6 +145,7 @@ export function HomeSwarmMap({
     firstFrameRef.current = false;
     setError(null);
     setBlobGone(false);
+    setEmptyWaitDone(false);
     setFade(0);
     setUiOn(false);
     setProgress(0.1);
@@ -202,14 +200,23 @@ export function HomeSwarmMap({
     };
   }, [bumpProgress, retryKey, commercialOnly]);
 
-  // When progress hits 1: fade UI + dots in, blob out
+  // When progress hits 1: fade UI + dots in. Keep blob if served map is empty.
   useEffect(() => {
     if (progress < 1 || error) return;
+    const empty = (pins?.length ?? 0) === 0;
     if (prefersReducedMotion()) {
-      setFade(1);
-      setUiOn(true);
+      setFade(empty ? 0 : 1);
+      setUiOn(!empty);
       setDisplayCount(pins?.length ?? 0);
-      setBlobGone(true);
+      // Only dismiss blob once empty wait finishes (or we have pins).
+      setBlobGone(!empty);
+      return;
+    }
+    if (empty) {
+      setUiOn(false);
+      setFade(0);
+      setDisplayCount(0);
+      setBlobGone(false);
       return;
     }
     setUiOn(true);
@@ -228,6 +235,16 @@ export function HomeSwarmMap({
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [progress, error, pins]);
+
+  // Served map with 0 pins: keep "Loading projects" for 60s, then empty copy.
+  useEffect(() => {
+    if (!pinsEmpty) return;
+    const t = window.setTimeout(() => {
+      setEmptyWaitDone(true);
+      setBlobGone(true);
+    }, 60_000);
+    return () => window.clearTimeout(t);
+  }, [pinsEmpty, retryKey]);
 
   const measure = useCallback(() => {
     const canvas = canvasRef.current;
@@ -325,6 +342,8 @@ export function HomeSwarmMap({
         const xy = projection(c.center);
         if (!xy) return null;
         const count = byCity[c.id]?.totalCount ?? byCity[c.id]?.pinCount ?? 0;
+        // Honest labels: never claim a count of 0 for a served city.
+        if (count <= 0) return null;
         return {
           id: c.id,
           label:
@@ -507,9 +526,26 @@ export function HomeSwarmMap({
         >
           <ThinkingBlob
             size="fullscreen"
-            label={showLoadingLabel ? "Loading projects" : ""}
+            label={
+              showLoadingLabel
+                ? "Loading projects"
+                : showEmptyLabel
+                  ? "No projects loaded yet"
+                  : ""
+            }
             progress={progress}
           />
+        </div>
+      )}
+
+      {showEmptyLabel && !showBlob && (
+        <div
+          className="absolute inset-x-0 bottom-24 z-20 flex justify-center px-6"
+          data-testid="swarm-empty"
+        >
+          <p className="rounded-md border border-white/10 bg-black/70 px-3 py-2 text-sm text-neutral-300">
+            No projects loaded yet
+          </p>
         </div>
       )}
 

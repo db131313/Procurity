@@ -28,6 +28,7 @@
 /data/store.json
 /data/jobs-store.json
 /data/nj-parcel-cache.json
+/data/city-sync-status.json
 /data/uploads/
 
 # debug
