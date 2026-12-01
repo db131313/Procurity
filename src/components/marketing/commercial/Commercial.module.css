@@ -37,6 +37,15 @@
   scroll-margin-top: 96px;
 }
 
+.mapFrame {
+  position: relative;
+  margin-top: 40px;
+  height: min(72svh, 640px);
+  min-height: 360px;
+  width: 100%;
+  background: #050607;
+}
+
 .h2 {
   font-size: clamp(32px, 4vw, 52px);
   letter-spacing: -0.045em;

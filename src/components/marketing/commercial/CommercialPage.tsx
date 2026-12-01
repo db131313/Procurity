@@ -15,6 +15,7 @@ import {
   PylonIcon,
   WayfindingIcon,
 } from "./SignTypeIcons";
+import { CommercialSwarmMap } from "./CommercialSwarmMap";
 import styles from "./Commercial.module.css";
 import shell from "../HomeShell.module.css";
 import { cn } from "@/lib/cn";
@@ -320,6 +321,23 @@ export function CommercialPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section
+          className={cn(styles.bgs, styles.section)}
+          id="map"
+          data-testid="commercial-map"
+        >
+          <div className={styles.w}>
+            <h2 className={styles.h2}>Commercial jobs on the map.</h2>
+            <p className={styles.lede}>
+              Live commercial and mixed-use permits from the markets we cover —
+              the same map as the home page, filtered to commercial projects.
+            </p>
+          </div>
+          <div className={styles.mapFrame}>
+            <CommercialSwarmMap />
           </div>
         </section>
 

@@ -11,6 +11,11 @@ import { bostonSource } from "@/lib/sources/boston";
 import { seattleSource } from "@/lib/sources/seattle";
 import { fortWorthSource } from "@/lib/sources/fort-worth";
 import { miamiDadeSource } from "@/lib/sources/miami-dade";
+import { austinSource } from "@/lib/sources/austin";
+import { vancouverSource } from "@/lib/sources/vancouver";
+import { philadelphiaSource } from "@/lib/sources/philadelphia";
+import { newOrleansSource } from "@/lib/sources/new-orleans";
+import { portlandSource } from "@/lib/sources/portland";
 import { bergenSource } from "@/lib/sources/bergen";
 import { hudsonSource } from "@/lib/sources/hudson";
 import { essexNjSource } from "@/lib/sources/essex-nj";
@@ -29,7 +34,7 @@ import type { DataSource } from "@/lib/sources/types";
 export const MAP_DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_DAYS = 21;
 
-/** Core metros required before the map is considered "complete". NJ counties sync via syncAllCities. */
+/** Core metros required before the map is considered "complete". NJ + new cities sync via syncAllCities. */
 const ACTIVE_CITIES = [
   "nyc",
   "chicago",
@@ -49,6 +54,11 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   seattle: seattleSource,
   fort_worth: fortWorthSource,
   miami_dade: miamiDadeSource,
+  austin: austinSource,
+  vancouver: vancouverSource,
+  philadelphia: philadelphiaSource,
+  new_orleans: newOrleansSource,
+  portland: portlandSource,
   bergen: bergenSource,
   hudson: hudsonSource,
   essex_nj: essexNjSource,

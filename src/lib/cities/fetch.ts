@@ -476,6 +476,175 @@ export function mapMiamiDadeFeature(feature: ArcGisFeature): RawCityPermit | nul
   };
 }
 
+/** Austin Issued Construction Permits — data.austintexas.gov 3syk-w9eu */
+export function mapAustinRow(row: SocrataRow): RawCityPermit | null {
+  const id = str(row.permit_number) || str(row.permit_num) || str(row.id);
+  const lat = num(row.latitude);
+  const lng = num(row.longitude);
+  const address =
+    str(row.permit_location) ||
+    str(row.original_address1) ||
+    str(row.address);
+  if (!id || lat == null || lng == null || !address) return null;
+  return {
+    id,
+    address,
+    latitude: lat,
+    longitude: lng,
+    zip: str(row.zip_code) || str(row.zipcode),
+    borough: str(row.council_district)
+      ? `Council ${str(row.council_district)}`
+      : "Austin",
+    description: str(row.description),
+    permitType: str(row.permit_type_desc) || str(row.permittype),
+    workType: str(row.work_class) || str(row.permit_class),
+    status: str(row.status_current),
+    estimatedJobCost:
+      parseMoney(row.total_job_valuation) ??
+      parseMoney(row.total_valuation_remodel) ??
+      parseMoney(row.valuation),
+    filingDate: str(row.issue_date) || str(row.applieddate),
+    occupancy: str(row.permit_class_mapped) || str(row.permit_class),
+    buildingType: str(row.permit_class) || str(row.work_class),
+    sourceDataset: "austin-issued-construction-permits",
+  };
+}
+
+/** Vancouver issued-building-permits (Opendatasoft Explore API v2.1). Costs are CAD. */
+export function mapVancouverRecord(row: SocrataRow): RawCityPermit | null {
+  const id = str(row.permitnumber) || str(row.permit_number);
+  const point = row.geo_point_2d as { lat?: number; lon?: number } | undefined;
+  const geom = row.geom as
+    | { geometry?: { coordinates?: [number, number] } }
+    | undefined;
+  const lat =
+    num(point?.lat) ??
+    (geom?.geometry?.coordinates ? num(geom.geometry.coordinates[1]) : null);
+  const lng =
+    num(point?.lon) ??
+    (geom?.geometry?.coordinates ? num(geom.geometry.coordinates[0]) : null);
+  const address = str(row.address);
+  if (!id || lat == null || lng == null || !address) return null;
+  const use = Array.isArray(row.propertyuse)
+    ? (row.propertyuse as unknown[]).map(String).join(", ")
+    : str(row.propertyuse);
+  return {
+    id,
+    address,
+    latitude: lat,
+    longitude: lng,
+    zip: null,
+    borough: str(row.geolocalarea) || "Vancouver",
+    description: [str(row.projectdescription), use ? `Use: ${use}` : null, "Value CAD"]
+      .filter(Boolean)
+      .join(" — "),
+    permitType: str(row.typeofwork) || str(row.permitcategory),
+    workType: str(row.permitcategory) || str(row.typeofwork),
+    status: "Issued",
+    estimatedJobCost: parseMoney(row.projectvalue),
+    filingDate: str(row.issuedate),
+    occupancy: use,
+    buildingType: str(row.specificusecategory) || use,
+    applicantName: str(row.applicant),
+    gcName: str(row.buildingcontractor),
+    sourceDataset: "vancouver-issued-building-permits-cad",
+  };
+}
+
+/** Philadelphia L&I permits via CARTO SQL (`permits` table). */
+export function mapPhiladelphiaCartoRow(row: SocrataRow): RawCityPermit | null {
+  const id = str(row.permitnumber) || str(row.cartodb_id);
+  const lat = num(row.lat) ?? num(row.latitude);
+  const lng = num(row.lng) ?? num(row.longitude);
+  const address = str(row.address);
+  if (!id || lat == null || lng == null || !address) return null;
+  return {
+    id,
+    address,
+    latitude: lat,
+    longitude: lng,
+    zip: str(row.zip) || str(row.zipcode),
+    borough: "Philadelphia",
+    description: str(row.approvedscopeofwork) || str(row.permitdescription),
+    permitType: str(row.permittype) || str(row.permitdescription),
+    workType: str(row.typeofwork),
+    status: str(row.status),
+    estimatedJobCost: parseMoney(row.declaredvaluation) ?? parseMoney(row.valuation),
+    filingDate: str(row.permitissuedate),
+    occupancy: str(row.commercialorresidential),
+    buildingType: str(row.typeofwork),
+    gcName: str(row.contractorname),
+    sourceDataset: "philadelphia-li-permits-carto",
+  };
+}
+
+/** New Orleans permits — data.nola.gov rcm3-fn58 */
+export function mapNewOrleansRow(row: SocrataRow): RawCityPermit | null {
+  const id = str(row.numstring) || str(row.permitnum) || str(row.id);
+  const loc = row.location_1 as
+    | { latitude?: string | number; longitude?: string | number }
+    | undefined;
+  const lat = num(loc?.latitude) ?? num(row.latitude);
+  const lng = num(loc?.longitude) ?? num(row.longitude);
+  const address = str(row.address);
+  if (!id || lat == null || lng == null || !address) return null;
+  return {
+    id,
+    address,
+    latitude: lat,
+    longitude: lng,
+    zip: null,
+    borough: str(row.councildist) ? `District ${str(row.councildist)}` : "New Orleans",
+    description: str(row.description),
+    permitType: str(row.type) || str(row.code),
+    workType: str(row.division) || str(row.code),
+    status: str(row.currentstatus),
+    estimatedJobCost: parseMoney(row.constrval),
+    filingDate: str(row.issuedate) || str(row.filingdate),
+    occupancy: str(row.landuse) || str(row.landuseshort),
+    buildingType: str(row.landuseshort) || str(row.type),
+    applicantName: str(row.applicant),
+    ownerName: str(row.owner),
+    sourceDataset: "new-orleans-permits-rcm3-fn58",
+  };
+}
+
+/** Portland BDS commercial permit ArcGIS layers. */
+export function mapPortlandFeature(feature: ArcGisFeature): RawCityPermit | null {
+  const row = feature.attributes;
+  const id =
+    str(row.APPLICATION) ||
+    str(row.FOLDERKEY) ||
+    (row.OBJECTID != null ? String(row.OBJECTID) : null);
+  const { lat, lng } = geomLatLng(feature, row);
+  const address = [
+    str(row.HOUSE)?.trim(),
+    str(row.DIRECTION),
+    str(row.PROPSTREET),
+    str(row.STREETTYPE),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (!id || lat == null || lng == null || !address) return null;
+  return {
+    id,
+    address,
+    latitude: lat,
+    longitude: lng,
+    zip: null,
+    borough: str(row.NEIGHBORHOOD) || str(row.CITY) || "Portland",
+    description: str(row.WORK_DESCRIPTION) || str(row.DESCRIPTION),
+    permitType: str(row.PERMIT) || str(row.FOLDERTYPE),
+    workType: str(row.TYPE),
+    status: str(row.STATUS),
+    estimatedJobCost: null,
+    filingDate: arcGisEpochToIso(row.ISSUED) || arcGisEpochToIso(row.INTAKECOMPLETEDATE),
+    occupancy: str(row.TYPE),
+    buildingType: str(row.PERMIT),
+    sourceDataset: "portland-bds-permit",
+  };
+}
+
 export async function ingestCity(
   city: CityCode,
   permits: RawCityPermit[],

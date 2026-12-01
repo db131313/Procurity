@@ -31,6 +31,8 @@ type Props = {
   /** Fires when load progress changes (0→1). Parent hides headline until 1. */
   onProgress?: (progress: number) => void;
   className?: string;
+  /** When true, fetch commercial-only pins and label the counter accordingly. */
+  commercialOnly?: boolean;
 };
 
 const SERVED = PICKER_CITIES.filter((c) => c.served);
@@ -74,7 +76,12 @@ async function loadNation(): Promise<NationFC> {
  * Pins + us-atlas load in parallel; ThinkingBlob grows with real progress.
  * Page scroll is never blocked (touch-action: pan-y; no wheel preventDefault).
  */
-export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
+export function HomeSwarmMap({
+  onExplore,
+  onProgress,
+  className,
+  commercialOnly = false,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [pins, setPins] = useState<SwarmPin[] | null>(null);
@@ -152,7 +159,10 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
       bumpProgress(0.1);
       try {
         const pinsPromise = (async () => {
-          const res = await fetch("/api/teaser/pins/all", { cache: "default" });
+          const qs = commercialOnly ? "?commercial=1" : "";
+          const res = await fetch(`/api/teaser/pins/all${qs}`, {
+            cache: "default",
+          });
           if (cancelled) return null;
           bumpProgress(0.3);
           if (!res.ok) throw new Error(`Pins failed (${res.status})`);
@@ -190,7 +200,7 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [bumpProgress, retryKey]);
+  }, [bumpProgress, retryKey, commercialOnly]);
 
   // When progress hits 1: fade UI + dots in, blob out
   useEffect(() => {
@@ -563,7 +573,9 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
               {formatCount(countValue)}
             </p>
             <p className="mt-1 text-xs text-neutral-400 md:text-sm">
-              projects on the map right now
+              {commercialOnly
+                ? "commercial projects on the map"
+                : "projects on the map right now"}
             </p>
           </div>
         ) : null}

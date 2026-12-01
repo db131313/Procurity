@@ -1,6 +1,6 @@
 /**
  * Zip → covered metro mapping for signup / defaultCity routing.
- * Uses 3-digit ZIP prefixes for the 8 live scored metros.
+ * Uses 3-digit ZIP prefixes for live scored metros.
  * Keep in sync with CITY_BOUNDS / active city set — do not fork a second system.
  */
 
@@ -16,6 +16,10 @@ export const COVERED_METROS = [
   "seattle",
   "fort_worth",
   "miami_dade",
+  "austin",
+  "philadelphia",
+  "new_orleans",
+  "portland",
 ] as const satisfies readonly CityCode[];
 
 export type CoveredMetro = (typeof COVERED_METROS)[number];
@@ -33,6 +37,10 @@ const METRO_LABELS: Record<CoveredMetro, string> = {
   seattle: "Seattle",
   fort_worth: "Fort Worth",
   miami_dade: "Miami-Dade",
+  austin: "Austin",
+  philadelphia: "Philadelphia",
+  new_orleans: "New Orleans",
+  portland: "Portland",
 };
 
 /**
@@ -106,6 +114,17 @@ const ZIP3_TO_METRO: Record<string, CoveredMetro> = {
   "330": "miami_dade",
   "331": "miami_dade",
   "332": "miami_dade",
+  // Austin
+  "787": "austin",
+  "786": "austin",
+  // Philadelphia
+  "191": "philadelphia",
+  "190": "philadelphia",
+  // New Orleans
+  "701": "new_orleans",
+  // Portland OR
+  "972": "portland",
+  "970": "portland",
 };
 
 export function normalizeUsZip(raw: string): string | null {
@@ -175,6 +194,26 @@ export const METRO_ZIP_OPTIONS: {
     city: "miami_dade",
     label: "Miami-Dade",
     zips: ["33130", "33131", "33132", "33139", "33160"],
+  },
+  {
+    city: "austin",
+    label: "Austin",
+    zips: ["78701", "78702", "78704", "78745", "78756"],
+  },
+  {
+    city: "philadelphia",
+    label: "Philadelphia",
+    zips: ["19102", "19103", "19106", "19107", "19123"],
+  },
+  {
+    city: "new_orleans",
+    label: "New Orleans",
+    zips: ["70112", "70113", "70115", "70116", "70130"],
+  },
+  {
+    city: "portland",
+    label: "Portland",
+    zips: ["97201", "97204", "97205", "97209", "97214"],
   },
 ];
 

@@ -26,7 +26,11 @@ export type SourceRegionId =
   | "miami_dade"
   | "miami"
   | "boston"
-  | "philadelphia";
+  | "philadelphia"
+  | "austin"
+  | "vancouver"
+  | "new_orleans"
+  | "portland";
 
 export type SourceCoverageStatus = "live" | "limited" | "coming_soon";
 

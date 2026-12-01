@@ -22,6 +22,11 @@ import { bostonSource } from "./boston";
 import { seattleSource } from "./seattle";
 import { fortWorthSource } from "./fort-worth";
 import { miamiDadeSource } from "./miami-dade";
+import { austinSource } from "./austin";
+import { vancouverSource } from "./vancouver";
+import { philadelphiaSource } from "./philadelphia";
+import { newOrleansSource } from "./new-orleans";
+import { portlandSource } from "./portland";
 import type { DataSource, SourceRegionId } from "./types";
 
 export type {
@@ -41,6 +46,11 @@ export const DATA_SOURCES: DataSource[] = [
   seattleSource,
   fortWorthSource,
   miamiDadeSource,
+  austinSource,
+  vancouverSource,
+  philadelphiaSource,
+  newOrleansSource,
+  portlandSource,
   westchesterSource,
   nassauSource,
   suffolkSource,

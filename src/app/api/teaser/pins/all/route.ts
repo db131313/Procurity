@@ -4,6 +4,7 @@ import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import { projectTeaserLabel } from "@/lib/cities/teaser-label";
 import { listProjects } from "@/lib/db/store";
 import { ensureMapDataFresh } from "@/lib/map/ensure-fresh";
+import { isCommercialProject } from "@/lib/marketing/commercial";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,13 @@ function round4(n: number) {
 /**
  * Public home swarm pin feed — compact fields only for every served city.
  * One listProjects() call (no per-city loop). Cached 5 minutes.
+ * Pass ?commercial=1 to keep only commercial / mixed-use projects.
  */
-export async function GET() {
+export async function GET(request: Request) {
   void ensureMapDataFresh().catch(() => {});
+
+  const commercialOnly =
+    new URL(request.url).searchParams.get("commercial") === "1";
 
   const byCityCode = new Map(
     SERVED.map((c) => [c.cityCode as string, c] as const),
@@ -36,6 +41,7 @@ export async function GET() {
     longitude: number;
     score: number;
     projectType: string;
+    commercial: boolean;
   }> = [];
 
   const projects = await listProjects();
@@ -43,6 +49,12 @@ export async function GET() {
     const city = byCityCode.get(String(p.city));
     if (!city) continue;
     if (!isValidTeaserCoord(p.latitude, p.longitude, city)) continue;
+    const commercial = isCommercialProject(
+      p.occupancy,
+      p.buildingType,
+      p.jobType,
+    );
+    if (commercialOnly && !commercial) continue;
     const bucket = byCity[city.id]!;
     bucket.totalCount += 1;
     bucket.pinCount += 1;
@@ -53,6 +65,7 @@ export async function GET() {
       longitude: round4(p.longitude),
       score: p.score,
       projectType: projectTeaserLabel(p.jobType, p.occupancy, p.buildingType),
+      commercial,
     });
   }
 
@@ -62,6 +75,7 @@ export async function GET() {
       cities: SERVED.map((c) => c.id),
       byCity,
       pins,
+      commercialOnly,
     },
     {
       headers: {

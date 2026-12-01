@@ -25,7 +25,11 @@ export type CityCode =
   | "miami_dade"
   | "miami"
   | "boston"
-  | "philadelphia";
+  | "philadelphia"
+  | "austin"
+  | "vancouver"
+  | "new_orleans"
+  | "portland";
 
 export type ProjectPhase =
   | "pre_construction"
