@@ -7,6 +7,7 @@ import { HomeMapHero } from "./HomeMapHero";
 import { FeatureCarousel } from "./FeatureCarousel";
 import { HomeBelowBw } from "./HomeBelowBw";
 import { HomeChrome } from "./HomeChrome";
+import { IntroBarTint } from "./IntroBarTint";
 import { useIntroThemeColor } from "./useIntroThemeColor";
 import { cn } from "@/lib/cn";
 import { SLIDES } from "@/content/carousel";
@@ -98,6 +99,7 @@ export function HomeExperience({ initialCityId }: Props) {
       {!mapOpen && (
         <>
           <HomeChrome current="home" />
+          <IntroBarTint active={!introDone} />
 
           <div
             className={cn(shell.intro, introDone && shell.introDone)}

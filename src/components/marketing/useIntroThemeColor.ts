@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
-const TINTS = ["#16323A", "#241C3F", "#3A1C30", "#3B2F1B"] as const;
+/** Brighter blob-following tints for iOS ≤18 theme-color chrome. */
+const TINTS = ["#1B7F94", "#5B3FC4", "#B02F78", "#B97A12"] as const;
 const REST = "#0B0D0E";
 
 function prefersReducedMotion() {
@@ -13,9 +14,10 @@ function prefersReducedMotion() {
 /**
  * While the homepage intro blob runs, cycle theme-color so older iOS Safari
  * status/tool bars tint with the blob. Restores the prior meta value on end.
+ * (iOS 26 ignores theme-color — see IntroBarTint for edge strips.)
  */
 export function useIntroThemeColor(active: boolean) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     if (typeof document === "undefined") return;
 
@@ -54,7 +56,7 @@ export function useIntroThemeColor(active: boolean) {
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("intro-done", onDone);
-      meta.setAttribute("content", previous);
+      meta.setAttribute("content", REST);
     };
   }, [active]);
 }
