@@ -60,7 +60,7 @@ export function SiteFooter({ onCommercial = false, className }: Props) {
             <Link href={designHref}>Design</Link>
             <Link href={fabHref}>Fabrication</Link>
             <Link href={installHref}>Installation</Link>
-            <a href={`mailto:${company.email}`}>Start a project</a>
+            <Link href="/commercial/quote">Get quote</Link>
           </div>
           <div>
             <h4>Company</h4>

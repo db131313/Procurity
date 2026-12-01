@@ -426,3 +426,35 @@ model AppWaitlist {
   @@index([createdAt])
   @@index([source])
 }
+
+enum QuoteRequestStatus {
+  new
+  contacted
+  quoted
+  won
+  lost
+}
+
+/** Public commercial "Get a quote" intake (Procurity Commercial). */
+model QuoteRequest {
+  id        String             @id @default(cuid())
+  reference String             @unique
+  createdAt DateTime           @default(now())
+  status    QuoteRequestStatus @default(new)
+  name      String
+  company   String             @default("")
+  email     String
+  phone     String
+  building  Json
+  signs     Json
+  look      Json
+  site      Json
+  timing    Json
+  files     Json               @default("[]")
+  source    String             @default("commercial")
+  ipHash    String             @default("")
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([email])
+}
