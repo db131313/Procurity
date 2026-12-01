@@ -34,6 +34,11 @@ export const CITY_BOUNDS: Record<string, LonLatBounds> = {
   seattle: { west: -122.45, south: 47.48, east: -122.22, north: 47.74 },
   fort_worth: { west: -97.55, south: 32.6, east: -97.15, north: 32.95 },
   miami_dade: { west: -80.55, south: 25.4, east: -80.1, north: 25.98 },
+  austin: { west: -97.95, south: 30.1, east: -97.55, north: 30.5 },
+  philadelphia: { west: -75.28, south: 39.86, east: -74.95, north: 40.14 },
+  vancouver: { west: -123.3, south: 49.2, east: -122.95, north: 49.35 },
+  new_orleans: { west: -90.25, south: 29.87, east: -89.9, north: 30.1 },
+  portland: { west: -122.85, south: 45.4, east: -122.45, north: 45.65 },
 };
 
 /** Estimate a viewport bbox around a center/zoom (WebMercator-ish degrees). */

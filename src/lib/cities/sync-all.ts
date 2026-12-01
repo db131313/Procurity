@@ -5,8 +5,14 @@ import { bostonSource } from "@/lib/sources/boston";
 import { seattleSource } from "@/lib/sources/seattle";
 import { fortWorthSource } from "@/lib/sources/fort-worth";
 import { miamiDadeSource } from "@/lib/sources/miami-dade";
+import { austinSource } from "@/lib/sources/austin";
+import { vancouverSource } from "@/lib/sources/vancouver";
+import { philadelphiaSource } from "@/lib/sources/philadelphia";
+import { newOrleansSource } from "@/lib/sources/new-orleans";
+import { portlandSource } from "@/lib/sources/portland";
 import { syncDobData } from "@/lib/dob/sync";
 import type { CityCode } from "@/lib/db/types";
+import type { DataSource } from "@/lib/sources/types";
 
 const TARGET_CITIES = [
   "nyc",
@@ -17,11 +23,16 @@ const TARGET_CITIES = [
   "seattle",
   "fort_worth",
   "miami_dade",
+  "austin",
+  "vancouver",
+  "philadelphia",
+  "new_orleans",
+  "portland",
 ] as const satisfies readonly CityCode[];
 
 /**
  * Sync NYC (DOB) + active open-data city adapters.
- * Houston / Dallas / Phoenix held (stale or incomplete feeds).
+ * Houston / Dallas / Phoenix / Denver held (stale or no coordinates).
  */
 export async function syncAllCities(days = 90) {
   const results: Record<string, { ok: boolean; count: number; error?: string }> =
@@ -38,7 +49,7 @@ export async function syncAllCities(days = 90) {
     };
   }
 
-  const adapters = [
+  const adapters: { id: CityCode; source: DataSource }[] = [
     { id: "chicago", source: chicagoSource },
     { id: "los_angeles", source: losAngelesSource },
     { id: "san_francisco", source: sanFranciscoSource },
@@ -46,7 +57,12 @@ export async function syncAllCities(days = 90) {
     { id: "seattle", source: seattleSource },
     { id: "fort_worth", source: fortWorthSource },
     { id: "miami_dade", source: miamiDadeSource },
-  ] as const;
+    { id: "austin", source: austinSource },
+    { id: "vancouver", source: vancouverSource },
+    { id: "philadelphia", source: philadelphiaSource },
+    { id: "new_orleans", source: newOrleansSource },
+    { id: "portland", source: portlandSource },
+  ];
 
   await Promise.all(
     adapters.map(async ({ id, source }) => {

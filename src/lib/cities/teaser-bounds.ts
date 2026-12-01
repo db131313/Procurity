@@ -29,6 +29,11 @@ const BOUNDS: Record<string, LatLngBounds> = {
   boston: { minLat: 42.2, maxLat: 42.45, minLng: -71.25, maxLng: -70.9 },
   fort_worth: { minLat: 32.55, maxLat: 33.05, minLng: -97.55, maxLng: -97.1 },
   miami_dade: { minLat: 25.3, maxLat: 26.0, minLng: -80.6, maxLng: -80.05 },
+  austin: { minLat: 30.1, maxLat: 30.5, minLng: -97.95, maxLng: -97.55 },
+  philadelphia: { minLat: 39.86, maxLat: 40.14, minLng: -75.28, maxLng: -74.95 },
+  vancouver: { minLat: 49.2, maxLat: 49.35, minLng: -123.3, maxLng: -122.95 },
+  new_orleans: { minLat: 29.87, maxLat: 30.1, minLng: -90.25, maxLng: -89.9 },
+  portland: { minLat: 45.4, maxLat: 45.65, minLng: -122.85, maxLng: -122.45 },
 };
 
 export function boundsForCity(city: PickerCity): LatLngBounds {

@@ -11,6 +11,11 @@ import { bostonSource } from "@/lib/sources/boston";
 import { seattleSource } from "@/lib/sources/seattle";
 import { fortWorthSource } from "@/lib/sources/fort-worth";
 import { miamiDadeSource } from "@/lib/sources/miami-dade";
+import { austinSource } from "@/lib/sources/austin";
+import { vancouverSource } from "@/lib/sources/vancouver";
+import { philadelphiaSource } from "@/lib/sources/philadelphia";
+import { newOrleansSource } from "@/lib/sources/new-orleans";
+import { portlandSource } from "@/lib/sources/portland";
 import { syncDobData } from "@/lib/dob/sync";
 import { isDatabaseConfigured } from "@/lib/db/prisma";
 import { getSyncMeta, listProjects } from "@/lib/db/store";
@@ -20,6 +25,7 @@ import type { DataSource } from "@/lib/sources/types";
 export const MAP_DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_DAYS = 21;
 
+/** Core metros required before the map is considered "complete". */
 const ACTIVE_CITIES = [
   "nyc",
   "chicago",
@@ -39,6 +45,11 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   seattle: seattleSource,
   fort_worth: fortWorthSource,
   miami_dade: miamiDadeSource,
+  austin: austinSource,
+  vancouver: vancouverSource,
+  philadelphia: philadelphiaSource,
+  new_orleans: newOrleansSource,
+  portland: portlandSource,
 };
 
 export type EnsureFreshResult = {

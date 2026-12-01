@@ -11,6 +11,11 @@ import { bostonSource } from "@/lib/sources/boston";
 import { seattleSource } from "@/lib/sources/seattle";
 import { fortWorthSource } from "@/lib/sources/fort-worth";
 import { miamiDadeSource } from "@/lib/sources/miami-dade";
+import { austinSource } from "@/lib/sources/austin";
+import { vancouverSource } from "@/lib/sources/vancouver";
+import { philadelphiaSource } from "@/lib/sources/philadelphia";
+import { newOrleansSource } from "@/lib/sources/new-orleans";
+import { portlandSource } from "@/lib/sources/portland";
 import type { DataSource } from "@/lib/sources/types";
 import type { CityCode } from "@/lib/db/types";
 
@@ -26,6 +31,11 @@ type CityParam =
   | "seattle"
   | "fort_worth"
   | "miami_dade"
+  | "austin"
+  | "vancouver"
+  | "philadelphia"
+  | "new_orleans"
+  | "portland"
   | "all";
 
 const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
@@ -36,6 +46,11 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   seattle: seattleSource,
   fort_worth: fortWorthSource,
   miami_dade: miamiDadeSource,
+  austin: austinSource,
+  vancouver: vancouverSource,
+  philadelphia: philadelphiaSource,
+  new_orleans: newOrleansSource,
+  portland: portlandSource,
 };
 
 /**
