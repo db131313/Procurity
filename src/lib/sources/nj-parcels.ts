@@ -5,10 +5,13 @@
  * Normalization rules (documented for PR):
  * - Trim whitespace; uppercase.
  * - If lot is comma-separated ("1,5"), use the first token.
+ * - Spaced qualifiers ("6  01", "6 01") → "6.01".
  * - Strip leading zeros on the integer part of block/lot; keep decimal
  *   qualifiers ("001.01" → "1.01", "5.02" stays "5.02").
  * - Query order: raw PCL_MUN+PCLBLOCK+PCLLOT → normalized → PAMS_PIN variants.
+ * - Callers should try `comu` then `treasurycode` when they differ.
  * - Do not store OWNER_NAME / owner fields (redacted on some hosts).
+ * - Cache is dirtied on write; flush after every 25 lookups (and at batch end).
  */
 
 import { promises as fs } from "fs";
@@ -20,6 +23,9 @@ const PARCEL_LAYER =
   "https://maps.nj.gov/arcgis/rest/services/Framework/Cadastral/MapServer/0";
 
 const FILE_CACHE_PATH = path.join(process.cwd(), "data", "nj-parcel-cache.json");
+
+/** Persist after this many new cache writes (resumable under short serverless budgets). */
+export const NJ_PARCEL_FLUSH_EVERY = 25;
 
 export type NjParcelHit = {
   address: string;
@@ -36,15 +42,21 @@ type CacheFile = Record<string, CacheEntry>;
 
 let memoryCache: CacheFile | null = null;
 let dirty = false;
+let writesSinceFlush = 0;
 
 /** Normalize block or lot for parcel matching. */
 export function normalizeBlockLot(raw: string | null | undefined): string {
   let v = String(raw ?? "")
     .trim()
-    .toUpperCase()
-    .replace(/\s+/g, "");
+    .toUpperCase();
   if (!v) return "";
   v = v.split(",")[0] ?? v;
+  v = v.trim();
+  // DCA sometimes stores lot qualifiers as "6  01" instead of "6.01".
+  if (/^\d+\s+\d+$/.test(v)) {
+    v = v.replace(/\s+/, ".");
+  }
+  v = v.replace(/\s+/g, "");
   const parts = v.split(".");
   parts[0] = (parts[0] || "").replace(/^0+/, "") || "0";
   return parts.join(".");
@@ -112,6 +124,7 @@ async function loadCache(): Promise<CacheFile> {
 async function persistCache(): Promise<void> {
   if (!dirty || !memoryCache) return;
   dirty = false;
+  writesSinceFlush = 0;
   const snapshot = memoryCache;
 
   if (isDatabaseConfigured()) {
@@ -151,6 +164,13 @@ function putCache(key: string, entry: CacheEntry) {
   if (!memoryCache) memoryCache = {};
   memoryCache[key] = entry;
   dirty = true;
+  writesSinceFlush += 1;
+}
+
+async function maybeFlushIncremental(): Promise<void> {
+  if (writesSinceFlush >= NJ_PARCEL_FLUSH_EVERY) {
+    await persistCache();
+  }
 }
 
 async function queryParcel(
@@ -249,11 +269,12 @@ export async function lookupNjParcel(
       : null;
   }
 
+  const esc = (s: string) => s.replace(/'/g, "''");
   const wheres = [
-    `PCL_MUN='${mun}' AND PCLBLOCK='${blockRawTrim.replace(/'/g, "''")}' AND PCLLOT='${lotRawTrim.replace(/'/g, "''")}'`,
-    `PCL_MUN='${mun}' AND PCLBLOCK='${block}' AND PCLLOT='${lot}'`,
-    `PAMS_PIN='${mun}_${blockRawTrim}_${lotRawTrim}'`,
-    `PAMS_PIN='${mun}_${block}_${lot}'`,
+    `PCL_MUN='${esc(mun)}' AND PCLBLOCK='${esc(blockRawTrim)}' AND PCLLOT='${esc(lotRawTrim)}'`,
+    `PCL_MUN='${esc(mun)}' AND PCLBLOCK='${esc(block)}' AND PCLLOT='${esc(lot)}'`,
+    `PAMS_PIN='${esc(mun)}_${esc(blockRawTrim)}_${esc(lotRawTrim)}'`,
+    `PAMS_PIN='${esc(mun)}_${esc(block)}_${esc(lot)}'`,
   ];
 
   let hit: NjParcelHit | null = null;
@@ -273,8 +294,28 @@ export async function lookupNjParcel(
   } else {
     putCache(key, { hit: false });
   }
-  await persistCache();
+  await maybeFlushIncremental();
   return hit;
+}
+
+/**
+ * Try one or more municipality codes (DCA `comu` then `treasurycode`).
+ * First successful hit wins; negative results are cached per code.
+ */
+export async function lookupNjParcelCodes(
+  munCodes: Array<string | null | undefined>,
+  blockRaw: string,
+  lotRaw: string,
+): Promise<NjParcelHit | null> {
+  const seen = new Set<string>();
+  for (const raw of munCodes) {
+    const mun = String(raw || "").trim();
+    if (!mun || seen.has(mun)) continue;
+    seen.add(mun);
+    const hit = await lookupNjParcel(mun, blockRaw, lotRaw);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /** Flush pending cache writes (call after a batch). */
