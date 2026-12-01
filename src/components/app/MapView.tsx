@@ -398,14 +398,17 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
           cities?: Array<{
             id: string;
             rowCount?: number;
+            syncedOnce?: boolean;
           }>;
         };
         if (cancelled || !Array.isArray(data.cities)) return;
         const next: Record<string, { label: string }> = {};
         for (const c of data.cities) {
           if (!c.id) continue;
-          if (!c.rowCount) next[c.id] = { label: "No data yet" };
-          else next[c.id] = { label: c.rowCount.toLocaleString() };
+          if (c.rowCount) next[c.id] = { label: c.rowCount.toLocaleString() };
+          else if (c.syncedOnce)
+            next[c.id] = { label: "No data yet" };
+          else next[c.id] = { label: "Not loaded yet" };
         }
         setAreaCounts(next);
       })

@@ -14,6 +14,7 @@ import { syncDobData } from "../src/lib/dob/sync";
 import { getDataSource } from "../src/lib/sources";
 import {
   diagnoseNjCounty,
+  funnelNjCounty,
   NJ_DCA_COUNTIES,
   NJ_DCA_SOURCES,
   NJ_DCA_WINDOW_DAYS,
@@ -107,10 +108,57 @@ async function diagnoseAll(): Promise<void> {
   }
 }
 
+async function funnelAll(): Promise<void> {
+  console.log("[sync-city] NJ funnel (why counties land at few rows)");
+  console.log(
+    [
+      "county",
+      "newest",
+      "windowStart",
+      ...[
+        "dca_in_window",
+        "after_cost",
+        "after_use_group_sql",
+        "fetched_capped",
+        "after_commercial",
+        "after_parcel",
+        "after_bounds",
+        "final",
+      ],
+    ].join("\t"),
+  );
+  for (const county of NJ_DCA_COUNTIES) {
+    const r = await funnelNjCounty(county, NJ_DCA_WINDOW_DAYS);
+    const counts = Object.fromEntries(
+      r.stages.map((s) => [s.stage, s.count]),
+    );
+    console.log(
+      [
+        county,
+        r.newestPermitDate,
+        r.windowStart,
+        counts.dca_in_window ?? "",
+        counts[`after_cost_gt_25000`] ?? counts.after_cost ?? "",
+        counts.after_use_group_sql ?? "",
+        counts.fetched_capped ?? "",
+        counts.after_isNjDcaCommercialRow ?? "",
+        counts.after_parcel_match ?? "",
+        counts.after_bounds_check ?? "",
+        counts.final_projects ?? "",
+      ].join("\t"),
+    );
+    console.log(JSON.stringify(r));
+  }
+}
+
 async function main() {
-  if (!isDatabaseConfigured() && !hasFlag("--diagnose")) {
+  if (
+    !isDatabaseConfigured() &&
+    !hasFlag("--diagnose") &&
+    !hasFlag("--funnel")
+  ) {
     console.error(
-      "[sync-city] DATABASE_URL is required (except --diagnose).",
+      "[sync-city] DATABASE_URL is required (except --diagnose / --funnel).",
     );
     process.exit(1);
   }
@@ -120,12 +168,17 @@ async function main() {
     return;
   }
 
+  if (hasFlag("--funnel")) {
+    await funnelAll();
+    return;
+  }
+
   const city = argValue("--city");
   const all = hasFlag("--all");
 
   if (!city && !all) {
     console.error(
-      "Usage: npm run sync:cities -- --city=<code> | --all | --diagnose",
+      "Usage: npm run sync:cities -- --city=<code> | --all | --diagnose | --funnel",
     );
     process.exit(1);
   }

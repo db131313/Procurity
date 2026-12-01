@@ -31,6 +31,32 @@ export async function GET(request: Request) {
 
   let lat = Number(url.searchParams.get("lat"));
   let lng = Number(url.searchParams.get("lng"));
+  let address: string | null = null;
+  let town: string | null = null;
+  let cityCode: string | null = null;
+  let sourceDataset: string | null = null;
+
+  const NJ_CITIES = new Set([
+    "bergen",
+    "hudson",
+    "essex_nj",
+    "passaic",
+    "union_nj",
+    "middlesex_nj",
+    "morris",
+    "monmouth",
+    "somerset",
+  ]);
+
+  async function loadProjectHints(id: string) {
+    const project = await getProject(id);
+    if (!project) return null;
+    address = project.address;
+    town = project.borough;
+    cityCode = project.city;
+    sourceDataset = project.sourceDataset;
+    return project;
+  }
 
   if (!user) {
     if (!projectId) {
@@ -50,12 +76,14 @@ export async function GET(request: Request) {
     if (!rateLimitOk(`sv:meta:cookie:${viewed.join(",")}`, 90, 60_000)) {
       return NextResponse.json({ error: "Rate limited" }, { status: 429 });
     }
-    const project = await getProject(projectId);
+    const project = await loadProjectHints(projectId);
     if (!project) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
     lat = project.latitude;
     lng = project.longitude;
+  } else if (projectId) {
+    await loadProjectHints(projectId);
   }
 
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -80,7 +108,16 @@ export async function GET(request: Request) {
     });
   }
 
-  const meta = await fetchStreetViewMeta(lat, lng);
+  const useFrontageRetry =
+    Boolean(cityCode && NJ_CITIES.has(cityCode)) ||
+    sourceDataset === "nj-dca-w9se-dmra";
+
+  const meta = await fetchStreetViewMeta(lat, lng, {
+    useFrontageRetry,
+    address,
+    town,
+    state: "NJ",
+  });
   if (!meta.available) {
     return NextResponse.json({
       ok: true,
