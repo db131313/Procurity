@@ -46,10 +46,20 @@ export async function GET(request: Request) {
     url.searchParams.get("provider")?.trim().toLowerCase() ||
     (url.searchParams.get("id") ? "mapillary" : null);
 
+  const anonHeaders =
+    !user && projectId
+      ? { ...CACHE_HEADERS, Vary: "Cookie" }
+      : CACHE_HEADERS;
+
   if (provider === "google") {
     let lat = Number(url.searchParams.get("lat"));
     let lng = Number(url.searchParams.get("lng"));
     const pano = url.searchParams.get("pano")?.trim() || null;
+    const headingRaw = url.searchParams.get("heading");
+    const heading =
+      headingRaw != null && headingRaw !== ""
+        ? Number(headingRaw)
+        : null;
 
     // Anonymous: always resolve coords from the unlocked project (ignore spoofed lat/lng)
     if (!user && projectId) {
@@ -71,6 +81,7 @@ export async function GET(request: Request) {
       width: 640,
       height: 400,
       panoId: pano,
+      heading: heading != null && Number.isFinite(heading) ? heading : null,
     });
     if (!upstreamUrl) {
       return new NextResponse(null, { status: 503 });
@@ -86,7 +97,7 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": upstream.headers.get("Content-Type") || "image/jpeg",
-        ...CACHE_HEADERS,
+        ...anonHeaders,
       },
     });
   }
@@ -134,7 +145,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       "Content-Type": upstream.headers.get("Content-Type") || "image/jpeg",
-      ...CACHE_HEADERS,
+      ...anonHeaders,
     },
   });
 }

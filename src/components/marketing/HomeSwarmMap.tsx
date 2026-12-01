@@ -86,9 +86,6 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
   const [uiOn, setUiOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
-  const [scoreMin, setScoreMin] = useState(0);
-  const [scoreMax, setScoreMax] = useState(100);
-  const [dragEdge, setDragEdge] = useState<"min" | "max" | null>(null);
   const [tooltip, setTooltip] = useState<{
     x: number;
     y: number;
@@ -128,17 +125,7 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
 
   const filteredPins = useMemo(() => {
     if (!pins) return [];
-    return pins.filter((p) => p.score >= scoreMin && p.score <= scoreMax);
-  }, [pins, scoreMin, scoreMax]);
-
-  const hist = useMemo(() => {
-    const bins = new Array(20).fill(0) as number[];
-    if (!pins) return bins;
-    for (const p of pins) {
-      const i = Math.min(19, Math.floor(p.score / 5));
-      bins[i]! += 1;
-    }
-    return bins;
+    return pins;
   }, [pins]);
 
   const totalVisible = filteredPins.length;
@@ -493,35 +480,6 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
     else onExplore({ cityId: hit.city, projectId: hit.id });
   };
 
-  const histRef = useRef<HTMLDivElement | null>(null);
-  const updateFromClientX = useCallback(
-    (clientX: number, edge: "min" | "max") => {
-      const el = histRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const t = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const score = Math.round(t * 100);
-      if (edge === "min") setScoreMin(Math.min(score, scoreMax - 5));
-      else setScoreMax(Math.max(score, scoreMin + 5));
-    },
-    [scoreMax, scoreMin],
-  );
-
-  useEffect(() => {
-    if (!dragEdge) return;
-    const move = (e: PointerEvent) => updateFromClientX(e.clientX, dragEdge);
-    const up = () => setDragEdge(null);
-    // Passive listeners — never block page scroll
-    window.addEventListener("pointermove", move, { passive: true });
-    window.addEventListener("pointerup", up, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-  }, [dragEdge, updateFromClientX]);
-
-  const maxBin = Math.max(1, ...hist);
-
   return (
     <div
       ref={wrapRef}
@@ -590,7 +548,7 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
 
       <div
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 px-5 pb-5 transition-opacity duration-500 md:px-10 md:pb-8",
+          "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end px-5 pb-5 transition-opacity duration-500 md:px-10 md:pb-8",
           uiOn ? "opacity-100" : "opacity-0",
         )}
         data-testid="swarm-chrome"
@@ -608,73 +566,7 @@ export function HomeSwarmMap({ onExplore, onProgress, className }: Props) {
               projects on the map right now
             </p>
           </div>
-        ) : (
-          <div />
-        )}
-
-        <div
-          className="pointer-events-auto w-[min(100%,280px)] shrink-0"
-          data-testid="buy-score-hist"
-          style={{ touchAction: "none" }}
-        >
-          <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-300">
-            <span>Buy score</span>
-            <span>
-              {scoreMin <= 0 && scoreMax >= 100
-                ? "All scores"
-                : `${scoreMin}–${scoreMax}`}
-            </span>
-          </div>
-          <div
-            ref={histRef}
-            className="relative h-12 cursor-ew-resize"
-            style={{ touchAction: "none" }}
-            onPointerDown={(e) => {
-              const el = histRef.current;
-              if (!el) return;
-              const rect = el.getBoundingClientRect();
-              const t = (e.clientX - rect.left) / rect.width;
-              const score = t * 100;
-              const distMin = Math.abs(score - scoreMin);
-              const distMax = Math.abs(score - scoreMax);
-              const edge = distMin <= distMax ? "min" : "max";
-              setDragEdge(edge);
-              updateFromClientX(e.clientX, edge);
-            }}
-          >
-            <div className="absolute inset-x-0 bottom-4 flex h-8 items-end gap-px">
-              {hist.map((v, i) => {
-                const lo = i * 5;
-                const hi = lo + 5;
-                const active = hi > scoreMin && lo < scoreMax;
-                return (
-                  <div
-                    key={i}
-                    className={cn(
-                      "min-w-0 flex-1 rounded-sm",
-                      active ? "bg-neutral-300" : "bg-neutral-700",
-                    )}
-                    style={{ height: `${Math.max(8, (v / maxBin) * 100)}%` }}
-                  />
-                );
-              })}
-            </div>
-            <div
-              className="absolute bottom-3 top-0 w-0.5 bg-white"
-              style={{ left: `${scoreMin}%` }}
-            />
-            <div
-              className="absolute bottom-3 top-0 w-0.5 bg-white"
-              style={{ left: `${scoreMax}%` }}
-            />
-            <div className="absolute inset-x-0 bottom-0 flex justify-between text-[10px] text-neutral-500">
-              <span>30</span>
-              <span>50</span>
-              <span>70</span>
-              <span>90</span>
-            </div>
-          </div>
-        </div>
+        ) : null}
       </div>
     </div>
   );

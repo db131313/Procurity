@@ -15,6 +15,10 @@ export type StreetViewMeta = {
   imageId?: string | null;
   /** Google pano id when available (optional) */
   panoId?: string | null;
+  /** Google pano camera lat (from metadata location) */
+  panoLat?: number | null;
+  /** Google pano camera lng (from metadata location) */
+  panoLng?: number | null;
 };
 
 function mapillaryToken(): string | null {
@@ -75,6 +79,7 @@ type MapillaryImage = {
   captured_at?: number;
   thumb_1024_url?: string;
   thumb_2048_url?: string;
+  compass_angle?: number;
   geometry?: { type: string; coordinates: [number, number] };
 };
 
@@ -92,6 +97,25 @@ function haversineM(
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * Initial great-circle bearing from → to, degrees in [0, 360).
+ */
+export function bearingDegrees(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const toDeg = (r: number) => (r * 180) / Math.PI;
+  const φ1 = toRad(from.lat);
+  const φ2 = toRad(to.lat);
+  const Δλ = toRad(to.lng - from.lng);
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x =
+    Math.cos(φ1) * Math.sin(φ2) -
+    Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
 async function mapillaryGet(
@@ -113,26 +137,8 @@ async function mapillaryGet(
   }
 }
 
-/** Best image within Mapillary's 50 m radius search (preferred). */
-async function searchRadius(
-  lat: number,
-  lng: number,
-): Promise<MapillaryImage | null> {
-  const res = await mapillaryGet("/images", {
-    fields: "id,captured_at,thumb_1024_url,thumb_2048_url,geometry",
-    lat: String(lat),
-    lng: String(lng),
-    radius: "50",
-    limit: "1",
-  });
-  if (!res?.ok) return null;
-  const body = (await res.json()) as { data?: MapillaryImage[] };
-  return body.data?.[0] ?? null;
-}
-
 /**
- * Fallback: small bbox (~±90 m) and pick closest image.
- * Used when radius-50 returns nothing (common for setback addresses).
+ * Bbox search (~±90 m): pick closest image, preferring cameras within 40 m.
  */
 async function searchBboxClosest(
   lat: number,
@@ -141,7 +147,8 @@ async function searchBboxClosest(
   const d = 0.00085; // ~95 m
   const bbox = `${lng - d},${lat - d},${lng + d},${lat + d}`;
   const res = await mapillaryGet("/images", {
-    fields: "id,captured_at,thumb_1024_url,thumb_2048_url,geometry",
+    fields:
+      "id,captured_at,thumb_1024_url,thumb_2048_url,geometry,compass_angle",
     bbox,
     limit: "20",
   });
@@ -149,18 +156,23 @@ async function searchBboxClosest(
   const body = (await res.json()) as { data?: MapillaryImage[] };
   const list = body.data ?? [];
   if (!list.length) return null;
-  let best: MapillaryImage | null = null;
-  let bestDist = Infinity;
+
+  type Ranked = { img: MapillaryImage; dist: number };
+  const ranked: Ranked[] = [];
   for (const img of list) {
     const coords = img.geometry?.coordinates;
     if (!coords) continue;
-    const dist = haversineM(lat, lng, coords[1], coords[0]);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = img;
-    }
+    ranked.push({
+      img,
+      dist: haversineM(lat, lng, coords[1], coords[0]),
+    });
   }
-  return best ?? list[0] ?? null;
+  if (!ranked.length) return list[0] ?? null;
+
+  const near = ranked.filter((r) => r.dist <= 40);
+  const pool = near.length ? near : ranked;
+  pool.sort((a, b) => a.dist - b.dist);
+  return pool[0]!.img;
 }
 
 export async function findNearbyMapillaryImage(
@@ -168,8 +180,6 @@ export async function findNearbyMapillaryImage(
   lng: number,
 ): Promise<MapillaryImage | null> {
   if (!mapillaryToken()) return null;
-  const near = await searchRadius(lat, lng);
-  if (near) return near;
   return searchBboxClosest(lat, lng);
 }
 
@@ -178,6 +188,7 @@ type GoogleMetaResponse = {
   date?: string;
   pano_id?: string;
   copyright?: string;
+  location?: { lat: number; lng: number };
 };
 
 /**
@@ -225,12 +236,22 @@ export async function fetchGoogleStreetViewMeta(
         provider: "google",
       };
     }
+    const panoLat =
+      body.location && Number.isFinite(body.location.lat)
+        ? body.location.lat
+        : null;
+    const panoLng =
+      body.location && Number.isFinite(body.location.lng)
+        ? body.location.lng
+        : null;
     return {
       available: true,
       date: body.date || null,
       status: "OK",
       provider: "google",
       panoId: body.pano_id || null,
+      panoLat,
+      panoLng,
     };
   } catch {
     return {
@@ -340,7 +361,12 @@ export function googleStreetViewReportUrl(lat: number, lng: number): string {
 export function googleStreetViewStaticUrl(
   lat: number,
   lng: number,
-  opts?: { width?: number; height?: number; panoId?: string | null },
+  opts?: {
+    width?: number;
+    height?: number;
+    panoId?: string | null;
+    heading?: number | null;
+  },
 ): string | null {
   const key = googleMapsApiKey();
   if (!key) return null;
@@ -348,14 +374,17 @@ export function googleStreetViewStaticUrl(
   const h = Math.min(Math.max(opts?.height ?? 400, 100), 640);
   const url = new URL("https://maps.googleapis.com/maps/api/streetview");
   url.searchParams.set("size", `${w}x${h}`);
-  url.searchParams.set("fov", "90");
-  url.searchParams.set("pitch", "0");
+  url.searchParams.set("fov", "80");
+  url.searchParams.set("pitch", "5");
   url.searchParams.set("source", "outdoor");
   url.searchParams.set("return_error_code", "true");
   if (opts?.panoId) {
     url.searchParams.set("pano", opts.panoId);
   } else {
     url.searchParams.set("location", `${lat},${lng}`);
+  }
+  if (opts?.heading != null && Number.isFinite(opts.heading)) {
+    url.searchParams.set("heading", String(opts.heading));
   }
   url.searchParams.set("key", key);
   return url.toString();

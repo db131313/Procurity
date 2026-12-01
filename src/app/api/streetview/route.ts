@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getProject } from "@/lib/db/store";
 import {
+  bearingDegrees,
   fetchStreetViewMeta,
   formatStreetViewDate,
   googleStreetViewReportUrl,
@@ -91,25 +92,63 @@ export async function GET(request: Request) {
     });
   }
 
+  const v = projectId
+    ? projectId
+    : `${lat.toFixed(5)},${lng.toFixed(5)}`;
+
   if (meta.provider === "google") {
+    let heading: number | null = null;
+    if (
+      meta.panoLat != null &&
+      meta.panoLng != null &&
+      Number.isFinite(meta.panoLat) &&
+      Number.isFinite(meta.panoLng)
+    ) {
+      heading = bearingDegrees(
+        { lat: meta.panoLat, lng: meta.panoLng },
+        { lat, lng },
+      );
+    }
+
     const qs = new URLSearchParams({
       provider: "google",
       lat: String(lat),
       lng: String(lng),
+      v,
     });
     if (meta.panoId) qs.set("pano", meta.panoId);
+    if (heading != null) qs.set("heading", String(heading));
     if (projectId) qs.set("projectId", projectId);
+
+    const imagePath = `/api/streetview/image?${qs.toString()}`;
+
+    if (process.env.NODE_ENV !== "production") {
+      console.info("[streetview]", {
+        projectId: projectId || null,
+        lat,
+        lng,
+        panoId: meta.panoId ?? null,
+        heading,
+        imagePath,
+      });
+    }
+
     return NextResponse.json({
       ok: true,
       configured: true,
       available: true,
       date: meta.date,
       dateLabel: formatStreetViewDate(meta.date),
-      imagePath: `/api/streetview/image?${qs.toString()}`,
+      imagePath,
       reportProblemUrl: googleStreetViewReportUrl(lat, lng),
       attribution: "Google",
       provider: "google",
       status: meta.status,
+      heading,
+      panoId: meta.panoId ?? null,
+      lat,
+      lng,
+      v,
     });
   }
 
@@ -131,9 +170,21 @@ export async function GET(request: Request) {
   const qs = new URLSearchParams({
     provider: "mapillary",
     id: meta.imageId,
+    v,
   });
   if (projectId) qs.set("projectId", projectId);
   const imagePath = `/api/streetview/image?${qs.toString()}`;
+
+  if (process.env.NODE_ENV !== "production") {
+    console.info("[streetview]", {
+      projectId: projectId || null,
+      lat,
+      lng,
+      panoId: null,
+      heading: null,
+      imagePath,
+    });
+  }
 
   return NextResponse.json({
     ok: true,
@@ -147,5 +198,10 @@ export async function GET(request: Request) {
     attribution: "Mapillary",
     provider: "mapillary",
     status: meta.status,
+    heading: null,
+    panoId: null,
+    lat,
+    lng,
+    v,
   });
 }
