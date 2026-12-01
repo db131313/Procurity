@@ -72,8 +72,6 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
-  /* Dark overscroll / Safari bar strip behind marketing intro */
-  background: #0b0d0e;
 }
 
 html,
@@ -89,30 +87,6 @@ body {
   font-family: var(--font-satoshi);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-/* Marketing pages: keep Safari chrome sampling dark after intro ends. */
-html.marketing-dark,
-html.marketing-dark body {
-  background: #0b0d0e;
-  background-color: #0b0d0e;
-}
-
-/* While intro runs: same aurora gradient on <html> so Safari bars sample it. */
-html.intro-running {
-  background: linear-gradient(
-    to bottom,
-    var(--aurora-a) 0%,
-    var(--aurora-b) 35%,
-    var(--aurora-c) 70%,
-    var(--aurora-d) 100%
-  );
-  background-size: 100% 100lvh;
-  background-repeat: no-repeat;
-}
-
-html.intro-running body {
-  background: transparent;
 }
 
 a {

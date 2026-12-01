@@ -6,12 +6,11 @@
   left: 0;
   right: 0;
   top: 0;
-  height: calc(68px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 40px 0;
+  height: 68px;
+  padding: 0 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-sizing: border-box;
   transition:
     background 0.3s,
     backdrop-filter 0.3s;
@@ -120,12 +119,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(112px + env(safe-area-inset-top, 0px)) 32px
-    calc(32px + env(safe-area-inset-bottom, 0px));
+  padding: 112px 32px calc(32px + env(safe-area-inset-bottom, 0px));
   visibility: hidden;
-  clip-path: circle(
-    0 at calc(100% - 40px) calc(34px + env(safe-area-inset-top, 0px))
-  );
+  clip-path: circle(0 at calc(100% - 40px) 34px);
   transition:
     clip-path 0.6s cubic-bezier(0.7, 0, 0.2, 1),
     visibility 0s 0.6s;
@@ -133,9 +129,7 @@
 
 .menuOpen {
   visibility: visible;
-  clip-path: circle(
-    150% at calc(100% - 40px) calc(34px + env(safe-area-inset-top, 0px))
-  );
+  clip-path: circle(150% at calc(100% - 40px) 34px);
   transition:
     clip-path 0.65s cubic-bezier(0.7, 0, 0.2, 1),
     visibility 0s;
@@ -230,56 +224,21 @@
 .intro {
   position: fixed;
   z-index: 60;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100lvh;
-  min-height: 100dvh;
-  /* One solid top-to-bottom aurora gradient — same stops as --aurora. */
-  background: linear-gradient(
-    to bottom,
-    var(--aurora-a) 0%,
-    var(--aurora-b) 35%,
-    var(--aurora-c) 70%,
-    var(--aurora-d) 100%
-  );
-  background-size: 100% 130%;
-  background-position: 0% 0%;
-  background-repeat: no-repeat;
+  inset: 0;
+  background: #0b0d0e;
   display: grid;
   place-items: center;
   pointer-events: all;
   transition:
     opacity 1s ease,
     visibility 0s 1s;
-  animation:
-    introGradientDrift 3s ease-in-out forwards,
-    introOut 1s 7s forwards;
-  overflow: hidden;
-}
-
-@keyframes introGradientDrift {
-  from {
-    background-position: 0% 0%;
-  }
-  to {
-    background-position: 0% 100%;
-  }
-}
-
-@supports not (height: 100lvh) {
-  .intro {
-    inset: 0;
-    height: auto;
-    min-height: 100%;
-  }
+  animation: introOut 1s 7s forwards;
 }
 
 .introDone {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  animation: none;
 }
 
 @keyframes introOut {
@@ -290,6 +249,134 @@
   }
 }
 
+.bl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax 0 0 -75vmax;
+  animation: grow 4.6s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+}
+
+@keyframes grow {
+  from {
+    transform: scale(0.09);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.bl i {
+  position: absolute;
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.bl i:nth-child(1) {
+  background: radial-gradient(
+    circle,
+    rgba(94, 231, 255, 0.95) 0,
+    rgba(94, 231, 255, 0.5) 28%,
+    rgba(94, 231, 255, 0.16) 52%,
+    rgba(94, 231, 255, 0) 74%
+  );
+  left: -10%;
+  top: -6%;
+  animation: iA 11s ease-in-out infinite alternate;
+}
+
+.bl i:nth-child(2) {
+  background: radial-gradient(
+    circle,
+    rgba(167, 139, 250, 0.95) 0,
+    rgba(167, 139, 250, 0.5) 28%,
+    rgba(167, 139, 250, 0.16) 52%,
+    rgba(167, 139, 250, 0) 74%
+  );
+  right: -10%;
+  top: 0;
+  animation: iB 13s ease-in-out infinite alternate;
+}
+
+.bl i:nth-child(3) {
+  background: radial-gradient(
+    circle,
+    rgba(255, 122, 198, 0.95) 0,
+    rgba(255, 122, 198, 0.5) 28%,
+    rgba(255, 122, 198, 0.16) 52%,
+    rgba(255, 122, 198, 0) 74%
+  );
+  left: 2%;
+  bottom: -10%;
+  animation: iC 14s ease-in-out infinite alternate;
+}
+
+.bl i:nth-child(4) {
+  background: radial-gradient(
+    circle,
+    rgba(255, 196, 107, 0.95) 0,
+    rgba(255, 196, 107, 0.5) 28%,
+    rgba(255, 196, 107, 0.16) 52%,
+    rgba(255, 196, 107, 0) 74%
+  );
+  right: -2%;
+  bottom: -4%;
+  animation: iD 10s ease-in-out infinite alternate;
+}
+
+@keyframes iA {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(26%, 14%) scale(1.1);
+  }
+  100% {
+    transform: translate(10%, 30%) scale(0.92);
+  }
+}
+
+@keyframes iB {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-24%, 16%) scale(0.92);
+  }
+  100% {
+    transform: translate(-8%, 32%) scale(1.12);
+  }
+}
+
+@keyframes iC {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(26%, -18%) scale(1.12);
+  }
+  100% {
+    transform: translate(8%, -30%) scale(0.92);
+  }
+}
+
+@keyframes iD {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-26%, -14%) scale(0.92);
+  }
+  100% {
+    transform: translate(-10%, -28%) scale(1.1);
+  }
+}
+
 .swarm {
   border-top: 1px solid var(--line);
   background: #0b0d0e;
@@ -297,7 +384,7 @@
 
 @media (max-width: 820px) {
   .sh {
-    padding: env(safe-area-inset-top, 0px) 32px 0;
+    padding: 0 32px;
   }
 
   .dl {
@@ -317,10 +404,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro {
+  .bl,
+  .bl i {
     animation: none;
-    background-size: 100% 100%;
-    background-position: 0% 0%;
   }
 
   .menu,
