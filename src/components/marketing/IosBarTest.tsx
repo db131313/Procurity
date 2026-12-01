@@ -4,8 +4,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 type Variant = "A" | "B" | "C" | "D" | "E";
 
+/** Same aurora stops as homepage intro / --aurora-a…d. */
 const INTRO_GRADIENT =
-  "linear-gradient(to bottom, #22d3ee 0%, #8b5cf6 36%, #ec4899 68%, #f59e0b 100%)";
+  "linear-gradient(to bottom, #5ee7ff 0%, #a78bfa 35%, #ff7ac6 70%, #ffc46b 100%)";
 
 function parseIosVersion(ua: string): string {
   const m = ua.match(/OS (\d+)[_.](\d+)(?:[_.](\d+))?/);
@@ -214,7 +215,7 @@ export function IosBarTest() {
           {variant === "D" &&
             " — same as C, strips inside a transform-free wrapper"}
           {variant === "E" &&
-            " — homepage intro gradient on html + fixed 100lvh layer (cyan→violet→pink→amber)"}
+            " — homepage aurora gradient on html + fixed 100lvh layer (#5ee7ff→#a78bfa→#ff7ac6→#ffc46b)"}
         </p>
 
         <div style={{ height: "120vh", marginTop: 32 }} aria-hidden>

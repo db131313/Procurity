@@ -235,13 +235,13 @@
   right: 0;
   height: 100lvh;
   min-height: 100dvh;
-  /* One solid top-to-bottom brand gradient — no blobs / washes / strips. */
+  /* One solid top-to-bottom aurora gradient — same stops as --aurora. */
   background: linear-gradient(
     to bottom,
-    #22d3ee 0%,
-    #8b5cf6 36%,
-    #ec4899 68%,
-    #f59e0b 100%
+    var(--aurora-a) 0%,
+    var(--aurora-b) 35%,
+    var(--aurora-c) 70%,
+    var(--aurora-d) 100%
   );
   background-size: 100% 130%;
   background-position: 0% 0%;

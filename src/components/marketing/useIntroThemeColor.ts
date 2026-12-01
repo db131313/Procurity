@@ -2,8 +2,8 @@
 
 import { useLayoutEffect } from "react";
 
-/** Top colour of the single intro gradient (matches .intro CSS). */
-const INTRO_TOP = "#22d3ee";
+/** Top colour of the aurora intro gradient (--aurora-a). */
+const INTRO_TOP = "#5ee7ff";
 const REST = "#0B0D0E";
 
 /**
