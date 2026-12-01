@@ -12,11 +12,11 @@ export class WestchesterSource implements DataSource {
     county: "Westchester County",
     state: "NY",
     status: "coming_soon" as const,
-    description: "Coming soon — no unified open permit API yet.",
+    description:
+      "Coming soon — GeoHub has GIS layers, not a permit feed with addresses.",
   };
 
   async fetchProjects(_opts?: DataSourceFetchOptions): Promise<Project[]> {
-    // TODO: No unified open data for Westchester County permits.
     return [];
   }
 }

@@ -3,6 +3,14 @@ import { westchesterSource } from "./westchester";
 import { nassauSource } from "./nassau";
 import { suffolkSource } from "./suffolk";
 import { bergenSource } from "./bergen";
+import { hudsonSource } from "./hudson";
+import { essexNjSource } from "./essex-nj";
+import { passaicSource } from "./passaic";
+import { unionNjSource } from "./union-nj";
+import { rocklandSource } from "./rockland";
+import { putnamSource } from "./putnam";
+import { orangeNySource } from "./orange-ny";
+import { fairfieldCtSource } from "./fairfield-ct";
 import { chicagoSource } from "./chicago";
 import { losAngelesSource } from "./los-angeles";
 import { sanFranciscoSource } from "./san-francisco";
@@ -33,6 +41,14 @@ export const DATA_SOURCES: DataSource[] = [
   nassauSource,
   suffolkSource,
   bergenSource,
+  hudsonSource,
+  essexNjSource,
+  passaicSource,
+  unionNjSource,
+  rocklandSource,
+  putnamSource,
+  orangeNySource,
+  fairfieldCtSource,
 ];
 
 export function getDataSource(id: SourceRegionId): DataSource | undefined {
