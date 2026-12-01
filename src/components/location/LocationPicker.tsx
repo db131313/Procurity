@@ -11,7 +11,7 @@ import {
 } from "@/lib/cities/location-picker";
 
 export type AreaCount = {
-  /** "12", "Loading", "No data yet" */
+  /** "12", "Loading", "Not loaded yet", "No data yet" */
   label: string;
 };
 

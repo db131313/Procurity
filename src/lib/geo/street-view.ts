@@ -224,13 +224,10 @@ type GoogleMetaResponse = {
   location?: { lat: number; lng: number };
 };
 
-/**
- * Free Google Street View metadata check (no image bill until Static fetch).
- * https://developers.google.com/maps/documentation/streetview/metadata
- */
-export async function fetchGoogleStreetViewMeta(
-  lat: number,
-  lng: number,
+async function fetchGoogleMetaAtLocation(
+  location: string,
+  project: { lat: number; lng: number },
+  radiusM: number = GOOGLE_PANO_MAX_DISTANCE_M,
 ): Promise<StreetViewMeta> {
   const key = googleMapsApiKey();
   if (!key) {
@@ -245,8 +242,8 @@ export async function fetchGoogleStreetViewMeta(
     const url = new URL(
       "https://maps.googleapis.com/maps/api/streetview/metadata",
     );
-    url.searchParams.set("location", `${lat},${lng}`);
-    url.searchParams.set("radius", String(GOOGLE_PANO_MAX_DISTANCE_M));
+    url.searchParams.set("location", location);
+    url.searchParams.set("radius", String(radiusM));
     url.searchParams.set("source", "outdoor");
     url.searchParams.set("key", key);
     const res = await fetch(url.toString(), {
@@ -278,12 +275,17 @@ export async function fetchGoogleStreetViewMeta(
       body.location && Number.isFinite(body.location.lng)
         ? body.location.lng
         : null;
+    // When we queried by address / snapped frontage, accept the pano if it
+    // exists — distance is measured to the original project for debug.
     const check = isGooglePanoAcceptable(
-      { lat, lng },
+      project,
       { lat: panoLat, lng: panoLng },
+      // Slightly looser when location was an address string (frontage snap).
+      location.includes(",") && /[a-zA-Z]/.test(location)
+        ? Math.max(radiusM, 75)
+        : radiusM,
     );
     if (!check.ok) {
-      // Wrong-street pano is worse than no Google photo — fall through to Mapillary.
       return {
         available: false,
         date: body.date || null,
@@ -313,6 +315,57 @@ export async function fetchGoogleStreetViewMeta(
       provider: "google",
     };
   }
+}
+
+/**
+ * Free Google Street View metadata check (no image bill until Static fetch).
+ * https://developers.google.com/maps/documentation/streetview/metadata
+ */
+export async function fetchGoogleStreetViewMeta(
+  lat: number,
+  lng: number,
+): Promise<StreetViewMeta> {
+  return fetchGoogleMetaAtLocation(`${lat},${lng}`, { lat, lng });
+}
+
+/**
+ * NJ parcel centroids can sit deep inside a lot. When the nearest pano is
+ * >40 m away, retry with the address (Google geocodes to street frontage)
+ * and with a point nudged toward the rejected pano.
+ */
+export async function fetchGoogleStreetViewMetaWithFrontage(opts: {
+  lat: number;
+  lng: number;
+  address?: string | null;
+  town?: string | null;
+  state?: string | null;
+}): Promise<StreetViewMeta> {
+  const { lat, lng } = opts;
+  const primary = await fetchGoogleStreetViewMeta(lat, lng);
+  if (primary.available) return primary;
+
+  if (primary.status === "PANO_TOO_FAR" && primary.panoLat != null && primary.panoLng != null) {
+    // Move 70% of the way from centroid → rejected pano (toward the road).
+    const snapLat = lat + (primary.panoLat - lat) * 0.7;
+    const snapLng = lng + (primary.panoLng - lng) * 0.7;
+    const snapped = await fetchGoogleMetaAtLocation(
+      `${snapLat},${snapLng}`,
+      { lat, lng },
+      60,
+    );
+    if (snapped.available) return snapped;
+  }
+
+  const address = (opts.address || "").trim();
+  if (address) {
+    const town = (opts.town || "").trim();
+    const state = (opts.state || "NJ").trim();
+    const loc = [address, town, state].filter(Boolean).join(", ");
+    const byAddress = await fetchGoogleMetaAtLocation(loc, { lat, lng }, 75);
+    if (byAddress.available) return byAddress;
+  }
+
+  return primary;
 }
 
 export async function fetchMapillaryStreetViewMeta(
@@ -363,16 +416,35 @@ export async function fetchMapillaryStreetViewMeta(
   }
 }
 
+export type StreetViewLookupOpts = {
+  /** When set (e.g. NJ parcel centroids), retry via street frontage / address. */
+  address?: string | null;
+  town?: string | null;
+  state?: string | null;
+  useFrontageRetry?: boolean;
+};
+
 /**
  * Preferred chain: Google first, Mapillary if Google has no coverage / no key.
+ * Optional frontage retry for parcel-centroid projects (NJ).
  */
 export async function fetchStreetViewMeta(
   lat: number,
   lng: number,
+  opts?: StreetViewLookupOpts,
 ): Promise<StreetViewMeta> {
   let googleResult: StreetViewMeta | null = null;
   if (isGoogleStreetViewConfigured()) {
-    googleResult = await fetchGoogleStreetViewMeta(lat, lng);
+    googleResult =
+      opts?.useFrontageRetry
+        ? await fetchGoogleStreetViewMetaWithFrontage({
+            lat,
+            lng,
+            address: opts.address,
+            town: opts.town,
+            state: opts.state,
+          })
+        : await fetchGoogleStreetViewMeta(lat, lng);
     if (googleResult.available) return googleResult;
   }
   if (isMapillaryConfigured()) {

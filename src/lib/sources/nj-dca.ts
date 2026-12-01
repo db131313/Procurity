@@ -4,7 +4,7 @@
  * DCA rows have municipality / block / lot / cost but no address or coordinates.
  * We geocode through the statewide cadastral parcel layer (see nj-parcels.ts).
  *
- * Window: last 180 days relative to the dataset's newest *non-future* permitdate
+ * Window: last 365 days relative to the dataset's newest *non-future* permitdate
  * (the feed contains rare far-future typos that would empty a naive "newest" window).
  */
 
@@ -17,12 +17,13 @@ import type {
 } from "./types";
 import { fetchSocrataRows } from "@/lib/cities/fetch";
 import { buildScoredProjects, type RawCityPermit } from "@/lib/cities/score-permits";
+import { isValidStandardCoord } from "@/lib/data/standard";
 import { replaceProjects } from "@/lib/db/store";
 import { socrataHelpers, type SocrataRow } from "./socrata-generic";
 import {
   flushNjParcelCache,
-  lookupNjParcelCodes,
-  mapPool,
+  lookupNjParcelsBatch,
+  njMunicipalityCodeCandidates,
 } from "./nj-parcels";
 import { isCommercialProject } from "@/lib/marketing/commercial";
 import { recordCitySync } from "@/lib/map/sync-status";
@@ -34,7 +35,13 @@ const DCA_URL =
   "https://data.nj.gov/resource/w9se-dmra.json";
 
 /** Default window once dataset-as-of is known. */
-export const NJ_DCA_WINDOW_DAYS = 180;
+export const NJ_DCA_WINDOW_DAYS = 365;
+
+/** Cost floor — sign-relevant fit-outs often sit under $100K. */
+export const NJ_DCA_MIN_COST = 25_000;
+
+/** Per-county ingest cap (CLI / Actions have no serverless time limit). */
+export const NJ_DCA_ROW_CAP = 2000;
 
 /** Soft budget for web/serverless invocations (parcel joins are slow). */
 export const NJ_WEB_BUDGET_MS = 12_000;
@@ -95,12 +102,20 @@ function daysBefore(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Keep commercial / mixed / institutional; drop pure residential IRC stock. */
+/**
+ * Keep non-residential groups (A B E F H I M S U) and mixed use.
+ * Only drop R-3 / R-4 and one- / two-family stock.
+ */
 export function isNjDcaCommercialRow(row: SocrataRow): boolean {
   const ug = str(row.usegroup) || "";
   const desc = str(row.usegroupdesc) || "";
-  if (/^R-[2345]/i.test(ug)) return false;
-  if (/^R5$/i.test(ug)) return false;
+  if (/^R-[34]\b/i.test(ug) || /^R-[34]/i.test(ug)) return false;
+  if (/one[-\s]?family|two[-\s]?family|1[-\s]?family|2[-\s]?family/i.test(desc)) {
+    return false;
+  }
+  // Explicit non-residential letter groups always keep
+  if (/^[ABEFHIMSU]\b/i.test(ug) || /^[ABEFHIMSU]$/i.test(ug)) return true;
+  if (/mixed/i.test(desc) || /mixed/i.test(ug)) return true;
   return isCommercialProject(desc, ug, str(row.permittypedesc));
 }
 
@@ -202,17 +217,17 @@ export async function getNjDatasetAsOf(
 async function fetchCountyDcaRows(
   county: NjDcaCounty,
   since: string,
-  limit = 400,
+  limit = NJ_DCA_ROW_CAP,
+  minCost = NJ_DCA_MIN_COST,
 ): Promise<SocrataRow[]> {
   const where = [
     `county='${county}'`,
     `permitdate>='${since}'`,
     `permitdate<='${todayIso()}'`,
-    `constcost>'100000'`,
-    `upper(usegroup) not like 'R-2%'`,
+    `constcost>${minCost}`,
+    // Drop only R-3 / R-4 at the SQL layer; R-2 multifamily can be sign-relevant.
     `upper(usegroup) not like 'R-3%'`,
     `upper(usegroup) not like 'R-4%'`,
-    `upper(usegroup) not like 'R-5%'`,
   ].join(" AND ");
 
   return fetchSocrataRows(
@@ -239,36 +254,47 @@ async function geocodeDcaRows(
   stats: Omit<NjDcaFetchStats, "matchRate" | "newestPermitDate" | "windowStart">;
 }> {
   const commercial = rows.filter(isNjDcaCommercialRow);
-  const concurrency = opts.concurrency ?? 6;
   const deadline =
     opts.budgetMs != null ? Date.now() + Math.max(1_000, opts.budgetMs) : null;
 
+  // Soft budget: only attempt a prefix so web requests still leave some dots.
+  let slice = commercial;
   let remaining = 0;
   let partial = false;
-
-  const results = await mapPool(commercial, concurrency, async (row) => {
-    if (deadline && Date.now() > deadline) {
+  if (deadline) {
+    // ~80 rows ≈ old per-row budget; batch is faster so allow more.
+    const maxUnderBudget = 400;
+    if (commercial.length > maxUnderBudget) {
+      slice = commercial.slice(0, maxUnderBudget);
+      remaining = commercial.length - maxUnderBudget;
       partial = true;
-      remaining += 1;
-      return null;
     }
+  }
+
+  const keys = slice.map((row) => {
     const comu = str(row.comu);
     const treasury = str(row.treasurycode);
-    const block = str(row.block);
-    const lot = str(row.lot);
-    if ((!comu && !treasury) || !block || !lot) return null;
-    const hit = await lookupNjParcelCodes([comu, treasury], block, lot);
-    if (!hit) return null;
     return {
-      row,
+      munCodes: njMunicipalityCodeCandidates(comu, treasury),
+      block: str(row.block) || "",
+      lot: str(row.lot) || "",
+    };
+  });
+
+  const hits = await lookupNjParcelsBatch(keys);
+  const joined: NjDcaJoined[] = [];
+  for (let i = 0; i < slice.length; i++) {
+    const hit = hits[i];
+    if (!hit) continue;
+    joined.push({
+      row: slice[i]!,
       address: hit.address,
       lat: hit.lat,
       lng: hit.lng,
-    } satisfies NjDcaJoined;
-  });
+    });
+  }
 
   await flushNjParcelCache();
-  const joined = results.filter((r): r is NjDcaJoined => r != null);
   return {
     joined,
     stats: {
@@ -278,6 +304,109 @@ async function geocodeDcaRows(
       partial,
       remaining,
     },
+  };
+}
+
+export type NjFunnelStage = {
+  stage: string;
+  count: number;
+};
+
+/**
+ * Count rows remaining after each filter stage (no persist).
+ * Used by `npm run sync:cities -- --funnel`.
+ */
+export async function funnelNjCounty(
+  county: NjDcaCounty,
+  days = NJ_DCA_WINDOW_DAYS,
+): Promise<{
+  county: NjDcaCounty;
+  newestPermitDate: string;
+  windowStart: string;
+  stages: NjFunnelStage[];
+}> {
+  const asOf = (await getNjDatasetAsOf(county)) ?? todayIso();
+  const since = daysBefore(asOf, days);
+
+  async function countWhere(extra: string): Promise<number> {
+    const where = [
+      `county='${county}'`,
+      `permitdate>='${since}'`,
+      `permitdate<='${todayIso()}'`,
+      extra,
+    ]
+      .filter(Boolean)
+      .join(" AND ");
+    const r = await fetchSocrataRows(
+      DCA_URL,
+      { $select: "count(*) as c", $where: where },
+      { limit: 1, tokenEnv: "NJ_SOCRATA_APP_TOKEN" },
+    );
+    return Number(r[0]?.c ?? r[0]?.count ?? 0);
+  }
+
+  const inWindow = await countWhere("");
+  const afterCost = await countWhere(`constcost>${NJ_DCA_MIN_COST}`);
+  const afterUseGroup = await countWhere(
+    `constcost>${NJ_DCA_MIN_COST} AND upper(usegroup) not like 'R-3%' AND upper(usegroup) not like 'R-4%'`,
+  );
+
+  // Pull capped set; parcel stage samples commercial rows so --funnel stays fast.
+  const rows = await fetchCountyDcaRows(county, since, NJ_DCA_ROW_CAP);
+  const commercial = rows.filter(isNjDcaCommercialRow);
+  const sample = commercial.slice(0, 250);
+  const { joined } = await geocodeDcaRows(sample, { concurrency: 4 });
+  // geocodeDcaRows re-filters commercial — pass sample that is already filtered
+  // by overriding via raw rows that are the sample only:
+  const city = COUNTY_TO_CITY[county];
+  const inBounds = joined.filter((j) =>
+    isValidStandardCoord(j.lat, j.lng, city),
+  );
+  const permits = inBounds
+    .map((j) => mapNjDcaJoined(j, city))
+    .filter((p): p is RawCityPermit => p != null);
+  const { projects } = buildScoredProjects(city, permits, { dataAsOf: asOf });
+
+  // Extrapolate parcel/final from sample match rate when we subsampled.
+  const sampleRate =
+    sample.length > 0 ? joined.length / sample.length : 0;
+  const estParcel =
+    commercial.length <= sample.length
+      ? joined.length
+      : Math.round(commercial.length * sampleRate);
+  const sampleFinalRate =
+    joined.length > 0 ? projects.length / joined.length : 0;
+  const estFinal =
+    commercial.length <= sample.length
+      ? projects.length
+      : Math.round(estParcel * sampleFinalRate);
+
+  return {
+    county,
+    newestPermitDate: asOf,
+    windowStart: since,
+    stages: [
+      { stage: "dca_in_window", count: inWindow },
+      { stage: `after_cost_gt_${NJ_DCA_MIN_COST}`, count: afterCost },
+      { stage: "after_use_group_sql", count: afterUseGroup },
+      { stage: "fetched_capped", count: rows.length },
+      { stage: "after_isNjDcaCommercialRow", count: commercial.length },
+      {
+        stage: "after_parcel_match",
+        count: estParcel,
+      },
+      {
+        stage: "after_bounds_check",
+        count:
+          commercial.length <= sample.length
+            ? inBounds.length
+            : Math.round(
+                estParcel *
+                  (joined.length > 0 ? inBounds.length / joined.length : 0),
+              ),
+      },
+      { stage: "final_projects", count: estFinal },
+    ],
   };
 }
 
@@ -559,7 +688,7 @@ export async function diagnoseNjCounty(
       DCA_URL,
       {
         $select: "count(*) as c",
-        $where: `county='${county}' AND permitdate>='${s}' AND permitdate<='${todayIso()}' AND constcost>'100000'`,
+        $where: `county='${county}' AND permitdate>='${s}' AND permitdate<='${todayIso()}' AND constcost>${NJ_DCA_MIN_COST}`,
       },
       { limit: 1, tokenEnv: "NJ_SOCRATA_APP_TOKEN" },
     );
