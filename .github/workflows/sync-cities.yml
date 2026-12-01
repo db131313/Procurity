@@ -1,0 +1,41 @@
+name: Sync city permits
+
+on:
+  schedule:
+    # Daily 07:15 UTC — outside peak map traffic
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+    inputs:
+      city:
+        description: "City code (bergen, hudson, …) or 'all'"
+        required: true
+        default: "all"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Sync cities
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NJ_SOCRATA_APP_TOKEN: ${{ secrets.NJ_SOCRATA_APP_TOKEN }}
+          SOCRATA_APP_TOKEN: ${{ secrets.NJ_SOCRATA_APP_TOKEN }}
+        run: |
+          set -euo pipefail
+          CITY="${{ github.event.inputs.city || 'all' }}"
+          if [ "$CITY" = "all" ]; then
+            npm run sync:cities -- --all
+          else
+            npm run sync:cities -- --city="$CITY"
+          fi

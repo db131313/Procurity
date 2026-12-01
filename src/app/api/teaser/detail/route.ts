@@ -119,6 +119,9 @@ export async function GET(request: Request) {
     buyingWindowEstimate: project.buyingWindowEstimate || "Timing varies",
     lastActivityAt: project.lastActivityAt ?? project.updatedAt ?? null,
     updatedAt: project.updatedAt ?? null,
+    city: project.city ?? null,
+    filingDate: project.filingDate ?? null,
+    sourceDataset: project.sourceDataset ?? null,
     description: null as string | null,
     // Locked for anonymous — always empty in this endpoint
     gcName: null as string | null,

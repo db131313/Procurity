@@ -25,6 +25,12 @@ import { middlesexNjSource } from "@/lib/sources/middlesex-nj";
 import { morrisSource } from "@/lib/sources/morris";
 import { monmouthSource } from "@/lib/sources/monmouth";
 import { somersetSource } from "@/lib/sources/somerset";
+import {
+  NJ_DCA_SOURCES,
+  NJ_DCA_WINDOW_DAYS,
+  NJ_WEB_BUDGET_MS,
+  syncNjDcaCounty,
+} from "@/lib/sources/nj-dca";
 import type { DataSource } from "@/lib/sources/types";
 import type { CityCode } from "@/lib/db/types";
 import { recordCitySync } from "@/lib/map/sync-status";
@@ -127,13 +133,31 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: `Unknown city: ${city}` }, { status: 400 });
       }
       try {
-        const projects = await source.fetchProjects({ days: windowDays });
-        result = { ok: true, city, count: projects.length };
-        await recordCitySync(city, {
-          ok: true,
-          count: projects.length,
-          error: null,
-        });
+        const nj = NJ_DCA_SOURCES[city];
+        if (nj) {
+          // One county per web call with a soft budget; resume via parcel cache.
+          const { projects, stats } = await syncNjDcaCounty(nj.opts, {
+            days: Math.max(windowDays, NJ_DCA_WINDOW_DAYS),
+            budgetMs: NJ_WEB_BUDGET_MS,
+          });
+          result = {
+            ok: true,
+            status: stats.partial ? "partial" : "complete",
+            city,
+            count: projects.length,
+            remaining: stats.remaining,
+            matchRate: stats.matchRate,
+            newestPermitDate: stats.newestPermitDate,
+          };
+        } else {
+          const projects = await source.fetchProjects({ days: windowDays });
+          result = { ok: true, status: "complete", city, count: projects.length };
+          await recordCitySync(city, {
+            ok: true,
+            count: projects.length,
+            error: null,
+          });
+        }
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
         await recordCitySync(city, { ok: false, error: detail });
