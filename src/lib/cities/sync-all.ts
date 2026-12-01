@@ -5,8 +5,18 @@ import { bostonSource } from "@/lib/sources/boston";
 import { seattleSource } from "@/lib/sources/seattle";
 import { fortWorthSource } from "@/lib/sources/fort-worth";
 import { miamiDadeSource } from "@/lib/sources/miami-dade";
+import { bergenSource } from "@/lib/sources/bergen";
+import { hudsonSource } from "@/lib/sources/hudson";
+import { essexNjSource } from "@/lib/sources/essex-nj";
+import { passaicSource } from "@/lib/sources/passaic";
+import { unionNjSource } from "@/lib/sources/union-nj";
+import { middlesexNjSource } from "@/lib/sources/middlesex-nj";
+import { morrisSource } from "@/lib/sources/morris";
+import { monmouthSource } from "@/lib/sources/monmouth";
+import { somersetSource } from "@/lib/sources/somerset";
 import { syncDobData } from "@/lib/dob/sync";
 import type { CityCode } from "@/lib/db/types";
+import type { DataSource } from "@/lib/sources/types";
 
 const TARGET_CITIES = [
   "nyc",
@@ -17,10 +27,19 @@ const TARGET_CITIES = [
   "seattle",
   "fort_worth",
   "miami_dade",
+  "bergen",
+  "hudson",
+  "essex_nj",
+  "passaic",
+  "union_nj",
+  "middlesex_nj",
+  "morris",
+  "monmouth",
+  "somerset",
 ] as const satisfies readonly CityCode[];
 
 /**
- * Sync NYC (DOB) + active open-data city adapters.
+ * Sync NYC (DOB) + active open-data city adapters + NJ DCA counties.
  * Houston / Dallas / Phoenix held (stale or incomplete feeds).
  */
 export async function syncAllCities(days = 90) {
@@ -38,7 +57,7 @@ export async function syncAllCities(days = 90) {
     };
   }
 
-  const adapters = [
+  const adapters: { id: CityCode; source: DataSource }[] = [
     { id: "chicago", source: chicagoSource },
     { id: "los_angeles", source: losAngelesSource },
     { id: "san_francisco", source: sanFranciscoSource },
@@ -46,10 +65,23 @@ export async function syncAllCities(days = 90) {
     { id: "seattle", source: seattleSource },
     { id: "fort_worth", source: fortWorthSource },
     { id: "miami_dade", source: miamiDadeSource },
-  ] as const;
+    { id: "bergen", source: bergenSource },
+    { id: "hudson", source: hudsonSource },
+    { id: "essex_nj", source: essexNjSource },
+    { id: "passaic", source: passaicSource },
+    { id: "union_nj", source: unionNjSource },
+    { id: "middlesex_nj", source: middlesexNjSource },
+    { id: "morris", source: morrisSource },
+    { id: "monmouth", source: monmouthSource },
+    { id: "somerset", source: somersetSource },
+  ];
+
+  // Run major metros first in parallel, then NJ (parcel-bound) in smaller batches.
+  const metro = adapters.slice(0, 7);
+  const nj = adapters.slice(7);
 
   await Promise.all(
-    adapters.map(async ({ id, source }) => {
+    metro.map(async ({ id, source }) => {
       try {
         const projects = await source.fetchProjects({ days });
         results[id] = { ok: true, count: projects.length };
@@ -62,6 +94,25 @@ export async function syncAllCities(days = 90) {
       }
     }),
   );
+
+  const batchSize = 3;
+  for (let i = 0; i < nj.length; i += batchSize) {
+    const batch = nj.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async ({ id, source }) => {
+        try {
+          const projects = await source.fetchProjects({ days });
+          results[id] = { ok: true, count: projects.length };
+        } catch (err) {
+          results[id] = {
+            ok: false,
+            count: 0,
+            error: err instanceof Error ? err.message : `${id} sync failed`,
+          };
+        }
+      }),
+    );
+  }
 
   return {
     ok: Object.values(results).some((r) => r.ok),

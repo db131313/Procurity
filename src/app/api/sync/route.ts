@@ -11,6 +11,15 @@ import { bostonSource } from "@/lib/sources/boston";
 import { seattleSource } from "@/lib/sources/seattle";
 import { fortWorthSource } from "@/lib/sources/fort-worth";
 import { miamiDadeSource } from "@/lib/sources/miami-dade";
+import { bergenSource } from "@/lib/sources/bergen";
+import { hudsonSource } from "@/lib/sources/hudson";
+import { essexNjSource } from "@/lib/sources/essex-nj";
+import { passaicSource } from "@/lib/sources/passaic";
+import { unionNjSource } from "@/lib/sources/union-nj";
+import { middlesexNjSource } from "@/lib/sources/middlesex-nj";
+import { morrisSource } from "@/lib/sources/morris";
+import { monmouthSource } from "@/lib/sources/monmouth";
+import { somersetSource } from "@/lib/sources/somerset";
 import type { DataSource } from "@/lib/sources/types";
 import type { CityCode } from "@/lib/db/types";
 
@@ -26,6 +35,15 @@ type CityParam =
   | "seattle"
   | "fort_worth"
   | "miami_dade"
+  | "bergen"
+  | "hudson"
+  | "essex_nj"
+  | "passaic"
+  | "union_nj"
+  | "middlesex_nj"
+  | "morris"
+  | "monmouth"
+  | "somerset"
   | "all";
 
 const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
@@ -36,6 +54,15 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   seattle: seattleSource,
   fort_worth: fortWorthSource,
   miami_dade: miamiDadeSource,
+  bergen: bergenSource,
+  hudson: hudsonSource,
+  essex_nj: essexNjSource,
+  passaic: passaicSource,
+  union_nj: unionNjSource,
+  middlesex_nj: middlesexNjSource,
+  morris: morrisSource,
+  monmouth: monmouthSource,
+  somerset: somersetSource,
 };
 
 /**
