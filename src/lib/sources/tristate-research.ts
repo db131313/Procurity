@@ -15,18 +15,19 @@ export type TristateFeedFinding = {
 
 /**
  * Documented findings from open-data checks (Nov 2026).
- * NJ DCA Socrata sample confirmed: block/lot only, no street address or lat/lng.
+ * NJ DCA + statewide parcel join ships live counties; NY/CT towns stay waitlisted
+ * until a per-permit feed with address/coords under 6 months old is confirmed.
  */
 export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
   {
-    area: "Bergen County (via NJ DCA)",
+    area: "Bergen / Hudson / Essex / Passaic / Union / Middlesex / Morris / Monmouth / Somerset (NJ DCA + parcels)",
     state: "NJ",
     feedUrl: "https://data.nj.gov/resource/w9se-dmra.json",
-    hasAddresses: false,
-    hasCoordinates: false,
+    hasAddresses: true,
+    hasCoordinates: true,
     sampleNote:
-      "Socrata w9se-dmra returns muniname/county/block/lot/permitno/constcost — no street address or coordinates. Census geocoder cannot place rows.",
-    decision: "waitlist",
+      "DCA w9se-dmra has block/lot only; joined to maps.nj.gov Framework/Cadastral/MapServer/0 via PCL_MUN+PCLBLOCK+PCLLOT (normalize leading zeros / lot qualifiers). Parcel PROP_LOC/ST_ADDRESS + ring centroid. Bergen commercial sample match rate ~90%. Cache in SyncMeta.meta.njParcels / data/nj-parcel-cache.json.",
+    decision: "live",
   },
   {
     area: "NJ statewide (DCA Construction Reporter XLS)",
@@ -35,17 +36,7 @@ export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
     hasAddresses: false,
     hasCoordinates: false,
     sampleNote:
-      "Monthly/yearly XLS are municipality aggregates or big-permit tables without geocodable street addresses for mapping.",
-    decision: "waitlist",
-  },
-  {
-    area: "Hackensack / Paramus / Fort Lee / Teaneck / Englewood Cliffs",
-    state: "NJ",
-    feedUrl: null,
-    hasAddresses: false,
-    hasCoordinates: false,
-    sampleNote:
-      "No confirmed public Socrata/ArcGIS/CSV building-permit feed with addresses found for these towns.",
+      "Monthly/yearly XLS are municipality aggregates — not used for pins (Socrata + parcels used instead).",
     decision: "waitlist",
   },
   {
@@ -55,27 +46,37 @@ export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
     hasAddresses: false,
     hasCoordinates: false,
     sampleNote:
-      "GeoHub/GIS present (parcels, boundaries). No county building-permit open dataset identified.",
+      "GeoHub/GIS present (parcels, boundaries). No county building-permit open dataset with fresh job addresses identified.",
     decision: "waitlist",
   },
   {
-    area: "Nassau County",
+    area: "Yonkers / White Plains / New Rochelle / Mount Vernon",
+    state: "NY",
+    feedUrl: null,
+    hasAddresses: false,
+    hasCoordinates: false,
+    sampleNote:
+      "ArcGIS Hub + api.us.socrata.com catalog searched (Dec 2026). Hits were unrelated cities (Austin/Chicago/NYC DOB) or stale Albany 2009–2013 — no local per-permit feed with address/coords.",
+    decision: "waitlist",
+  },
+  {
+    area: "Nassau County / Hempstead",
     state: "NY",
     feedUrl: "https://datamgmt.nassaucountyny.gov/",
     hasAddresses: false,
     hasCoordinates: false,
     sampleNote:
-      "Socrata catalog domain exists; permit query returned zero building-permit datasets. Town portals (Hempstead, Oyster Bay) are HTML/application portals, not open JSON.",
+      "Socrata domain exists; catalog has no building-permit dataset. Town portals are HTML/application flows, not open JSON.",
     decision: "waitlist",
   },
   {
-    area: "Suffolk County",
+    area: "Suffolk County / Huntington / Babylon / Islip",
     state: "NY",
     feedUrl: "https://gis.suffolkcountyny.gov/",
     hasAddresses: false,
     hasCoordinates: false,
     sampleNote:
-      "County GIS building points exist; not a documented commercial building-permit feed with job addresses for our adapter.",
+      "County GIS present; open-data search returned budget tables / non-permit datasets only — no commercial building-permit feed with job addresses.",
     decision: "waitlist",
   },
   {
@@ -84,20 +85,26 @@ export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
     feedUrl: null,
     hasAddresses: false,
     hasCoordinates: false,
-    sampleNote: "No open permit feed with addresses confirmed.",
+    sampleNote:
+      "Hub/Socrata discovery: no local building-permit open dataset; only unrelated county feeds.",
     decision: "waitlist",
   },
   {
-    area: "Fairfield County (Stamford / Norwalk / Bridgeport)",
+    area: "Fairfield County (Stamford / Norwalk / Bridgeport / Danbury)",
     state: "CT",
-    feedUrl: null,
+    feedUrl: "https://data.ct.gov/resource/stm9-38x4.json",
     hasAddresses: false,
     hasCoordinates: false,
-    sampleNote: "No open permit feed with addresses confirmed in this pass.",
+    sampleNote:
+      "data.ct.gov has town-level annual housing permit aggregates (stm9-38x4) and DECD construction report — not per-permit address/coords. No city feed accepted.",
     decision: "waitlist",
   },
 ];
 
 export function allTristateWaitlisted(): boolean {
   return TRISTATE_FEED_FINDINGS.every((f) => f.decision === "waitlist");
+}
+
+export function liveTristateFindings(): TristateFeedFinding[] {
+  return TRISTATE_FEED_FINDINGS.filter((f) => f.decision === "live");
 }
