@@ -1,8 +1,21 @@
 import Link from "next/link";
+import { company } from "@/lib/company";
+import { cn } from "@/lib/cn";
 import { HomeChrome } from "../HomeChrome";
 import { SiteFooter } from "../SiteFooter";
+import shell from "../HomeShell.module.css";
+import { CommercialReveal } from "./CommercialReveal";
+import { CommercialSwarmMap } from "./CommercialSwarmMap";
 import { DesignDrawing } from "./DesignDrawing";
 import { FabricationDrawing } from "./FabricationDrawing";
+import {
+  CheckIcon,
+  FactoryIcon,
+  LiftIcon,
+  LightningIcon,
+  PencilGridIcon,
+  RulerIcon,
+} from "./icons";
 import { InstallationDrawing } from "./InstallationDrawing";
 import { PhotoBack } from "./PhotoBack";
 import {
@@ -15,98 +28,75 @@ import {
   PylonIcon,
   WayfindingIcon,
 } from "./SignTypeIcons";
-import { CommercialSwarmMap } from "./CommercialSwarmMap";
 import styles from "./Commercial.module.css";
-import shell from "../HomeShell.module.css";
-import { cn } from "@/lib/cn";
 
 const SIGN_TYPES = [
   {
     title: "Channel letters",
-    body: "Individual lit letters, mounted straight to the wall.",
+    caption: "Lit wall letters",
+    slug: "channel_letters",
     Icon: ChannelLettersIcon,
   },
   {
     title: "Halo-lit letters",
-    body: "Letters that glow softly against the wall behind them.",
+    caption: "Soft back glow",
+    slug: "halo_lit",
     Icon: HaloLitIcon,
   },
   {
-    title: "Monument signs",
-    body: "Freestanding signs at the entrance or the curb.",
+    title: "Monument",
+    caption: "Ground-mounted mark",
+    slug: "monument",
     Icon: MonumentIcon,
   },
   {
-    title: "Pylon signs",
-    body: "Tall, visible from the road, built to carry several tenants.",
+    title: "Pylon",
+    caption: "Tall roadside sign",
+    slug: "pylon",
     Icon: PylonIcon,
   },
   {
-    title: "Blade signs",
-    body: "Projecting signs that read from down the sidewalk.",
+    title: "Blade",
+    caption: "Sidewalk projection",
+    slug: "blade",
     Icon: BladeIcon,
   },
   {
-    title: "Cabinet signs",
-    body: "A lit box with a printed or routed face.",
+    title: "Cabinet",
+    caption: "Lit face panel",
+    slug: "cabinet",
     Icon: CabinetIcon,
   },
   {
-    title: "Dimensional letters",
-    body: "Raised letters in metal or acrylic, no lighting needed.",
+    title: "Dimensional",
+    caption: "Raised solid letters",
+    slug: "dimensional",
     Icon: DimensionalIcon,
   },
   {
-    title: "Wayfinding and interior",
-    body: "Directories, room signs and lobby feature walls.",
+    title: "Wayfinding",
+    caption: "Interior directories",
+    slug: "wayfinding",
     Icon: WayfindingIcon,
   },
 ] as const;
 
 const STEPS = [
-  {
-    title: "Walk the site",
-    body: "We visit, measure and talk through what you need.",
-  },
-  {
-    title: "Design and approve",
-    body: "Renderings, drawings and permits, signed off by you.",
-  },
-  {
-    title: "Fabricate",
-    body: "Your sign is built and tested to the drawing.",
-  },
-  {
-    title: "Install",
-    body: "Mounted, powered and checked on site.",
-  },
-  {
-    title: "Look after it",
-    body: "We stay your contact if anything needs service.",
-  },
+  { label: "Site survey", Icon: RulerIcon },
+  { label: "Design", Icon: PencilGridIcon },
+  { label: "Build", Icon: FactoryIcon },
+  { label: "Install", Icon: LiftIcon },
+  { label: "Care", Icon: CheckIcon },
 ] as const;
 
-const HERO_CARDS = [
-  {
-    href: "#design",
-    title: "Design",
-    body: "Site survey, permit drawings and day and night mockups.",
-  },
-  {
-    href: "#fabrication",
-    title: "Fabrication",
-    body: "Letters, cabinets and lighting built and tested to the drawing.",
-  },
-  {
-    href: "#installation",
-    title: "Installation",
-    body: "Mounted, powered and signed off on site.",
-  },
+const HERO_CHIPS = [
+  { href: "#design", title: "Design", Icon: PencilGridIcon },
+  { href: "#fabrication", title: "Fabrication", Icon: FactoryIcon },
+  { href: "#installation", title: "Installation", Icon: LightningIcon },
 ] as const;
 
 /**
- * Public /commercial marketing page — design, fabrication, installation.
- * Server-rendered; HomeChrome is the only client island.
+ * Public /commercial marketing page — shorter copy, one visual per section.
  */
 export function CommercialPage() {
   return (
@@ -114,7 +104,7 @@ export function CommercialPage() {
       className={cn("marketing-bw", styles.page, shell.ready)}
       data-testid="commercial-page"
     >
-      <HomeChrome commercialLogo current="commercial" />
+      <HomeChrome commercialLogo current="commercial" quoteCta />
 
       <main id="top">
         <section className={cn(styles.bgs, styles.fadeBottom, styles.hero)}>
@@ -125,33 +115,35 @@ export function CommercialPage() {
             w2={0.72}
             sideWash
             priority
+            kenBurns
           />
           <div className={styles.w}>
-            <h1 className={cn(styles.heroTitle, styles.rise, styles.riseTitle)}>
-              Signs for commercial buildings, designed, built and installed.
-            </h1>
-            <p className={cn(styles.heroLede, styles.rise, styles.riseLede)}>
-              Procurity Commercial handles the whole sign. We survey the site,
-              draw it, fabricate it and put it on the wall, with one team and
-              one schedule.
+            <p className={cn(styles.brandMark, styles.rise, styles.riseTitle)}>
+              Procurity Commercial
             </p>
-            <div className={cn(styles.heroCta, styles.rise, styles.riseCta)}>
-              <a
+            <h1 className={cn(styles.heroTitle, styles.rise, styles.riseLede)}>
+              Signs, designed, built and installed.
+            </h1>
+            <p className={cn(styles.heroLede, styles.rise, styles.riseCta)}>
+              One team from first measurement to final switch-on.
+            </p>
+            <div className={cn(styles.heroCta, styles.rise, styles.riseHs)}>
+              <Link
                 className={cn(styles.b, "pc-press")}
-                href="mailto:info@procurity.pro"
+                href="/commercial/quote"
               >
-                Start a project
-              </a>
-              <a className={cn(styles.k, "pc-press")} href="#process">
-                How a project runs
+                Get quote
+              </Link>
+              <a className={cn(styles.kText, "pc-press")} href="#design">
+                See how it works
               </a>
             </div>
-            <ul className={cn(styles.hs, styles.rise, styles.riseHs)}>
-              {HERO_CARDS.map((card) => (
-                <li key={card.href}>
-                  <a href={card.href}>
-                    <b>{card.title}</b>
-                    <span>{card.body}</span>
+            <ul className={cn(styles.heroChips, styles.rise, styles.riseHs)}>
+              {HERO_CHIPS.map(({ href, title, Icon }) => (
+                <li key={href}>
+                  <a href={href}>
+                    <Icon />
+                    <span>{title}</span>
                   </a>
                 </li>
               ))}
@@ -167,135 +159,45 @@ export function CommercialPage() {
             w2={0.74}
           />
           <div className={styles.w}>
-            <div className={styles.svc} id="design">
-              <div className={styles.svcTx}>
-                <h2 className={styles.h3}>Design</h2>
-                <p>
-                  We measure the facade, check landlord and city requirements,
-                  and show you the sign on your real storefront before anything
-                  is cut.
-                </p>
-                <ul className={styles.fl}>
-                  <li>
-                    <b>Site survey</b>
-                    <span>
-                      Exact dimensions, mounting surface and power access,
-                      recorded on site.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Approvals</b>
-                    <span>
-                      Permit drawings and landlord packages prepared for you.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Mockups</b>
-                    <span>
-                      Day and night renderings on a photo of your building.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Specs</b>
-                    <span>
-                      Materials, finishes and lighting chosen to fit your
-                      budget.
-                    </span>
-                  </li>
-                </ul>
+            <CommercialReveal
+              className={styles.svc}
+              as="div"
+            >
+              <div className={styles.svcTx} id="design">
+                <h2 className={styles.h3}>We design it on your building.</h2>
+                <p>Site survey, permit drawings, day and night mockups.</p>
               </div>
-              <div className={styles.vis}>
+              <div className={cn(styles.vis, styles.drawHost)}>
                 <DesignDrawing />
               </div>
-            </div>
+            </CommercialReveal>
 
-            <div className={cn(styles.svc, styles.svcRev)} id="fabrication">
-              <div className={styles.svcTx}>
-                <h2 className={styles.h3}>Fabrication</h2>
-                <p>
-                  Every letter, cabinet and bracket is cut and assembled to the
-                  approved drawing, then lit and tested before it ships.
-                </p>
-                <ul className={styles.fl}>
-                  <li>
-                    <b>Metal and acrylic</b>
-                    <span>
-                      Aluminum returns and acrylic faces, painted to match your
-                      color.
-                    </span>
-                  </li>
-                  <li>
-                    <b>LED lighting</b>
-                    <span>
-                      Modules and drivers sized to the sign and tested before
-                      delivery.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Quality check</b>
-                    <span>
-                      Each piece is checked against the drawing before it
-                      leaves.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Ready for site</b>
-                    <span>
-                      Labeled, crated and scheduled to arrive when the building
-                      is ready.
-                    </span>
-                  </li>
-                </ul>
+            <CommercialReveal
+              className={cn(styles.svc, styles.svcRev)}
+              as="div"
+            >
+              <div className={styles.svcTx} id="fabrication">
+                <h2 className={styles.h3}>Built to the approved drawing.</h2>
+                <p>Metal, acrylic and LED, tested before it ships.</p>
               </div>
-              <div className={styles.vis}>
+              <div className={cn(styles.vis, styles.drawHost)}>
                 <FabricationDrawing />
               </div>
-            </div>
+            </CommercialReveal>
 
-            <div className={styles.svc} id="installation">
-              <div className={styles.svcTx}>
-                <h2 className={styles.h3}>Installation</h2>
-                <p>
-                  Our crews work with your contractor, mount the sign, connect
-                  power and walk the site with you before we close out.
-                </p>
-                <ul className={styles.fl}>
-                  <li>
-                    <b>Scheduling</b>
-                    <span>
-                      Delivery and install dates set around your construction
-                      schedule.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Mounting</b>
-                    <span>
-                      Anchors and backing chosen for the wall, whether brick,
-                      stucco or metal panel.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Power</b>
-                    <span>
-                      Connected and tested on site before we leave.
-                    </span>
-                  </li>
-                  <li>
-                    <b>Close-out</b>
-                    <span>
-                      Punch list, photos and care instructions handed over.
-                    </span>
-                  </li>
-                </ul>
+            <CommercialReveal className={styles.svc} as="div">
+              <div className={styles.svcTx} id="installation">
+                <h2 className={styles.h3}>Installed and switched on.</h2>
+                <p>We mount it, power it and walk the site with you.</p>
               </div>
-              <div className={styles.vis}>
+              <div className={cn(styles.vis, styles.drawHost)}>
                 <InstallationDrawing />
               </div>
-            </div>
+            </CommercialReveal>
           </div>
         </section>
 
-        <section className={cn(styles.bgs, styles.section)}>
+        <section className={cn(styles.bgs, styles.section)} id="sign-types">
           <PhotoBack
             src="/commercial/acrylic-panels.jpg"
             pos="30% 50%"
@@ -303,21 +205,23 @@ export function CommercialPage() {
             w2={0.68}
           />
           <div className={styles.w}>
-            <h2 className={styles.h2}>
-              From one blade sign to a full building package.
-            </h2>
+            <h2 className={styles.h2}>Every kind of building sign.</h2>
             <p className={styles.lede}>
-              If it needs to be read from the street or from the lobby, we can
-              make it.
+              From one blade sign to a full package.
             </p>
             <ul className={styles.tp}>
-              {SIGN_TYPES.map(({ title, body, Icon }) => (
-                <li key={title}>
-                  <span className={styles.ti}>
-                    <Icon />
-                  </span>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
+              {SIGN_TYPES.map(({ title, caption, slug, Icon }) => (
+                <li key={slug}>
+                  <Link
+                    href={`/commercial/quote?type=${slug}`}
+                    className={styles.tpLink}
+                  >
+                    <span className={styles.ti}>
+                      <Icon />
+                    </span>
+                    <h3>{title}</h3>
+                    <p>{caption}</p>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -330,10 +234,9 @@ export function CommercialPage() {
           data-testid="commercial-map"
         >
           <div className={styles.w}>
-            <h2 className={styles.h2}>Commercial jobs on the map.</h2>
+            <h2 className={styles.h2}>Commercial jobs near you.</h2>
             <p className={styles.lede}>
-              Live commercial and mixed-use permits from the markets we cover —
-              the same map as the home page, filtered to commercial projects.
+              Live commercial permits from the markets we cover.
             </p>
           </div>
           <div className={styles.mapFrame}>
@@ -352,19 +255,25 @@ export function CommercialPage() {
             w2={0.72}
           />
           <div className={styles.w}>
-            <h2 className={styles.h2}>How a project runs.</h2>
+            <h2 className={styles.h2}>Five steps, one contact.</h2>
             <p className={styles.lede}>
-              Five steps, one point of contact, and you approve the design
-              before we build.
+              You approve the design before we build.
             </p>
-            <ol className={styles.pr}>
-              {STEPS.map((s) => (
-                <li key={s.title}>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
-                </li>
-              ))}
-            </ol>
+            <CommercialReveal as="div">
+              <ol className={styles.timeline}>
+                {STEPS.map(({ label, Icon }, i) => (
+                  <li key={label}>
+                    <span className={styles.tlIcon}>
+                      <Icon />
+                    </span>
+                    <span className={styles.tlLabel}>{label}</span>
+                    {i < STEPS.length - 1 ? (
+                      <span className={styles.tlLine} aria-hidden />
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            </CommercialReveal>
           </div>
         </section>
 
@@ -374,33 +283,35 @@ export function CommercialPage() {
             pos="50% 30%"
             w1={0.45}
             w2={0.68}
+            fadeIn
           />
           <div className={styles.w}>
-            <h2 className={styles.h2}>Tell us about the building.</h2>
+            <h2 className={styles.h2}>Ready for a quote?</h2>
             <p className={styles.lede}>
-              Send the address, a few photos and what you have in mind. We will
-              come back with a site visit and a clear scope.
+              Tell us about the building. Quotes are free.
             </p>
             <div className={styles.cta}>
-              <a
+              <Link
                 className={cn(styles.b, "pc-press")}
-                href="mailto:info@procurity.pro"
+                href="/commercial/quote"
               >
-                Start a project
-              </a>
-              <Link className={cn(styles.k, "pc-press")} href="/">
-                Back to Procurity
+                Get quote
               </Link>
+              <a
+                className={cn(styles.k, "pc-press")}
+                href={`tel:${company.phoneTel}`}
+              >
+                {company.phone}
+              </a>
             </div>
+            <p className={styles.mail}>
+              <a href={`mailto:${company.email}`}>{company.email}</a>
+            </p>
             <p className={cn(styles.mail, styles.mailWide)}>
-              Quotes are free. Work starts after you approve the design and we
-              receive the deposit. See our{" "}
+              Work starts after you approve the design and we receive the
+              deposit. See our{" "}
               <Link href="/terms#commercial-projects">terms</Link> and{" "}
               <Link href="/refunds#commercial">refund policy</Link>.
-            </p>
-            <p className={styles.mail}>
-              Or write to{" "}
-              <a href="mailto:info@procurity.pro">info@procurity.pro</a>
             </p>
           </div>
         </section>
