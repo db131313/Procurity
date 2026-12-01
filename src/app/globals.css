@@ -113,9 +113,16 @@ body {
   }
 }
 
+/* Marketing pages: keep Safari chrome sampling dark after intro ends. */
+html.marketing-dark,
+html.marketing-dark body {
+  background: #0b0d0e;
+  background-color: #0b0d0e;
+}
+
 html.intro-running,
 html.intro-running body {
-  animation: intro-html-tint 4.6s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+  animation: intro-html-tint 3.2s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

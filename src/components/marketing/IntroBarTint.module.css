@@ -38,7 +38,7 @@
   background-blend-mode: soft-light;
   opacity: 1;
   transition: opacity 0.6s ease;
-  animation: introBarTint 4.6s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+  animation: introBarTint 3.2s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
 }
 
 .strip::after {
@@ -58,14 +58,14 @@
 
 .top {
   top: 0;
-  height: calc(env(safe-area-inset-top, 0px) + 6px);
-  min-height: 6px;
+  height: calc(env(safe-area-inset-top, 0px) + 44px);
+  min-height: 44px;
 }
 
 .bottom {
   bottom: 0;
-  height: calc(env(safe-area-inset-bottom, 0px) + 6px);
-  min-height: 6px;
+  height: calc(env(safe-area-inset-bottom, 0px) + 44px);
+  min-height: 44px;
 }
 
 .fade {
