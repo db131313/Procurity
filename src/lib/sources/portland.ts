@@ -47,7 +47,7 @@ export class PortlandSource implements DataSource {
     const permits = features
       .map(mapPortlandFeature)
       .filter((p): p is NonNullable<typeof p> => p != null);
-    const projects = buildScoredProjects("portland", permits);
+    const { projects } = buildScoredProjects("portland", permits);
     await replaceProjects(projects, [], { cities: ["portland"] });
     return projects;
   }

@@ -649,5 +649,5 @@ export async function ingestCity(
   city: CityCode,
   permits: RawCityPermit[],
 ) {
-  return buildScoredProjects(city, permits);
+  return buildScoredProjects(city, permits).projects;
 }

@@ -46,7 +46,7 @@ export class MiamiSource implements DataSource {
       const permits = rows
         .map(mapMiamiRow)
         .filter((p): p is NonNullable<typeof p> => p != null);
-      const projects = buildScoredProjects("miami", permits);
+      const { projects } = buildScoredProjects("miami", permits);
       if (projects.length) {
         await replaceProjects(projects, [], { cities: ["miami"] });
       }

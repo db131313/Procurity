@@ -25,7 +25,7 @@ async function main() {
     },
     { limit: 50 },
   );
-  const chi = buildScoredProjects(
+  const { projects: chi } = buildScoredProjects(
     "chicago",
     chiRows.map(mapChicagoRow).filter((p): p is NonNullable<typeof p> => p != null),
   );
@@ -36,14 +36,14 @@ async function main() {
     { $order: "issue_date DESC", $where: "location_1 IS NOT NULL" },
     { limit: 40 },
   );
-  const la = buildScoredProjects(
+  const { projects: la } = buildScoredProjects(
     "los_angeles",
     laRows.map(mapLaRow).filter((p): p is NonNullable<typeof p> => p != null),
   );
   console.log("la", laRows.length, "->", la.length);
 
   const bosRows = await fetchBostonCkanRows(40);
-  const bos = buildScoredProjects(
+  const { projects: bos } = buildScoredProjects(
     "boston",
     bosRows.map(mapBostonRow).filter((p): p is NonNullable<typeof p> => p != null),
   );
@@ -57,7 +57,7 @@ async function main() {
     },
     { limit: 50 },
   );
-  const sf = buildScoredProjects(
+  const { projects: sf } = buildScoredProjects(
     "san_francisco",
     sfRows
       .map(mapSanFranciscoRow)
@@ -73,7 +73,7 @@ async function main() {
     },
     { limit: 50 },
   );
-  const sea = buildScoredProjects(
+  const { projects: sea } = buildScoredProjects(
     "seattle",
     seaRows.map(mapSeattleRow).filter((p): p is NonNullable<typeof p> => p != null),
   );
@@ -94,7 +94,7 @@ async function main() {
     },
     { limit: 40 },
   );
-  const fw = buildScoredProjects(
+  const { projects: fw } = buildScoredProjects(
     "fort_worth",
     fwFeats
       .map(mapFortWorthFeature)
@@ -114,7 +114,7 @@ async function main() {
     { where: `ISSUDATE >= ${arcSince}`, orderByFields: "ISSUDATE DESC" },
     { limit: 40 },
   );
-  const mia = buildScoredProjects(
+  const { projects: mia } = buildScoredProjects(
     "miami_dade",
     miaFeats
       .map(mapMiamiDadeFeature)

@@ -12,10 +12,10 @@ import { DataFreshnessBadge } from "@/components/ui/DataFreshnessBadge";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import {
   formatMoneyRange,
-  formatPermitIssuedMonthYear,
   relativeTime,
   scoreBandLabel,
 } from "@/lib/format";
+import { formatSourceLine } from "@/lib/data/standard";
 import { addProjectToPipeline } from "@/app/actions/pipeline";
 import { startJobFromProject } from "@/app/actions/jobs";
 import type { ProcurementLead } from "@/lib/projects/leads";
@@ -52,6 +52,9 @@ type OverlayProject = {
   city?: string | null;
   filingDate?: string | null;
   sourceDataset?: string | null;
+  sourceName?: string | null;
+  permitIssuedAt?: string | null;
+  dataAsOf?: string | null;
 };
 
 type DetailPayload = {
@@ -390,15 +393,22 @@ export function ProjectDetailOverlay({
                 <div className="mt-4 text-sm text-slate">
                   <span className="font-semibold text-ink">{p.phaseLabel}</span>
                   {" · "}
-                  {p.sourceDataset === "nj-dca-w9se-dmra" ||
-                  (p.city &&
-                    /^(bergen|hudson|essex_nj|passaic|union_nj|middlesex_nj|morris|monmouth|somerset)$/.test(
-                      p.city,
-                    ))
-                    ? formatPermitIssuedMonthYear(
-                        p.filingDate || p.lastActivityAt,
-                      ) || `Last activity ${relativeTime(p.lastActivityAt)}`
-                    : `Last activity ${relativeTime(p.lastActivityAt)}`}
+                  {formatSourceLine({
+                    sourceDataset: p.sourceDataset,
+                    sourceName: p.sourceName,
+                    permitIssuedAt: p.permitIssuedAt || p.filingDate,
+                    filingDate: p.filingDate,
+                  })}
+                  {p.dataAsOf ? (
+                    <span className="mt-1 block text-xs text-slate/80">
+                      Data as of {p.dataAsOf.slice(0, 10)}
+                    </span>
+                  ) : null}
+                  {!p.sourceDataset && p.lastActivityAt ? (
+                    <span className="mt-1 block text-xs">
+                      Last activity {relativeTime(p.lastActivityAt)}
+                    </span>
+                  ) : null}
                 </div>
 
                 <section className="mt-5">

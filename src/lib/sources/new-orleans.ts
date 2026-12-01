@@ -45,7 +45,7 @@ export class NewOrleansSource implements DataSource {
       .filter((p) =>
         isCommercialProject(p.occupancy, p.buildingType, p.permitType),
       );
-    const projects = buildScoredProjects("new_orleans", permits);
+    const { projects } = buildScoredProjects("new_orleans", permits);
     await replaceProjects(projects, [], { cities: ["new_orleans"] });
     return projects;
   }

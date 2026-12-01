@@ -49,7 +49,7 @@ LIMIT 1000`.trim();
     const permits = (body.rows ?? [])
       .map(mapPhiladelphiaCartoRow)
       .filter((p): p is NonNullable<typeof p> => p != null);
-    const projects = buildScoredProjects("philadelphia", permits);
+    const { projects } = buildScoredProjects("philadelphia", permits);
     await replaceProjects(projects, [], { cities: ["philadelphia"] });
     return projects;
   }

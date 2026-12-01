@@ -99,6 +99,14 @@ export type Project = {
   filingDate: string | null;
   sourceDataset: string | null;
   updatedAt: string;
+  /** Standard-contract source label (not always persisted). */
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  /** ISO permit issue / filing date for "permit issued …" copy. */
+  permitIssuedAt?: string | null;
+  /** Dataset freshness stamp — never present old data as live. */
+  dataAsOf?: string | null;
+  currency?: "USD" | "CAD" | null;
 };
 
 export type PermitRecord = {

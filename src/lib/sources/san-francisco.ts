@@ -55,7 +55,7 @@ export class SanFranciscoSource implements DataSource {
     const permits = effective
       .map(mapSanFranciscoRow)
       .filter((p): p is NonNullable<typeof p> => p != null);
-    const projects = buildScoredProjects("san_francisco", permits);
+    const { projects } = buildScoredProjects("san_francisco", permits);
     await replaceProjects(projects, [], { cities: ["san_francisco"] });
     return projects;
   }
