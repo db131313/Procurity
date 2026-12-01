@@ -67,6 +67,23 @@ export function boundsForCity(city?: string | null): LonLatBounds {
   return CITY_BOUNDS.nyc;
 }
 
+/** Union of one or more city boxes (for multi-area camera fit). */
+export function unionBoundsForCities(cities: string[]): LonLatBounds {
+  if (!cities.length) return CITY_BOUNDS.nyc;
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const city of cities) {
+    const b = boundsForCity(city);
+    west = Math.min(west, b.west);
+    south = Math.min(south, b.south);
+    east = Math.max(east, b.east);
+    north = Math.max(north, b.north);
+  }
+  return { west, south, east, north };
+}
+
 function boxesIntersect(a: LonLatBounds, b: LonLatBounds): boolean {
   return !(
     a.east < b.west ||

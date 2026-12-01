@@ -5,9 +5,11 @@ import { isDatabaseConfigured } from "@/lib/db/prisma";
 import {
   CITY_COOKIE,
   DEFAULT_CITY_ID,
-  getPickerCity,
-  resolveCityCode,
 } from "@/lib/cities/picker";
+import {
+  formatCitySelection,
+  parseCitySelection,
+} from "@/lib/cities/location-picker";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -24,7 +26,7 @@ type Props = {
  * Map HTML paints immediately — no pin dump, no sync await.
  * Pins load client-side against the live viewport; freshness sync runs in `after()`.
  * Zip allowlists are enforced on `/api/map/pins` (not SSR).
- * `?city=` / `pc_city` select the metro (teaser + signup defaultCity).
+ * `?city=` / `pc_city` accept a single id or a comma-separated list.
  */
 export default async function MapPage({ searchParams }: Props) {
   const user = await getCurrentUser();
@@ -38,9 +40,11 @@ export default async function MapPage({ searchParams }: Props) {
     (typeof sp.city === "string" && sp.city.trim()) ||
     jar.get(CITY_COOKIE)?.value ||
     DEFAULT_CITY_ID;
-  const picker = getPickerCity(rawCity);
-  const cityCode = resolveCityCode(rawCity) ?? "nyc";
-  const defaultCity = picker?.id ?? DEFAULT_CITY_ID;
+  const selected = parseCitySelection(rawCity);
+  const cityParam = formatCitySelection(
+    selected.length ? selected : [DEFAULT_CITY_ID],
+  );
+  const defaultCity = selected[0] ?? DEFAULT_CITY_ID;
 
   after(() => {
     void ensureMapDataFresh().catch((err) =>
@@ -53,7 +57,7 @@ export default async function MapPage({ searchParams }: Props) {
 
   return (
     <main className="relative h-full min-h-0 w-full flex-1 overflow-hidden">
-      <PersistCityCookie cityId={defaultCity} />
+      <PersistCityCookie cityId={cityParam} />
       {showDbHint && (
         <div className="pointer-events-none absolute left-3 top-12 z-30 max-w-xs md:left-5">
           <p className="rounded-xl border border-amber-200 bg-amber-50/95 px-2.5 py-1.5 text-[11px] font-medium text-amber-950">
@@ -62,7 +66,7 @@ export default async function MapPage({ searchParams }: Props) {
           </p>
         </div>
       )}
-      <MapViewLazy projects={[]} city={cityCode} />
+      <MapViewLazy projects={[]} city={cityParam} />
     </main>
   );
 }
