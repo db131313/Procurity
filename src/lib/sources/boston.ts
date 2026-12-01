@@ -35,7 +35,7 @@ export class BostonSource implements DataSource {
           (Date.now() - new Date(p.filingDate).getTime()) / 86400000;
         return age <= opts.days + 30;
       });
-    const projects = buildScoredProjects("boston", permits);
+    const { projects } = buildScoredProjects("boston", permits);
     await replaceProjects(projects, [], { cities: ["boston"] });
     return projects;
   }

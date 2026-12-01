@@ -1,6 +1,7 @@
 /**
  * Shared multi-city permit → Project pipeline.
  * Phase estimation + Buy Score + trade scores (same bar as NYC).
+ * Every adapter runs through normalizeProjects (standard data contract).
  */
 
 import {
@@ -12,6 +13,14 @@ import {
 import { scoreAllTrades } from "@/lib/scoring/trades";
 import type { CityCode, Project } from "@/lib/db/types";
 import { socrataHelpers } from "@/lib/sources/socrata-generic";
+import {
+  normalizeProjects,
+  type DropCounts,
+  type StandardCurrency,
+  type StandardOccupancy,
+  type StandardPermitType,
+  type StandardStatus,
+} from "@/lib/data/standard";
 
 export type RawCityPermit = {
   id: string;
@@ -32,6 +41,20 @@ export type RawCityPermit = {
   gcName?: string | null;
   applicantName?: string | null;
   sourceDataset: string;
+  /** Populated by normalizeProjects */
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  permitIssuedAt?: string | null;
+  dataAsOf?: string | null;
+  currency?: StandardCurrency | null;
+  standardPermitType?: StandardPermitType | null;
+  standardStatus?: StandardStatus | null;
+  standardOccupancy?: StandardOccupancy | null;
+};
+
+export type BuildScoredResult = {
+  projects: Project[];
+  dropped: DropCounts;
 };
 
 /**
@@ -79,13 +102,21 @@ export function estimatePhaseFromPermit(p: RawCityPermit) {
   });
 }
 
-/** Collapse many permits at the same address into one scored project. */
+/**
+ * Collapse many permits at the same address into one scored project.
+ * Always runs normalizeProjects first (drops bad address/coords).
+ */
 export function buildScoredProjects(
   city: CityCode,
   permits: RawCityPermit[],
-): Project[] {
+  opts?: { dataAsOf?: string | null },
+): BuildScoredResult {
+  const { permits: normalized, dropped } = normalizeProjects(city, permits, {
+    dataAsOf: opts?.dataAsOf ?? null,
+  });
+
   const byKey = new Map<string, RawCityPermit[]>();
-  for (const p of permits) {
+  for (const p of normalized) {
     const key = `${p.address.toLowerCase().trim()}|${p.zip ?? ""}`;
     const list = byKey.get(key) ?? [];
     list.push(p);
@@ -98,7 +129,7 @@ export function buildScoredProjects(
       const da = a.filingDate ? +new Date(a.filingDate) : 0;
       const db = b.filingDate ? +new Date(b.filingDate) : 0;
       return db - da;
-    })[0];
+    })[0]!;
 
     const phaseInfo = estimatePhaseFromPermit({
       ...primary,
@@ -176,8 +207,16 @@ export function buildScoredProjects(
       gcName: primary.gcName ?? null,
       filerName: primary.applicantName ?? null,
       hasSignPermit,
+      sourceName: primary.sourceName ?? null,
+      sourceUrl: primary.sourceUrl ?? null,
+      permitIssuedAt: primary.permitIssuedAt ?? primary.filingDate ?? null,
+      dataAsOf: primary.dataAsOf ?? opts?.dataAsOf ?? null,
+      currency: primary.currency ?? null,
     });
   }
 
-  return projects.sort((a, b) => b.score - a.score);
+  return {
+    projects: projects.sort((a, b) => b.score - a.score),
+    dropped,
+  };
 }

@@ -18,6 +18,8 @@ export type CitySyncEntry = {
   /** True when a soft budget stopped the run early. */
   partial?: boolean;
   remaining?: number;
+  /** Standard-contract drop reasons from the last normalize pass. */
+  dropped?: Record<string, number> | null;
 };
 
 export type CitySyncMap = Record<string, CitySyncEntry>;
@@ -84,6 +86,10 @@ export async function recordCitySync(
       entry.remaining !== undefined
         ? entry.remaining
         : (prev?.remaining ?? undefined),
+    dropped:
+      entry.dropped !== undefined
+        ? entry.dropped
+        : (prev?.dropped ?? null),
   };
 
   if (isDatabaseConfigured()) {

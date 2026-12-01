@@ -41,7 +41,7 @@ export class ChicagoSource implements DataSource {
     const permits = rows
       .map(mapChicagoRow)
       .filter((p): p is NonNullable<typeof p> => p != null);
-    const projects = buildScoredProjects("chicago", permits);
+    const { projects } = buildScoredProjects("chicago", permits);
     await replaceProjects(projects, [], { cities: ["chicago"] });
     return projects;
   }

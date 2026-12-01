@@ -62,7 +62,7 @@ export class VancouverSource implements DataSource {
       .filter((p) =>
         isCommercialProject(p.occupancy, p.buildingType, p.permitType),
       );
-    const projects = buildScoredProjects("vancouver", permits);
+    const { projects } = buildScoredProjects("vancouver", permits);
     await replaceProjects(projects, [], { cities: ["vancouver"] });
     return projects;
   }

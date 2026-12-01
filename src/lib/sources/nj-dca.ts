@@ -330,7 +330,9 @@ export async function syncNjDcaCounty(
   const permits = joined
     .map((j) => mapNjDcaJoined(j, opts.id))
     .filter((p): p is RawCityPermit => p != null);
-  const projects = buildScoredProjects(opts.id, permits);
+  const { projects, dropped } = buildScoredProjects(opts.id, permits, {
+    dataAsOf: fullStats.newestPermitDate,
+  });
 
   // Persist whatever we matched so a killed / partial run still leaves dots.
   if (projects.length > 0) {
@@ -347,6 +349,7 @@ export async function syncNjDcaCounty(
     newestPermitDate: fullStats.newestPermitDate,
     partial: fullStats.partial,
     remaining: fullStats.remaining,
+    dropped,
   });
 
   return { projects, stats: fullStats };

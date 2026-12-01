@@ -66,7 +66,7 @@ export class FortWorthSource implements DataSource {
     const permits = features
       .map(mapFortWorthFeature)
       .filter((p): p is NonNullable<typeof p> => p != null);
-    const projects = buildScoredProjects("fort_worth", permits);
+    const { projects } = buildScoredProjects("fort_worth", permits);
     await replaceProjects(projects, [], { cities: ["fort_worth"] });
     return projects;
   }
