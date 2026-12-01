@@ -17,7 +17,8 @@
     "check:company": "node scripts/check-company.mjs",
     "test:street-view": "tsx --test src/lib/geo/street-view.test.ts",
     "test:tristate": "tsx --test src/lib/sources/tristate-research.test.ts",
-    "test:mappers": "tsx --test src/lib/cities/mappers.test.ts"
+    "test:mappers": "tsx --test src/lib/cities/mappers.test.ts",
+    "test:fresh": "tsx --test src/lib/map/ensure-fresh.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

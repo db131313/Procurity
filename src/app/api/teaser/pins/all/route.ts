@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { PICKER_CITIES } from "@/lib/cities/picker";
 import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import { projectTeaserLabel } from "@/lib/cities/teaser-label";
@@ -18,9 +18,14 @@ function round4(n: number) {
  * Public home swarm pin feed — compact fields only for every served city.
  * One listProjects() call (no per-city loop). Cached 5 minutes.
  * Pass ?commercial=1 to keep only commercial / mixed-use projects.
+ * Freshness sync runs in `after()` so the response can return first.
  */
 export async function GET(request: Request) {
-  void ensureMapDataFresh().catch(() => {});
+  after(() => {
+    void ensureMapDataFresh().catch((err) =>
+      console.warn("[teaser/pins/all] ensureMapDataFresh", err),
+    );
+  });
 
   const commercialOnly =
     new URL(request.url).searchParams.get("commercial") === "1";

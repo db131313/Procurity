@@ -27,6 +27,7 @@ import { monmouthSource } from "@/lib/sources/monmouth";
 import { somersetSource } from "@/lib/sources/somerset";
 import type { DataSource } from "@/lib/sources/types";
 import type { CityCode } from "@/lib/db/types";
+import { recordCitySync } from "@/lib/map/sync-status";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -115,13 +116,29 @@ export async function POST(request: Request) {
       result = await syncAllCities(windowDays);
     } else if (city === "nyc") {
       result = await syncDobData(windowDays);
+      const count =
+        result && typeof result === "object" && "counts" in result
+          ? Number((result as { counts?: { projects?: number } }).counts?.projects ?? 0)
+          : 0;
+      await recordCitySync("nyc", { ok: true, count, error: null });
     } else {
       const source = CITY_SOURCES[city];
       if (!source) {
         return NextResponse.json({ error: `Unknown city: ${city}` }, { status: 400 });
       }
-      const projects = await source.fetchProjects({ days: windowDays });
-      result = { ok: true, city, count: projects.length };
+      try {
+        const projects = await source.fetchProjects({ days: windowDays });
+        result = { ok: true, city, count: projects.length };
+        await recordCitySync(city, {
+          ok: true,
+          count: projects.length,
+          error: null,
+        });
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        await recordCitySync(city, { ok: false, error: detail });
+        throw err;
+      }
     }
 
     const meta = await getSyncMeta();
