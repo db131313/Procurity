@@ -14,6 +14,10 @@ type Props = {
   /** Left-to-right dark gradient for hero readability */
   sideWash?: boolean;
   priority?: boolean;
+  /** Slow hero scale idle (1 → 1.04 over 8s) */
+  kenBurns?: boolean;
+  /** Single subtle fade-in for photos */
+  fadeIn?: boolean;
 };
 
 /** Decorative full-bleed section photo under a dark wash. */
@@ -24,10 +28,17 @@ export function PhotoBack({
   w2,
   sideWash = false,
   priority = false,
+  kenBurns = false,
+  fadeIn = false,
 }: Props) {
   return (
     <div
-      className={cn(styles.bgi, sideWash && styles.bgiSide)}
+      className={cn(
+        styles.bgi,
+        sideWash && styles.bgiSide,
+        kenBurns && styles.bgiKen,
+        fadeIn && styles.bgiFade,
+      )}
       style={
         {
           "--pos": pos,

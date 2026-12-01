@@ -58,6 +58,39 @@
   opacity: 1;
 }
 
+.mobileActions {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+}
+
+.quotePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0d0e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.quotePill:hover {
+  background: linear-gradient(110deg, #22d3ee, #8b5cf6, #ec4899, #f59e0b);
+  color: #fff;
+}
+
+.quotePillMobile {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
 .burger {
   display: none;
   background: none;
@@ -389,6 +422,10 @@
 
   .dl {
     display: none;
+  }
+
+  .mobileActions {
+    display: flex;
   }
 
   .burger {
