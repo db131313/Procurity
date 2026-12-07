@@ -13,6 +13,7 @@ import { feature } from "topojson-client";
 import type { FeatureCollection, Geometry } from "geojson";
 import { PICKER_CITIES } from "@/lib/cities/picker";
 import { useServedCities } from "@/lib/cities/use-served-cities";
+import { isReloadNavigation } from "@/lib/navigation/is-reload";
 import { ThinkingBlob } from "@/components/ui/ThinkingBlob";
 import { cn } from "@/lib/cn";
 
@@ -161,9 +162,13 @@ export function HomeSwarmMap({
       bumpProgress(0.1);
       try {
         const pinsPromise = (async () => {
-          const qs = commercialOnly ? "?commercial=1" : "";
-          const res = await fetch(`/api/teaser/pins/all${qs}`, {
-            cache: "default",
+          const force = isReloadNavigation();
+          const qs = new URLSearchParams();
+          if (commercialOnly) qs.set("commercial", "1");
+          if (force) qs.set("_", String(Date.now()));
+          const q = qs.toString() ? `?${qs.toString()}` : "";
+          const res = await fetch(`/api/teaser/pins/all${q}`, {
+            cache: force ? "reload" : "default",
           });
           if (cancelled) return null;
           bumpProgress(0.3);

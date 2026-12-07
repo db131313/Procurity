@@ -88,8 +88,9 @@ export async function GET(request: Request) {
     },
     {
       headers: {
-        // Short SWR-style cache for pan/zoom repeats within the same session edge
-        "Cache-Control": "private, max-age=30, stale-while-revalidate=90",
+        // Short private cache for pan/zoom; refresh / hard reload bypasses via max-age=0
+        "Cache-Control":
+          "private, max-age=0, s-maxage=60, stale-while-revalidate=120",
       },
     },
   );

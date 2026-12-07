@@ -10,7 +10,8 @@ export async function GET() {
     { ok: true, cities },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control":
+          "public, max-age=0, s-maxage=60, stale-while-revalidate=120",
       },
     },
   );

@@ -29,6 +29,8 @@ import {
   unionBoundsForSelection,
 } from "@/lib/cities/location-picker";
 import { useServedCities } from "@/lib/cities/use-served-cities";
+import { nyMetroBounds } from "@/lib/cities/metro-bounds";
+import { isReloadNavigation } from "@/lib/navigation/is-reload";
 import { LocationPicker } from "@/components/location/LocationPicker";
 import {
   TEASER_FREE_VIEWS,
@@ -104,6 +106,35 @@ function setCityCookie(cityId: string | string[]) {
   }
 }
 
+function readCityCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  try {
+    const match = document.cookie.match(
+      new RegExp(`(?:^|;\\s*)${CITY_COOKIE}=([^;]*)`),
+    );
+    return match?.[1] ? decodeURIComponent(match[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Clear pin caches on refresh — keep city cookie + teaser view count. */
+function clearPinLocalCaches() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (
+        key.startsWith("pc_pins") ||
+        key.startsWith("pc_teaser_pins") ||
+        key === "pc_served_cities_v1"
+      ) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 function prefersReducedMotion() {
   if (typeof window === "undefined") return true;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -134,11 +165,14 @@ export function HomeMapHero({
   const mapRef = useRef<MapLibreMap | null>(null);
   const pinsRef = useRef<TeaserPin[]>([]);
   const bootIds = (() => {
-    const parsed = parseCitySelection(initialCityId);
+    const fromCookie = readCityCookie();
+    const parsed = parseCitySelection(fromCookie || initialCityId);
     return parsed.length ? parsed : [cityById(initialCityId).id];
   })();
+  const hadCookieSelection = Boolean(readCityCookie());
   const cityRef = useRef(cityById(bootIds[0]!));
   const selectedIdsRef = useRef<string[]>(bootIds);
+  const hadCookieRef = useRef(hadCookieSelection);
   const styleIndexRef = useRef(0);
   const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fittedRef = useRef(false);
@@ -162,11 +196,24 @@ export function HomeMapHero({
   );
   const [proofLine, setProofLine] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>(bootIds);
+  const [dataLoadedAt, setDataLoadedAt] = useState<string | null>(null);
+  const [debugOn, setDebugOn] = useState(false);
 
   const city = cityRef.current;
   selectedIdsRef.current = selectedIds;
   const remaining = Math.max(0, TEASER_FREE_VIEWS - viewedIds.length);
   const signupHref = `/signup?city=${encodeURIComponent(selectedIds[0] || city.id)}&checkout=1&tier=growth`;
+
+  useEffect(() => {
+    try {
+      setDebugOn(
+        process.env.NODE_ENV !== "production" ||
+          new URLSearchParams(window.location.search).get("debug") === "1",
+      );
+    } catch {
+      setDebugOn(process.env.NODE_ENV !== "production");
+    }
+  }, []);
 
   useEffect(() => {
     // When live status arrives, keep valid selection ids; drop unserved without wiping the rest.
@@ -221,14 +268,12 @@ export function HomeMapHero({
     };
   }, [servedIds]);
 
+  // Selection only drives the camera — every served area stays on the map.
   const filtered = useMemo(() => {
     let rows = filterPins(pins, filters).map((p) => ({
       ...p,
       color: pinColorForScorePublic(p.displayScore),
     }));
-    if (selectedIds.length) {
-      rows = rows.filter((p) => selectedIds.includes(p.city || ""));
-    }
     if (askTypeKeywords?.length) {
       const keys = askTypeKeywords.map((k) => k.toLowerCase());
       rows = rows.filter((p) => {
@@ -237,7 +282,7 @@ export function HomeMapHero({
       });
     }
     return rows;
-  }, [pins, filters, askTypeKeywords, selectedIds]);
+  }, [pins, filters, askTypeKeywords]);
 
   const selectedScore = selected
     ? effectivePinScore(selected, filters.scoreMode)
@@ -245,14 +290,26 @@ export function HomeMapHero({
 
   const loadPins = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
+    const force = isReloadNavigation();
+    if (force) clearPinLocalCaches();
     try {
-      const res = await fetch("/api/teaser/pins/all", {
+      const qs = new URLSearchParams({ commercial: "1" });
+      if (force) qs.set("_", String(Date.now()));
+      const res = await fetch(`/api/teaser/pins/all?${qs.toString()}`, {
         signal,
-        cache: "default",
+        cache: force ? "reload" : "default",
       });
       if (!res.ok) return;
       const data = (await res.json()) as {
-        pins?: Array<Partial<TeaserPin> & { id: string; latitude: number; longitude: number; score: number }>;
+        pins?: Array<
+          Partial<TeaserPin> & {
+            id: string;
+            latitude: number;
+            longitude: number;
+            score: number;
+          }
+        >;
+        cities?: string[];
       };
       const next: TeaserPin[] = (Array.isArray(data.pins) ? data.pins : []).map(
         (p) => ({
@@ -269,6 +326,10 @@ export function HomeMapHero({
       );
       pinsRef.current = next;
       setPins(next);
+      const areas = new Set(next.map((p) => p.city).filter(Boolean)).size;
+      setDataLoadedAt(
+        `${new Date().toLocaleTimeString()} · ${next.length} pins · ${areas} areas`,
+      );
       try {
         (window as unknown as { __pcHomePinCount?: number }).__pcHomePinCount =
           next.length;
@@ -470,11 +531,35 @@ export function HomeMapHero({
   }, []);
 
   const fitCity = useCallback(
-    (map: MapLibreMap, all: TeaserPin[], opts?: { glide?: boolean }) => {
+    (
+      map: MapLibreMap,
+      all: TeaserPin[],
+      opts?: { glide?: boolean; mode?: "selection" | "metro" },
+    ) => {
       const ids = selectedIdsRef.current;
+      const mode = opts?.mode ?? (hadCookieRef.current ? "selection" : "metro");
+      const duration = opts?.glide && !prefersReducedMotion() ? 1400 : 700;
+
+      if (mode === "metro") {
+        const box = nyMetroBounds();
+        map.fitBounds(
+          [
+            [box.west, box.south],
+            [box.east, box.north],
+          ],
+          {
+            padding: { top: 120, bottom: 220, left: 48, right: 48 },
+            maxZoom: 10,
+            duration,
+            essential: true,
+            easing: (t) => 1 - Math.pow(1 - t, 3),
+          },
+        );
+        return;
+      }
+
       const cityPins = all.filter((p) => ids.includes(p.city || ""));
       const use = cityPins.length ? cityPins : all;
-      const duration = opts?.glide && !prefersReducedMotion() ? 1400 : 700;
       if (!use.length) {
         const box = unionBoundsForSelection(ids);
         map.fitBounds(
@@ -507,6 +592,7 @@ export function HomeMapHero({
 
   function onAreasApply(cityIds: string[]) {
     if (!cityIds.length) return;
+    hadCookieRef.current = true;
     setSelectedIds(cityIds);
     setCityCookie(cityIds);
     cityRef.current = cityById(cityIds[0]!);
@@ -515,8 +601,10 @@ export function HomeMapHero({
       const cityPins = pinsRef.current.filter((p) =>
         cityIds.includes(p.city || ""),
       );
+      // Camera only — all areas remain painted.
       fitCity(map, cityPins.length ? cityPins : pinsRef.current, {
         glide: true,
+        mode: "selection",
       });
     }
   }
@@ -575,14 +663,15 @@ export function HomeMapHero({
           color: pinColorForScorePublic(p.displayScore),
         }));
         if (!fittedRef.current) {
+          const mode = hadCookieRef.current ? "selection" : "metro";
           // Start slightly pulled back, then glide in
-          if (!prefersReducedMotion()) {
+          if (!prefersReducedMotion() && mode === "selection") {
             map.jumpTo({
               center: cityRef.current.center,
               zoom: Math.max(9, cityRef.current.zoom - 1.4),
             });
           }
-          fitCity(map, pinsRef.current, { glide: true });
+          fitCity(map, pinsRef.current, { glide: true, mode });
           fittedRef.current = true;
           revealPinsInScoreOrder(map, rows);
         } else {
@@ -672,7 +761,10 @@ export function HomeMapHero({
     if (!map || !ready) return;
     paintPins(map, filtered);
     if (!fittedRef.current && pins.length > 0) {
-      fitCity(map, pins, { glide: true });
+      fitCity(map, pins, {
+        glide: true,
+        mode: hadCookieRef.current ? "selection" : "metro",
+      });
       fittedRef.current = true;
     }
   }, [filtered, ready, paintPins, fitCity, pins]);
@@ -1029,6 +1121,15 @@ export function HomeMapHero({
             />
           </div>
         </div>
+
+        {debugOn && dataLoadedAt ? (
+          <p
+            className="pointer-events-none absolute bottom-14 left-3 z-30 rounded-[2px] border border-line bg-surface/95 px-2 py-1 text-[10px] font-semibold text-slate md:bottom-20 md:left-5"
+            data-testid="pins-debug"
+          >
+            data loaded at {dataLoadedAt}
+          </p>
+        ) : null}
 
         <div className="pointer-events-none absolute bottom-3 right-3 z-20 md:bottom-6 md:right-16">
           <MapPinLegend scoreMode={filters.scoreMode} publicRamp />

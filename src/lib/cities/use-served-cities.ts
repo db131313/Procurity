@@ -3,10 +3,12 @@
 /**
  * Client source of truth for which picker cities are live.
  * Fetches `/api/cities/status` once (module + sessionStorage, 5 min).
+ * Browser refresh bypasses the cache and re-fetches with cache: "reload".
  */
 
 import { useEffect, useMemo, useState } from "react";
 import { PICKER_CITIES } from "./picker";
+import { isReloadNavigation } from "@/lib/navigation/is-reload";
 
 export type ServedCityStatus = {
   id: string;
@@ -56,18 +58,35 @@ function isFresh(blob: CacheBlob | null): blob is CacheBlob {
   return Boolean(blob && Date.now() - blob.at < TTL_MS);
 }
 
-async function fetchStatuses(): Promise<ServedCityStatus[]> {
-  if (isFresh(memoryCache)) return memoryCache.cities;
-  const session = readSession();
-  if (isFresh(session)) {
-    memoryCache = session;
-    return session.cities;
+/** Test / Storybook helper — clear module + session cache. */
+export function clearServedCitiesCache() {
+  memoryCache = null;
+  inflight = null;
+  try {
+    sessionStorage?.removeItem(CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+async function fetchStatuses(opts?: {
+  force?: boolean;
+}): Promise<ServedCityStatus[]> {
+  if (!opts?.force) {
+    if (isFresh(memoryCache)) return memoryCache.cities;
+    const session = readSession();
+    if (isFresh(session)) {
+      memoryCache = session;
+      return session.cities;
+    }
   }
   if (inflight) return inflight;
 
   inflight = (async () => {
-    const res = await fetch("/api/cities/status", {
+    const qs = opts?.force ? `?_=${Date.now()}` : "";
+    const res = await fetch(`/api/cities/status${qs}`, {
       headers: { Accept: "application/json" },
+      cache: opts?.force ? "reload" : "default",
     });
     if (!res.ok) throw new Error(`cities/status ${res.status}`);
     const body = (await res.json()) as { cities?: ServedCityStatus[] };
@@ -83,17 +102,6 @@ async function fetchStatuses(): Promise<ServedCityStatus[]> {
   return inflight;
 }
 
-/** Test / Storybook helper — clear module + session cache. */
-export function clearServedCitiesCache() {
-  memoryCache = null;
-  inflight = null;
-  try {
-    sessionStorage?.removeItem(CACHE_KEY);
-  } catch {
-    // ignore
-  }
-}
-
 export function useServedCities(): {
   cities: ServedCityStatus[];
   servedIds: Set<string>;
@@ -101,7 +109,9 @@ export function useServedCities(): {
   loading: boolean;
 } {
   const fallbackIds = useMemo(() => staticServedIds(), []);
+  const reload = typeof window !== "undefined" && isReloadNavigation();
   const [cities, setCities] = useState<ServedCityStatus[]>(() => {
+    if (reload) return [];
     if (isFresh(memoryCache)) return memoryCache.cities;
     const session = readSession();
     if (isFresh(session)) {
@@ -110,22 +120,23 @@ export function useServedCities(): {
     }
     return [];
   });
-  const [loading, setLoading] = useState(() => cities.length === 0);
+  const [loading, setLoading] = useState(() => cities.length === 0 || reload);
 
   useEffect(() => {
     let cancelled = false;
-    // Already hydrated from module/session cache in useState initializer.
-    if (isFresh(memoryCache) && memoryCache.cities.length) {
+    const force = isReloadNavigation();
+    if (force) {
+      clearServedCitiesCache();
+    } else if (isFresh(memoryCache) && memoryCache.cities.length) {
       return;
     }
-    void fetchStatuses()
+    void fetchStatuses({ force })
       .then((list) => {
         if (cancelled) return;
         setCities(list);
         setLoading(false);
       })
       .catch(() => {
-        // keep static fallback via servedIds
         if (cancelled) return;
         setCities([]);
         setLoading(false);
@@ -145,19 +156,11 @@ export function useServedCities(): {
     for (const c of cities) map.set(c.id, c.reason);
     for (const c of PICKER_CITIES) {
       if (!map.has(c.id) && c.comingSoonReason) {
-        setIfAbsent(map, c.id, c.comingSoonReason);
+        if (!map.has(c.id)) map.set(c.id, c.comingSoonReason);
       }
     }
     return map;
   }, [cities]);
 
   return { cities, servedIds, reasonById, loading };
-}
-
-function setIfAbsent(
-  map: Map<string, string | null>,
-  key: string,
-  value: string | null,
-) {
-  if (!map.has(key)) map.set(key, value);
 }
