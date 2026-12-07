@@ -4,7 +4,7 @@
   padding-inline: clamp(20px, 3vw, 48px);
   padding-block: 28px 48px;
   color: var(--fg);
-  background: var(--surface-1);
+  background: var(--surface-1, #14171A);
 }
 
 .title {
@@ -333,7 +333,7 @@
   position: relative;
   margin-top: 28px;
   border-radius: 24px;
-  background: var(--surface-1);
+  background: var(--surface-1, #14171A);
   box-shadow: 0 18px 50px rgba(11, 13, 14, 0.08);
   padding: clamp(20px, 2.4vw, 36px);
   isolation: isolate;
