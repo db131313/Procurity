@@ -49,6 +49,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --site-header-h: calc(64px + env(safe-area-inset-top, 0px));
+  /* Updated by SiteHeader: header height when visible, 0 when slid away */
+  --site-header-offset: var(--site-header-h);
   --font-satoshi: "Satoshi", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-geist-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-instrument: var(--font-instrument), ui-serif, Georgia, serif;
