@@ -83,7 +83,7 @@ export function PipelineBoard({ initialCards }: { initialCards: PipelineCard[] }
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="rounded-2xl border border-line bg-white p-3 shadow-sm"
+                      className="rounded-2xl border border-line bg-surface p-3 shadow-sm"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <Link

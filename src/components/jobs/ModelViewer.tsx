@@ -47,7 +47,7 @@ export function ModelViewer({
   }
 
   return (
-    <div ref={host} className="overflow-hidden rounded-xl border border-line bg-ink">
+    <div ref={host} className="overflow-hidden rounded-xl border border-line bg-[#0B0D0E]">
       {/* @ts-expect-error model-viewer web component */}
       <model-viewer
         src={src}

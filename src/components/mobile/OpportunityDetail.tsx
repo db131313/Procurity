@@ -19,7 +19,7 @@ export function OpportunityDetail({ site }: { site: OpportunityView }) {
 
   return (
     <PhoneShell>
-      <main className="min-h-[100dvh] bg-white px-5 pb-8 pt-4">
+      <main className="min-h-[100dvh] bg-surface px-5 pb-8 pt-4">
         <div className="flex items-center justify-between">
           <Link
             href="/map"
@@ -36,7 +36,7 @@ export function OpportunityDetail({ site }: { site: OpportunityView }) {
 
         <div className="mt-6 flex items-start gap-4 animate-pc-rise">
           <div className="pc-score-ring flex h-[92px] w-[92px] shrink-0 items-center justify-center rounded-full p-[3px] shadow-md">
-            <div className="flex h-full w-full items-center justify-center rounded-full bg-white">
+            <div className="flex h-full w-full items-center justify-center rounded-full bg-surface">
               <span className="text-3xl font-bold text-pc-ink">{site.probabilityScore}</span>
             </div>
           </div>
@@ -51,13 +51,13 @@ export function OpportunityDetail({ site }: { site: OpportunityView }) {
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 animate-pc-rise-delay">
-          <div className="rounded-2xl border border-pc-line bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-pc-line bg-surface p-4 shadow-sm">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-pc-slate">
               Est. Opportunity
             </p>
             <p className="mt-1 text-lg font-bold text-pc-ink">{site.estOpportunity}</p>
           </div>
-          <div className="rounded-2xl border border-pc-line bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-pc-line bg-surface p-4 shadow-sm">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-pc-slate">
               Buying Window
             </p>
@@ -137,7 +137,7 @@ export function OpportunityDetail({ site }: { site: OpportunityView }) {
         <button
           type="button"
           onClick={onAdd}
-          className="pc-gradient-bg mt-8 flex h-14 w-full items-center justify-center rounded-full text-[16px] font-bold text-white shadow-[0_16px_30px_rgba(124,58,237,0.28)] active:scale-[0.98]"
+          className="bg-accent mt-8 flex h-14 w-full items-center justify-center rounded-full text-[16px] font-bold text-[#0B0D0E] shadow-[0_16px_30px_rgba(124,58,237,0.28)] active:scale-[0.98]"
         >
           {added ? "Added ✓" : "Add to Pipeline"}
         </button>

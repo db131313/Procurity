@@ -27,12 +27,12 @@ export default async function TeaserCityPage({ params }: Props) {
         </p>
         <Link
           href={`/waitlist`}
-          className="mt-6 inline-flex h-12 items-center rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white"
+          className="mt-6 inline-flex h-12 items-center rounded-full bg-accent px-5 text-sm font-bold text-[#0B0D0E]"
         >
           Join waitlist
         </Link>
         <p className="mt-4">
-          <Link href="/" className="text-sm font-semibold text-[#2563EB]">
+          <Link href="/" className="text-sm font-semibold text-fg">
             ← Back to map
           </Link>
         </p>

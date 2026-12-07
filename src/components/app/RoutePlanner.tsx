@@ -104,7 +104,7 @@ export function RoutePlanner({ defaultCity }: Props) {
 
       <Link
         href="/app/map?route=1"
-        className="mt-4 flex h-11 items-center justify-center rounded-full border-2 border-line bg-white text-sm font-bold text-ink"
+        className="mt-4 flex h-11 items-center justify-center rounded-full border-2 border-line bg-surface text-sm font-bold text-ink"
       >
         Open route on map
       </Link>
@@ -123,8 +123,8 @@ export function RoutePlanner({ defaultCity }: Props) {
             className={cn(
               "h-11 flex-1 rounded-full text-sm font-bold transition",
               mode === id
-                ? "bg-ink text-white"
-                : "border border-line bg-white text-slate",
+                ? "bg-[#0B0D0E] text-white"
+                : "border border-line bg-surface text-slate",
             )}
           >
             {label}
@@ -140,7 +140,7 @@ export function RoutePlanner({ defaultCity }: Props) {
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="mt-1.5 flex h-12 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink"
+                className="mt-1.5 flex h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink"
               >
                 {SERVED.map((c) => (
                   <option key={c.id} value={c.cityCode!}>
@@ -165,7 +165,7 @@ export function RoutePlanner({ defaultCity }: Props) {
                 }
                 inputMode="numeric"
                 placeholder="e.g. 10001"
-                className="mt-1.5 flex h-12 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink"
+                className="mt-1.5 flex h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink"
               />
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -177,8 +177,8 @@ export function RoutePlanner({ defaultCity }: Props) {
                   className={cn(
                     "rounded-full border px-2.5 py-1 text-[11px] font-bold",
                     zip === z
-                      ? "border-ink bg-ink text-white"
-                      : "border-line bg-white text-slate",
+                      ? "border-accent bg-accent text-[#0B0D0E]"
+                      : "border-line bg-surface text-slate",
                   )}
                 >
                   {z}
@@ -199,8 +199,8 @@ export function RoutePlanner({ defaultCity }: Props) {
                 className={cn(
                   "h-10 flex-1 rounded-full text-sm font-bold",
                   limit === n
-                    ? "bg-ink text-white"
-                    : "border border-line bg-white text-slate",
+                    ? "bg-[#0B0D0E] text-white"
+                    : "border border-line bg-surface text-slate",
                 )}
               >
                 {n}
@@ -221,7 +221,7 @@ export function RoutePlanner({ defaultCity }: Props) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-dashed border-line bg-white px-3 py-3 text-sm text-slate">
+        <p className="mt-4 rounded-xl border border-dashed border-line bg-surface px-3 py-3 text-sm text-slate">
           {error}
         </p>
       )}
@@ -240,7 +240,7 @@ export function RoutePlanner({ defaultCity }: Props) {
             <div className="flex flex-wrap gap-2">
               <Link
                 href="/app/map?route=1"
-                className="inline-flex h-10 items-center rounded-full bg-ink px-3 text-xs font-bold text-white"
+                className="inline-flex h-10 items-center rounded-full bg-[#0B0D0E] px-3 text-xs font-bold text-white"
               >
                 Show on map
               </Link>
@@ -251,7 +251,7 @@ export function RoutePlanner({ defaultCity }: Props) {
             {result.stops.map((stop) => (
               <li key={stop.id} className="pc-card flex gap-3 p-3">
                 <div className="flex flex-col items-center gap-1">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0B0D0E] text-xs font-bold text-white">
                     {stop.visitOrder}
                   </span>
                   <ScoreRing score={stop.score} size={44} stroke={4} />
@@ -278,14 +278,14 @@ export function RoutePlanner({ defaultCity }: Props) {
                       href={stop.navigateUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="pc-gradient-bg inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold text-white"
+                      className="bg-accent inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold text-[#0B0D0E]"
                     >
                       <Navigation className="h-3.5 w-3.5" aria-hidden />
                       Navigate
                     </a>
                     <Link
                       href={mapProjectHref(stop.id, stop.city)}
-                      className="inline-flex h-9 items-center rounded-full border border-line bg-white px-3 text-[11px] font-bold text-ink"
+                      className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-3 text-[11px] font-bold text-ink"
                     >
                       View on map
                     </Link>

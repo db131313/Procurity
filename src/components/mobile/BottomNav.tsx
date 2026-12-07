@@ -70,7 +70,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="absolute inset-x-0 bottom-0 z-40 border-t border-pc-line/80 bg-white/95 px-2 pb-[calc(10px+var(--safe-bottom))] pt-2 backdrop-blur-md">
+    <nav className="absolute inset-x-0 bottom-0 z-40 border-t border-pc-line/80 bg-surface/95 px-2 pb-[calc(10px+var(--safe-bottom))] pt-2 backdrop-blur-md">
       <ul className="grid grid-cols-5 gap-1">
         {items.map((item) => {
           const isActive = item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));

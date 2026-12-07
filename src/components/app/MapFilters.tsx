@@ -164,8 +164,8 @@ function ToggleRow({
       className={cn(
         "flex min-h-11 w-full items-center gap-3 rounded-xl border-2 px-3.5 text-left text-sm font-bold transition",
         active
-          ? "border-ink bg-ink text-white shadow-sm"
-          : "border-line bg-white text-ink hover:border-ink/40",
+          ? "border-accent bg-accent text-[#0B0D0E] shadow-sm"
+          : "border-line bg-surface text-ink hover:border-ink/40",
       )}
     >
       {Icon ? <Icon className="h-5 w-5 shrink-0" /> : null}
@@ -208,14 +208,14 @@ export function MapFilters({ value, onChange }: Props) {
           className={cn(
             "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
             open || anyActive
-              ? "border-ink bg-ink text-white"
-              : "border-line bg-white/95 text-ink",
+              ? "border-accent bg-accent text-[#0B0D0E]"
+              : "border-line bg-surface/95 text-ink",
           )}
         >
           <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden />
           <span className="pr-0.5">Filters</span>
           {anyActive ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/25 px-1.5 text-[11px] font-bold">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface/25 px-1.5 text-[11px] font-bold">
               {activeCount}
             </span>
           ) : null}
@@ -233,7 +233,7 @@ export function MapFilters({ value, onChange }: Props) {
               id="map-filter-panel"
               role="dialog"
               aria-label="Map filters"
-              className="absolute right-0 top-full z-40 mt-2 max-h-[min(70vh,32rem)] w-[min(100vw-1.5rem,20rem)] overflow-y-auto rounded-2xl border-2 border-line bg-white p-4 shadow-xl"
+              className="absolute right-0 top-full z-40 mt-2 max-h-[min(70vh,32rem)] w-[min(100vw-1.5rem,20rem)] overflow-y-auto rounded-2xl border-2 border-line bg-surface p-4 shadow-xl"
             >
               <section>
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">

@@ -71,7 +71,7 @@ export function MapScreen({ initial }: Props) {
 
   return (
     <PhoneShell>
-      <div className="relative h-[100dvh] max-h-[100dvh] overflow-hidden bg-white">
+      <div className="relative h-[100dvh] max-h-[100dvh] overflow-hidden bg-surface">
         <div className="absolute inset-0 bottom-[210px]">
           <MobileMap
             sites={filtered}
@@ -82,7 +82,7 @@ export function MapScreen({ initial }: Props) {
 
         {/* top chrome */}
         <div className="absolute inset-x-0 top-0 z-30 px-4 pt-4">
-          <div className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_10px_30px_rgba(15,23,42,0.14)]">
+          <div className="flex items-center gap-2 rounded-2xl bg-surface p-2 shadow-[0_10px_30px_rgba(15,23,42,0.14)]">
             <button
               type="button"
               className="flex h-10 w-10 items-center justify-center rounded-xl bg-pc-mist text-pc-ink"
@@ -129,8 +129,8 @@ export function MapScreen({ initial }: Props) {
                   onClick={() => setFilter(f.id)}
                   className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                     active
-                      ? "pc-gradient-bg text-white shadow-md"
-                      : "bg-white text-pc-ink shadow-sm"
+                      ? "bg-accent text-[#0B0D0E] shadow-md"
+                      : "bg-surface text-pc-ink shadow-sm"
                   }`}
                 >
                   {f.label}
@@ -147,7 +147,7 @@ export function MapScreen({ initial }: Props) {
         {selected ? (
           <LeadPreviewCard site={selected} />
         ) : (
-          <div className="absolute inset-x-4 bottom-[92px] z-20 rounded-3xl bg-white p-5 shadow-[0_18px_40px_rgba(15,23,42,0.16)]">
+          <div className="absolute inset-x-4 bottom-[92px] z-20 rounded-3xl bg-surface p-5 shadow-[0_18px_40px_rgba(15,23,42,0.16)]">
             <p className="text-sm text-pc-slate">No opportunities in this filter.</p>
           </div>
         )}
@@ -160,7 +160,7 @@ function LeadPreviewCard({ site }: { site: OpportunityView }) {
   return (
     <Link
       href={`/opportunity/${encodeURIComponent(site.id)}`}
-      className="absolute inset-x-4 bottom-[92px] z-20 block overflow-hidden rounded-3xl bg-white shadow-[0_18px_40px_rgba(15,23,42,0.16)] animate-pc-pop"
+      className="absolute inset-x-4 bottom-[92px] z-20 block overflow-hidden rounded-3xl bg-surface shadow-[0_18px_40px_rgba(15,23,42,0.16)] animate-pc-pop"
     >
       <div className="flex gap-3 p-3">
         <div
@@ -178,7 +178,7 @@ function LeadPreviewCard({ site }: { site: OpportunityView }) {
                 {site.address} · {site.distanceLabel}
               </p>
             </div>
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full pc-gradient-bg text-sm font-bold text-white">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-[#0B0D0E]">
               {site.probabilityScore}
             </div>
           </div>

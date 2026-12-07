@@ -126,7 +126,7 @@ function Diorama({ phaseId, accent }: { phaseId: string; accent: boolean }) {
               />
               <div className="absolute left-[40px] top-[30px] h-[90px] w-[8px] rounded bg-[#94a3b8]/50" />
               <motion.div
-                className="absolute left-[36px] top-[20px] h-[100px] w-[4px] rounded bg-white/20"
+                className="absolute left-[36px] top-[20px] h-[100px] w-[4px] rounded bg-surface/20"
                 animate={reduce ? undefined : { x: [0, 4, 0] }}
                 transition={{ duration: 2.6, ...loop }}
               />
@@ -181,7 +181,7 @@ function Diorama({ phaseId, accent }: { phaseId: string; accent: boolean }) {
         </motion.div>
       </div>
       {accent && (
-        <div className="absolute bottom-3 left-3 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-teal backdrop-blur">
+        <div className="absolute bottom-3 left-3 rounded-full bg-surface/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-teal backdrop-blur">
           Peak window
         </div>
       )}

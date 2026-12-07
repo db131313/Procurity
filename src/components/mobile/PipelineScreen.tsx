@@ -65,7 +65,7 @@ export function PipelineScreen() {
 
   return (
     <PhoneShell>
-      <main className="min-h-[100dvh] bg-white px-5 pb-8 pt-6">
+      <main className="min-h-[100dvh] bg-surface px-5 pb-8 pt-6">
         <h1 className="text-2xl font-bold text-pc-ink">Pipeline</h1>
         <p className="mt-1 text-sm text-pc-slate">
           Opportunities you&apos;re actively working.
@@ -79,7 +79,7 @@ export function PipelineScreen() {
             </p>
             <Link
               href="/map"
-              className="pc-gradient-bg mt-5 inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-bold text-white"
+              className="bg-accent mt-5 inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-bold text-[#0B0D0E]"
             >
               Find opportunities
             </Link>
@@ -143,7 +143,7 @@ function DealWon({
   onClose: () => void;
 }) {
   return (
-    <main className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-white px-6 pb-10 pt-10">
+    <main className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-surface px-6 pb-10 pt-10">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 overflow-hidden">
         {Array.from({ length: 18 }).map((_, i) => (
           <span
@@ -195,7 +195,7 @@ function DealWon({
       <button
         type="button"
         onClick={onClose}
-        className="pc-gradient-bg mt-auto flex h-14 w-full items-center justify-center rounded-full text-[16px] font-bold text-white"
+        className="bg-accent mt-auto flex h-14 w-full items-center justify-center rounded-full text-[16px] font-bold text-[#0B0D0E]"
       >
         View Deal Summary
       </button>

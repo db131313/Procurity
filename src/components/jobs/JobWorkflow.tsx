@@ -87,12 +87,12 @@ export function JobWorkflow({ bundle: initial, projectLabel }: Props) {
       <JobStepper status={job.status} onSelect={goStage} />
 
       {message ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="rounded-xl border border-success/40 bg-success/15 px-3 py-2 text-sm text-success">
           {message}
         </p>
       ) : null}
       {error ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning">
           {error}
         </p>
       ) : null}
@@ -184,7 +184,7 @@ function Field({
 }
 
 function inputClass() {
-  return "w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none ring-purple/30 focus:ring-2";
+  return "w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm outline-none ring-purple/30 focus:ring-2";
 }
 
 function StageStart({
@@ -211,7 +211,7 @@ function StageStart({
   const [siteAddress, setSiteAddress] = useState(bundle.job.siteAddress);
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-white p-4">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold text-ink">1 — Start job</h2>
       <p className="text-sm text-slate">
         Customer and site info. Optionally linked from a map project.
@@ -285,7 +285,7 @@ function StageStart({
               true,
             )
           }
-          className="pc-gradient-bg rounded-full px-5 py-3 text-sm font-bold text-white"
+          className="bg-accent rounded-full px-5 py-3 text-sm font-bold text-[#0B0D0E]"
         >
           {pending ? "Working…" : "Continue to site capture"}
         </button>
@@ -340,7 +340,7 @@ function StageCapture({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-white p-4">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold text-ink">2 — Site capture</h2>
       <p className="text-sm text-slate">
         Upload scans or photos (USDZ / OBJ / GLB / PLY, images, PDFs).
@@ -426,7 +426,7 @@ function StageCapture({
         <button
           type="button"
           disabled={pending || !label}
-          className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          className="rounded-full bg-[#0B0D0E] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           onClick={() => {
             setError(null);
             void addMeasurementAction(bundle.job.id, {
@@ -519,7 +519,7 @@ function StageCapture({
       <button
         type="button"
         onClick={onAdvance}
-        className="pc-gradient-bg w-full rounded-full py-3 text-sm font-bold text-white"
+        className="bg-accent w-full rounded-full py-3 text-sm font-bold text-[#0B0D0E]"
       >
         Continue to design
       </button>
@@ -550,7 +550,7 @@ function StageDesign({
   const [uploading, setUploading] = useState(false);
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-white p-4">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold text-ink">3 — Design & materials</h2>
       <Field label="Sign type">
         <select
@@ -687,7 +687,7 @@ function StageDesign({
       <button
         type="button"
         disabled={pending}
-        className="pc-gradient-bg w-full rounded-full py-3 text-sm font-bold text-white"
+        className="bg-accent w-full rounded-full py-3 text-sm font-bold text-[#0B0D0E]"
         onClick={() => {
           setError(null);
           void saveDesignAction(bundle.job.id, {
@@ -745,7 +745,7 @@ function StageEstimate({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-white p-4">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold text-ink">4 — Estimate & quote</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
@@ -881,7 +881,7 @@ function StageEstimate({
         <button
           type="button"
           disabled={pending}
-          className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white"
+          className="rounded-full bg-[#0B0D0E] px-4 py-2 text-sm font-bold text-white"
           onClick={() => {
             void (async () => {
               setError(null);
@@ -939,7 +939,7 @@ function StageEstimate({
         {latestQuote ? (
           <button
             type="button"
-            className="pc-gradient-bg rounded-full px-4 py-2 text-sm font-bold text-white"
+            className="bg-accent rounded-full px-4 py-2 text-sm font-bold text-[#0B0D0E]"
             onClick={() => {
               setError(null);
               void sendQuoteAction(bundle.job.id, latestQuote.id)
@@ -1000,7 +1000,7 @@ function StageInvoice({
   const accepted = bundle.quotes.find((q) => q.status === "accepted");
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-white p-4">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold text-ink">5 — Invoice & payment</h2>
       {!accepted ? (
         <p className="text-sm text-slate">
@@ -1018,7 +1018,7 @@ function StageInvoice({
         <button
           type="button"
           disabled={pending || !accepted}
-          className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          className="rounded-full bg-[#0B0D0E] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           onClick={() => {
             setError(null);
             void setupInvoicesAction(bundle.job.id, "full")
@@ -1081,13 +1081,13 @@ function StageInvoice({
                       href={inv.pdfUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold"
+                      className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-bold"
                     >
                       Open PDF
                     </a>
                     <a
                       href={`${inv.pdfUrl}?download=1`}
-                      className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold"
+                      className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-bold"
                     >
                       Download PDF
                     </a>
@@ -1096,7 +1096,7 @@ function StageInvoice({
                 {inv.status === "open" ? (
                   <button
                     type="button"
-                    className="pc-gradient-bg rounded-full px-3 py-1.5 text-xs font-bold text-white"
+                    className="bg-accent rounded-full px-3 py-1.5 text-xs font-bold text-[#0B0D0E]"
                     onClick={() => {
                       void fetch("/api/jobs/invoice-checkout", {
                         method: "POST",

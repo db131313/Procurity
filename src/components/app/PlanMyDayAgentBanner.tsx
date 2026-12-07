@@ -11,7 +11,7 @@ type Props = {
 export function PlanMyDayAgentBanner({ message, onDismiss }: Props) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-14 z-40 flex justify-center px-3 md:top-16">
-      <div className="pointer-events-auto flex max-w-md items-start gap-2 rounded-2xl border border-teal/25 bg-ink/95 px-3.5 py-2.5 text-left text-white shadow-lg backdrop-blur">
+      <div className="pointer-events-auto flex max-w-md items-start gap-2 rounded-2xl border border-teal/25 bg-[#0B0D0E]/95 px-3.5 py-2.5 text-left text-white shadow-lg backdrop-blur">
         <Sparkles
           className="mt-0.5 h-4 w-4 shrink-0 text-teal"
           aria-hidden

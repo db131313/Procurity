@@ -65,12 +65,12 @@ export function AnnotatedMeasure({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-line bg-white p-3">
+    <div className="space-y-3 rounded-2xl border border-line bg-surface p-3">
       <p className="text-sm font-bold text-ink">Annotate photo</p>
       <p className="text-xs text-slate">
         Tap two points on the image, then enter the real length ({unit}).
       </p>
-      <div className="relative overflow-hidden rounded-xl bg-ink">
+      <div className="relative overflow-hidden rounded-xl bg-[#0B0D0E]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={imgRef}
@@ -105,7 +105,7 @@ export function AnnotatedMeasure({
           type="button"
           disabled={pending || points.length < 2}
           onClick={() => void save()}
-          className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          className="rounded-full bg-[#0B0D0E] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
         >
           {pending ? "Saving…" : "Save measurement"}
         </button>

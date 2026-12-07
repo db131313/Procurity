@@ -23,7 +23,7 @@ export function PromoCodeCopy({ code }: { code: string }) {
       <button
         type="button"
         onClick={copy}
-        className="h-10 shrink-0 rounded-full bg-ink px-4 text-xs font-bold text-white"
+        className="h-10 shrink-0 rounded-full bg-[#0B0D0E] px-4 text-xs font-bold text-white"
       >
         {copied ? "Copied" : "Copy"}
       </button>

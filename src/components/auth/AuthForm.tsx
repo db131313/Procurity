@@ -260,7 +260,7 @@ export function AuthForm({
               }
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-2xl border border-line bg-white px-4 py-3 font-mono text-sm uppercase tracking-wide outline-none ring-purple/30 focus:ring-2"
+              className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg font-mono text-sm uppercase tracking-wide outline-none ring-white/30 focus:ring-2 focus:ring-white"
               placeholder="e.g. PC100"
             />
           </label>
@@ -287,7 +287,7 @@ export function AuthForm({
               maxLength={10}
               required
               autoComplete="postal-code"
-              className="w-full rounded-2xl border-2 border-ink/20 bg-white px-4 py-3.5 text-base outline-none ring-purple/30 focus:border-ink focus:ring-2"
+              className="w-full rounded-2xl border-2 border-line bg-surface-2-2 px-4 py-3 text-fg.5 text-base outline-none ring-purple/30 focus:border-accent focus:ring-2"
               placeholder="e.g. 10001"
             />
             <span className="block text-xs font-medium text-slate">
@@ -302,7 +302,7 @@ export function AuthForm({
             <input
               name="name"
               autoComplete="name"
-              className="w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none ring-purple/30 focus:ring-2"
+              className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
               placeholder="Jordan Lee"
             />
           </label>
@@ -314,7 +314,7 @@ export function AuthForm({
             type="email"
             required
             autoComplete="email"
-            className="w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none ring-purple/30 focus:ring-2"
+            className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
             placeholder="you@company.com"
           />
         </label>
@@ -328,7 +328,7 @@ export function AuthForm({
             autoComplete={
               mode === "login" ? "current-password" : "new-password"
             }
-            className="w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none ring-purple/30 focus:ring-2"
+            className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
             placeholder="••••••••"
           />
         </label>
@@ -347,7 +347,7 @@ export function AuthForm({
               }
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-2xl border border-line bg-white px-4 py-3 font-mono text-sm uppercase tracking-wide outline-none ring-purple/30 focus:ring-2"
+              className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg font-mono text-sm uppercase tracking-wide outline-none ring-white/30 focus:ring-2 focus:ring-white"
               placeholder="Access / discount code"
             />
             <span className="block text-xs font-medium text-slate">
@@ -397,7 +397,7 @@ export function AuthForm({
         )}
 
         {error && (
-          <p className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning">
             {error}
           </p>
         )}
@@ -406,7 +406,7 @@ export function AuthForm({
           type="submit"
           disabled={busy || !canSubmit}
           aria-busy={busy || undefined}
-          className="pc-gradient-bg flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white disabled:opacity-60"
+          className="bg-accent flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-[#0B0D0E] disabled:opacity-60"
         >
           {busy ? <WorkingSpinner /> : null}
           {busy

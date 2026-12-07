@@ -95,7 +95,7 @@ export default async function AdminPromosPage({ searchParams }: Props) {
       </p>
 
       {!stripeOk ? (
-        <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <p className="mt-4 rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning">
           Stripe is not configured on this environment.
         </p>
       ) : null}
@@ -140,7 +140,7 @@ export default async function AdminPromosPage({ searchParams }: Props) {
         <form action={ensurePromoCatalogAction} className="pt-2">
           <button
             type="submit"
-            className="h-10 w-full rounded-full border-2 border-line bg-white text-sm font-bold text-ink"
+            className="h-10 w-full rounded-full border-2 border-line bg-surface text-sm font-bold text-ink"
           >
             Ensure coupons (+ test codes if sk_test)
           </button>
@@ -174,7 +174,7 @@ export default async function AdminPromosPage({ searchParams }: Props) {
           {DISCOUNT_LEVELS.map((level) => (
             <label
               key={level}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-sm font-semibold text-ink"
+              className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink"
             >
               <input
                 type="radio"
@@ -195,7 +195,7 @@ export default async function AdminPromosPage({ searchParams }: Props) {
           <input
             name="code"
             placeholder="AUTO if blank"
-            className="mt-1.5 flex h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold uppercase text-ink"
+            className="mt-1.5 flex h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold uppercase text-ink"
           />
         </label>
         <label className="block text-xs font-bold uppercase tracking-wide text-slate">
@@ -206,13 +206,13 @@ export default async function AdminPromosPage({ searchParams }: Props) {
             min={1}
             max={1000}
             defaultValue={1}
-            className="mt-1.5 flex h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink"
+            className="mt-1.5 flex h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink"
           />
         </label>
         <button
           type="submit"
           disabled={!stripeOk}
-          className="pc-gradient-bg h-11 w-full rounded-full text-sm font-bold text-white disabled:opacity-50"
+          className="bg-accent h-11 w-full rounded-full text-sm font-bold text-[#0B0D0E] disabled:opacity-50"
         >
           Generate &amp; copy
         </button>

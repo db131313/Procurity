@@ -13,7 +13,7 @@ function PhoneFrame({
   return (
     <div
       className={cn(
-        "relative mx-auto w-full max-w-[280px] overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_24px_60px_rgba(11,15,25,0.14)]",
+        "relative mx-auto w-full max-w-[280px] overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_24px_60px_rgba(11,15,25,0.14)]",
         className,
       )}
     >
@@ -65,14 +65,14 @@ export function PreviewMap() {
             key={p.s}
             className={cn(
               "absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-bold text-white",
-              p.hot ? "pc-gradient-bg pc-hot-glow" : "bg-ink",
+              p.hot ? "bg-accent pc-hot-glow" : "bg-[#0B0D0E]",
             )}
             style={{ top: p.t, left: p.l }}
           >
             {p.s}
           </div>
         ))}
-        <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white p-3 shadow-lg">
+        <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-surface p-3 shadow-lg">
           <div className="flex items-center gap-3">
             <ScoreRing score={96} size={44} stroke={4} />
             <div>
@@ -89,7 +89,7 @@ export function PreviewMap() {
 export function PreviewDetail() {
   return (
     <PhoneFrame>
-      <div className="bg-white px-4 pb-6 pt-8">
+      <div className="bg-surface px-4 pb-6 pt-8">
         <div className="flex items-start gap-3">
           <ScoreRing score={96} size={64} />
           <div>
@@ -108,7 +108,7 @@ export function PreviewDetail() {
             2–4 weeks
           </span>
         </div>
-        <div className="pc-gradient-bg mt-4 rounded-full py-2.5 text-center text-xs font-bold text-white">
+        <div className="bg-accent mt-4 rounded-full py-2.5 text-center text-xs font-bold text-[#0B0D0E]">
           Add to Pipeline
         </div>
       </div>
@@ -120,7 +120,7 @@ export function PreviewDealWon() {
   return (
     <PhoneFrame>
       <div className="flex h-[340px] flex-col items-center justify-center bg-offwhite px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full pc-gradient-bg text-2xl text-white">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-2xl text-[#0B0D0E]">
           ✓
         </div>
         <h3 className="mt-4 text-xl font-bold text-ink">Deal Won!</h3>

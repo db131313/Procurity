@@ -21,7 +21,7 @@ export default function PricingPage() {
         <PricingCards ctaHref="/signup" />
       </section>
 
-      <footer className="border-t border-line bg-white px-5 py-10 md:px-8">
+      <footer className="border-t border-line bg-surface px-5 py-10 md:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <Logo variant="dark" size={28} />
           <Link href="/how-it-works" className="text-sm font-semibold text-slate">

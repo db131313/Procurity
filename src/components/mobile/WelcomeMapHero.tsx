@@ -10,7 +10,7 @@ import {
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-const FREE_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const FREE_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
 type Pin = {
   id: string;
@@ -185,10 +185,10 @@ export function WelcomeMapHero({ pins, className = "" }: Props) {
     >
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent opacity-80" />
-      <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold tracking-wide text-pc-purple shadow-sm">
+      <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-surface/95 px-3 py-1 text-[11px] font-bold tracking-wide text-pc-purple shadow-sm">
         LIVE 3D INTEL
       </div>
-      <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-2xl bg-white/92 px-3 py-2 text-[11px] font-semibold text-pc-ink shadow-sm backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-2xl bg-surface/92 px-3 py-2 text-[11px] font-semibold text-pc-ink shadow-sm backdrop-blur">
         <span>NYC buy-window sites</span>
         <span className="pc-gradient-text">{pins.length} hot pins</span>
       </div>

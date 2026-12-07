@@ -12,7 +12,7 @@ const Map3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[420px] items-center justify-center rounded-xl border border-[var(--line)] bg-ink/40">
+      <div className="flex h-full min-h-[420px] items-center justify-center rounded-xl border border-[var(--line)] bg-[#0B0D0E]/40">
         <ThinkingBlob size="panel" label="Loading map" />
       </div>
     ),
@@ -74,7 +74,7 @@ export function DashboardClient({ initial, userName }: Props) {
             <select
               value={borough}
               onChange={(e) => refresh(e.target.value)}
-              className="ml-2 rounded-md border border-[var(--line)] bg-ink/60 px-3 py-2 text-sand outline-none"
+              className="ml-2 rounded-md border border-[var(--line)] bg-[#0B0D0E]/60 px-3 py-2 text-sand outline-none"
             >
               {BOROUGHS.map((b) => (
                 <option key={b} value={b}>
@@ -110,7 +110,7 @@ export function DashboardClient({ initial, userName }: Props) {
             </span>
           </div>
           {data.sites.length === 0 ? (
-            <p className="rounded-lg border border-[var(--line)] bg-ink/35 px-4 py-6 text-sm text-sand/65">
+            <p className="rounded-lg border border-[var(--line)] bg-[#0B0D0E]/35 px-4 py-6 text-sm text-sand/65">
               {data.note || "No sites matched this filter."}
             </p>
           ) : (
@@ -153,7 +153,7 @@ function SiteRow({
       ? "border-amber/50 bg-amber/10"
       : tone === "open"
         ? "border-teal-bright/40 bg-teal/10"
-        : "border-[var(--line)] bg-ink/35";
+        : "border-[var(--line)] bg-[#0B0D0E]/35";
 
   return (
     <li>

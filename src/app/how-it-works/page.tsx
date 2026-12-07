@@ -52,13 +52,13 @@ export default function HowItWorksPage() {
         <div className="mt-12 flex flex-wrap gap-3">
           <Link
             href="/"
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[#2563EB] px-6 text-sm font-bold text-white"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 text-sm font-bold text-[#0B0D0E]"
           >
             Open the map
           </Link>
           <Link
             href="/signup"
-            className="inline-flex h-12 items-center justify-center rounded-full border border-line bg-white px-6 text-sm font-bold text-ink"
+            className="inline-flex h-12 items-center justify-center rounded-full border border-line bg-surface px-6 text-sm font-bold text-ink"
           >
             Start free trial
           </Link>
