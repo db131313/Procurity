@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import styles from "./SiteHeader.module.css";
 
 export type SiteHeaderMode = "public" | "app";
+export type HeaderScrollState = "top" | "hidden" | "shown";
 
 type Props = {
   mode: SiteHeaderMode;
@@ -30,33 +31,96 @@ const APP_LINKS = [
   { href: "/app/billing", label: "Billing" },
 ] as const;
 
+const TOP_EPS = 8;
+const DOWN_RUN = 40;
+
+function clampScrollY() {
+  const max = Math.max(
+    0,
+    (document.documentElement.scrollHeight || 0) - window.innerHeight,
+  );
+  // Ignore iOS rubber-band (negative / past bottom)
+  return Math.min(Math.max(0, window.scrollY || window.pageYOffset || 0), max);
+}
+
+function headerHeightPx() {
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--site-header-h")
+    .trim();
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) && n > 0 ? n : 64;
+}
+
+function modalOpen() {
+  return Boolean(
+    document.querySelector(
+      '[aria-modal="true"], [data-pc-sheet], dialog[open]',
+    ),
+  );
+}
+
+function publishHeaderState(state: HeaderScrollState) {
+  document.documentElement.dataset.siteHeaderState = state;
+  document.documentElement.style.setProperty(
+    "--site-header-offset",
+    state === "hidden" ? "0px" : "var(--site-header-h)",
+  );
+}
+
 /**
- * Single global header: Procurity logo + desktop nav / mobile hamburger.
- * Solid black on mobile (Safari chrome); optional transparent over homepage hero on desktop.
+ * Single global header. Scroll rules (every page / viewport):
+ * - top (<8px): transparent
+ * - scroll down past header + ~40px run: slide away
+ * - scroll up: slide back with rgba(0,0,0,0.4) + blur
+ * - menu / focus / modal: stay visible with shown chrome
  */
 export function SiteHeader({ mode }: Props) {
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [scrollState, setScrollState] = useState<HeaderScrollState>("top");
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
   const burgerRef = useRef<HTMLButtonElement | null>(null);
   const menuId = useId();
   const pathRef = useRef(pathname);
+  const menuOpenRef = useRef(false);
+  const headerFocusRef = useRef(false);
+  const lastYRef = useRef(0);
+  const downRunRef = useRef(0);
+  const stateRef = useRef<HeaderScrollState>("top");
+  const rafRef = useRef(0);
 
   const isHome = pathname === "/";
-  const isCommercial = pathname === "/commercial" || pathname.startsWith("/commercial/");
+  const isCommercial =
+    pathname === "/commercial" || pathname.startsWith("/commercial/");
   const isQuote = pathname.startsWith("/commercial/quote");
   const showQuoteCta = isCommercial && !isQuote;
   const commercialLogo = isCommercial;
-  const solid = mode !== "public" || !isHome || scrolled;
 
-  const setMenu = useCallback((open: boolean) => {
-    setMenuOpen(open);
-    if (typeof document !== "undefined") {
-      document.body.style.overflow = open ? "hidden" : "";
-    }
+  const applyState = useCallback((next: HeaderScrollState) => {
+    if (stateRef.current === next) return;
+    stateRef.current = next;
+    setScrollState(next);
+    publishHeaderState(next);
   }, []);
+
+  const setMenu = useCallback(
+    (open: boolean) => {
+      setMenuOpen(open);
+      menuOpenRef.current = open;
+      if (typeof document !== "undefined") {
+        document.body.style.overflow = open ? "hidden" : "";
+      }
+      if (open) {
+        applyState("shown");
+      } else {
+        const y = typeof window !== "undefined" ? clampScrollY() : 0;
+        applyState(y < TOP_EPS ? "top" : "shown");
+      }
+    },
+    [applyState],
+  );
 
   useEffect(() => {
     return () => {
@@ -64,26 +128,77 @@ export function SiteHeader({ mode }: Props) {
     };
   }, []);
 
+  // Scroll-driven show / hide
   useEffect(() => {
-    if (mode !== "public" || !isHome) return;
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    lastYRef.current = clampScrollY();
+    downRunRef.current = 0;
+    publishHeaderState(stateRef.current);
+
+    const tick = () => {
+      rafRef.current = 0;
+      const y = clampScrollY();
+      const last = lastYRef.current;
+      const dy = y - last;
+      lastYRef.current = y;
+
+      const locked =
+        menuOpenRef.current || headerFocusRef.current || modalOpen();
+
+      if (y < TOP_EPS) {
+        downRunRef.current = 0;
+        applyState(locked && menuOpenRef.current ? "shown" : "top");
+        return;
+      }
+
+      if (locked) {
+        downRunRef.current = 0;
+        applyState("shown");
+        return;
+      }
+
+      if (dy > 0) {
+        downRunRef.current += dy;
+        const pastHeader = y > headerHeightPx();
+        if (pastHeader && downRunRef.current >= DOWN_RUN) {
+          applyState("hidden");
+        }
+      } else if (dy < 0) {
+        downRunRef.current = 0;
+        applyState("shown");
+      }
+    };
+
+    const onScroll = () => {
+      if (rafRef.current) return;
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+
     window.addEventListener("scroll", onScroll, { passive: true });
-    const t = window.setTimeout(onScroll, 0);
+    // Initial classify after paint
+    const t = window.setTimeout(() => {
+      lastYRef.current = clampScrollY();
+      tick();
+    }, 0);
+
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("scroll", onScroll);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [mode, isHome]);
+  }, [applyState]);
 
-  // Close menus when the route changes (compare via ref to avoid sync setState lint).
+  // Close menus when the route changes
   useEffect(() => {
     if (pathRef.current === pathname) return;
     pathRef.current = pathname;
     queueMicrotask(() => {
       setMenu(false);
       setAccountOpen(false);
+      lastYRef.current = clampScrollY();
+      downRunRef.current = 0;
+      applyState(clampScrollY() < TOP_EPS ? "top" : "shown");
     });
-  }, [pathname, setMenu]);
+  }, [pathname, setMenu, applyState]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -140,6 +255,29 @@ export function SiteHeader({ mode }: Props) {
     };
   }, [menuOpen]);
 
+  // Keep header visible while a control inside it has keyboard focus
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const onIn = () => {
+      headerFocusRef.current = true;
+      if (!menuOpenRef.current && clampScrollY() >= TOP_EPS) {
+        applyState("shown");
+      }
+    };
+    const onOut = (e: FocusEvent) => {
+      const next = e.relatedTarget as Node | null;
+      if (next && el.contains(next)) return;
+      headerFocusRef.current = false;
+    };
+    el.addEventListener("focusin", onIn);
+    el.addEventListener("focusout", onOut);
+    return () => {
+      el.removeEventListener("focusin", onIn);
+      el.removeEventListener("focusout", onOut);
+    };
+  }, [applyState]);
+
   const howHref = isHome ? "#how-it-works" : "/how-it-works";
   const pricingHref = isHome ? "#pricing" : "/pricing";
 
@@ -148,17 +286,14 @@ export function SiteHeader({ mode }: Props) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const headerClass =
-    mode === "public" && isHome
-      ? cn(styles.root, styles.rootHero, solid && styles.rootHeroSolid)
-      : cn(styles.root, styles.rootSolid);
-
   return (
     <>
       <header
-        className={headerClass}
+        ref={headerRef}
+        className={styles.root}
         data-testid="site-header"
         data-mode={mode}
+        data-state={scrollState}
       >
         <Link
           href={mode === "app" ? "/app/home" : "/"}
@@ -174,7 +309,11 @@ export function SiteHeader({ mode }: Props) {
         </Link>
 
         {mode === "public" ? (
-          <nav className={styles.dl} data-testid="site-desktop-nav" aria-label="Primary">
+          <nav
+            className={styles.dl}
+            data-testid="site-desktop-nav"
+            aria-label="Primary"
+          >
             <Link
               href={howHref}
               aria-current={pathname === "/how-it-works" ? "page" : undefined}
@@ -194,7 +333,10 @@ export function SiteHeader({ mode }: Props) {
             >
               Commercial
             </Link>
-            <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined}>
+            <Link
+              href="/login"
+              aria-current={pathname === "/login" ? "page" : undefined}
+            >
               Log in
             </Link>
             {showQuoteCta ? (
@@ -211,7 +353,11 @@ export function SiteHeader({ mode }: Props) {
             )}
           </nav>
         ) : (
-          <nav className={styles.dl} data-testid="site-desktop-nav" aria-label="Account">
+          <nav
+            className={styles.dl}
+            data-testid="site-desktop-nav"
+            aria-label="Account"
+          >
             <div className="relative">
               <button
                 type="button"
@@ -225,10 +371,18 @@ export function SiteHeader({ mode }: Props) {
               </button>
               {accountOpen ? (
                 <div className={styles.accountMenu} role="menu">
-                  <Link href="/app/settings" role="menuitem" onClick={() => setAccountOpen(false)}>
+                  <Link
+                    href="/app/settings"
+                    role="menuitem"
+                    onClick={() => setAccountOpen(false)}
+                  >
                     Settings
                   </Link>
-                  <Link href="/app/billing" role="menuitem" onClick={() => setAccountOpen(false)}>
+                  <Link
+                    href="/app/billing"
+                    role="menuitem"
+                    onClick={() => setAccountOpen(false)}
+                  >
                     Billing
                   </Link>
                   <form action={signOutAction}>
@@ -246,7 +400,11 @@ export function SiteHeader({ mode }: Props) {
           {mode === "public" && showQuoteCta ? (
             <Link
               href="/commercial/quote"
-              className={cn(styles.quotePill, styles.quotePillMobile, "pc-press")}
+              className={cn(
+                styles.quotePill,
+                styles.quotePillMobile,
+                "pc-press",
+              )}
             >
               Get quote
             </Link>
