@@ -13,19 +13,19 @@ import {
 export const metadata: Metadata = {
   title: "Refunds and cancellation | Procurity",
   description:
-    "How to cancel Procurity subscriptions and Commercial projects, when we refund, and how deposits work.",
+    "How to cancel Procurity IQ subscriptions and Procurity signage projects, when we refund, and how deposits work.",
   alternates: { canonical: `${SITE_URL}/refunds` },
   openGraph: {
     title: "Refunds and cancellation | Procurity",
     description:
-      "How to cancel Procurity subscriptions and Commercial projects, when we refund, and how deposits work.",
+      "How to cancel Procurity IQ subscriptions and Procurity signage projects, when we refund, and how deposits work.",
     url: `${SITE_URL}/refunds`,
   },
   twitter: {
     card: "summary",
     title: "Refunds and cancellation | Procurity",
     description:
-      "How to cancel Procurity subscriptions and Commercial projects, when we refund, and how deposits work.",
+      "How to cancel Procurity IQ subscriptions and Procurity signage projects, when we refund, and how deposits work.",
   },
 };
 
@@ -35,12 +35,12 @@ export default function RefundsPage() {
       <div className="mt-6 text-[17px] leading-[1.7] text-[#C9CCCF]">
         <p>
           This page explains how to cancel, when we refund, and how projects are
-          handled. It applies to the Procurity subscription and to Procurity
-          Commercial signage projects.
+          handled. It applies to the Procurity IQ subscription and to Procurity
+          signage projects.
         </p>
       </div>
 
-      <LegalSection id="subscription" title="Procurity subscription">
+      <LegalSection id="subscription" title="Procurity IQ subscription">
         <p>
           Plans are billed monthly in US dollars through Stripe. Your plan
           renews automatically each month until you cancel.
@@ -70,10 +70,10 @@ export default function RefundsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="commercial" title="Procurity Commercial projects">
+      <LegalSection id="commercial" title="Procurity signage projects">
         <p>
-          Procurity Commercial designs, fabricates and installs commercial
-          signs. Each project has a written quote.
+          Procurity designs, fabricates and installs commercial signs. Each
+          project has a written quote.
         </p>
         <p>
           A quote is valid for 30 days. Work begins after you approve the design

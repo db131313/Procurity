@@ -17,8 +17,8 @@ export function isDiscountLevel(n: number): n is DiscountLevel {
 
 function couponName(level: DiscountLevel) {
   return level === 100
-    ? "Procurity 100% off (full access)"
-    : `Procurity ${level}% off`;
+    ? "Procurity IQ 100% off (full access)"
+    : `Procurity IQ ${level}% off`;
 }
 
 /**

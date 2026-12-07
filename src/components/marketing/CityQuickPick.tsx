@@ -20,7 +20,7 @@ export function CityQuickPick({
     return (
       <Link
         key={city.id}
-        href={city.served ? `/?city=${city.id}` : `/waitlist`}
+        href={city.served ? `/iq?city=${city.id}` : `/waitlist`}
         className={cn(
           "inline-flex h-11 items-center justify-center rounded-full border px-3.5 text-sm font-bold transition active:scale-[0.98]",
           dark

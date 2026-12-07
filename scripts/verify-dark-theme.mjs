@@ -32,8 +32,8 @@ const PUBLIC = [
   ["/login", "login"],
   ["/signup", "signup"],
   ["/forgot-password", "forgot-password"],
-  ["/commercial", "commercial"],
-  ["/commercial/quote", "quote-wizard"],
+  ["/iq", "iq"],
+  ["/get-quote", "quote-wizard"],
   ["/terms", "terms"],
   ["/privacy", "privacy"],
 ];

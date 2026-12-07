@@ -877,9 +877,9 @@ export function HomeMapHero({
               </button>
             ) : (
               <Link
-                href="/"
+                href="/iq"
                 className="flex h-full shrink-0 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
-                aria-label="Procurity home"
+                aria-label="Procurity IQ home"
               >
                 <Logo variant="dark" size={28} />
               </Link>
@@ -920,7 +920,7 @@ export function HomeMapHero({
                 Know which projects are about to need you.
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-slate md:text-[15px]">
-                Procurity shows you new commercial construction near you, scored
+                Procurity IQ shows you new commercial construction near you, scored
                 by how ready it is to buy, with who to contact and when. Then
                 measure, quote, and get paid in one place.
               </p>
@@ -1272,7 +1272,7 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
             </Link>
           </div>
           <p className="text-xs text-slate">
-            © {new Date().getFullYear()} Procurity · Find your next job.
+            © {new Date().getFullYear()} Procurity IQ · Find your next job.
           </p>
         </div>
       </footer>

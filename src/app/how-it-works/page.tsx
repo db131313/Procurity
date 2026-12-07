@@ -28,7 +28,7 @@ export default function HowItWorksPage() {
             From map to paid job
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-slate">
-            Procurity helps sales teams that sell to new construction find
+            Procurity IQ helps sales teams that sell to new construction find
             projects that are ready to buy, reach the right person, and close
             without juggling tools.
           </p>
@@ -51,7 +51,7 @@ export default function HowItWorksPage() {
         </div>
         <div className="mt-12 flex flex-wrap gap-3">
           <Link
-            href="/"
+            href="/iq"
             className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 text-sm font-bold text-[#0B0D0E]"
           >
             Open the map

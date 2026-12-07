@@ -57,13 +57,20 @@
   --light-ink: var(--fg);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
-  --site-header-h: calc(64px + env(safe-area-inset-top, 0px));
+  --site-header-bar: 64px;
+  --site-header-h: calc(var(--site-header-bar) + env(safe-area-inset-top, 0px));
   /* Updated by SiteHeader: header height when visible, 0 when slid away */
   --site-header-offset: var(--site-header-h);
   --font-satoshi: "Satoshi", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-geist-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-instrument: var(--font-instrument), ui-serif, Georgia, serif;
 }
+@media (max-width: 820px) {
+  :root {
+    --site-header-bar: 58px;
+  }
+}
+
 
 @theme inline {
   --color-background: var(--background);

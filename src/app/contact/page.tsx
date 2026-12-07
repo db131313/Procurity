@@ -10,19 +10,19 @@ import {
 export const metadata: Metadata = {
   title: "Contact | Procurity",
   description:
-    "Email, phone, hours and address for Procurity software, billing and Commercial projects.",
+    "Email, phone, hours and address for Procurity IQ software, billing and Procurity signage projects.",
   alternates: { canonical: `${SITE_URL}/contact` },
   openGraph: {
     title: "Contact | Procurity",
     description:
-      "Email, phone, hours and address for Procurity software, billing and Commercial projects.",
+      "Email, phone, hours and address for Procurity IQ software, billing and Procurity signage projects.",
     url: `${SITE_URL}/contact`,
   },
   twitter: {
     card: "summary",
     title: "Contact | Procurity",
     description:
-      "Email, phone, hours and address for Procurity software, billing and Commercial projects.",
+      "Email, phone, hours and address for Procurity IQ software, billing and Procurity signage projects.",
   },
 };
 
@@ -75,7 +75,7 @@ export default function ContactPage() {
           <p>Email us from the address on your account.</p>
         </div>
         <div className={styles.box}>
-          <h2>Procurity Commercial</h2>
+          <h2>Procurity signage</h2>
           <p>
             Email the building address, a few photos and what you have in mind,
             and we will schedule a site visit.

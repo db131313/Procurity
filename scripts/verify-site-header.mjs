@@ -17,8 +17,10 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const ROUTES = [
   "/",
-  "/commercial",
-  "/commercial/quote",
+  "/iq",
+  "/get-quote",
+  "/commercial", // 301 → /
+  "/commercial/quote", // 301 → /get-quote
   "/pricing",
   "/how-it-works",
   "/waitlist",
@@ -106,11 +108,11 @@ async function main() {
     await desktop.screenshot({
       path: path.join(OUT, "site-header-home-1440.png"),
     });
-    await desktop.goto(BASE + "/commercial", {
+    await desktop.goto(BASE + "/iq", {
       waitUntil: "domcontentloaded",
     });
     await desktop.screenshot({
-      path: path.join(OUT, "site-header-commercial-1440.png"),
+      path: path.join(OUT, "site-header-iq-1440.png"),
     });
     await desktop.close();
 
@@ -130,7 +132,7 @@ async function main() {
     await mobile.screenshot({
       path: path.join(OUT, "site-header-login-390.png"),
     });
-    await mobile.goto(BASE + "/commercial/quote", {
+    await mobile.goto(BASE + "/get-quote", {
       waitUntil: "domcontentloaded",
     });
     await mobile.screenshot({

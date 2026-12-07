@@ -32,7 +32,7 @@ export default async function TeaserCityPage({ params }: Props) {
           Join waitlist
         </Link>
         <p className="mt-4">
-          <Link href="/" className="text-sm font-semibold text-fg">
+          <Link href="/iq" className="text-sm font-semibold text-fg">
             ← Back to map
           </Link>
         </p>
@@ -43,5 +43,5 @@ export default async function TeaserCityPage({ params }: Props) {
   // Persist city via cookie on next home load by query — home reads cookie;
   // set cookie via redirect to / with Set-Cookie would need a route handler.
   // Simplest: redirect to / and let client city picker; also set cookie header.
-  redirect(`/?city=${encodeURIComponent(city.id)}`);
+  redirect(`/iq?city=${encodeURIComponent(city.id)}`);
 }

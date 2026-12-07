@@ -6,6 +6,7 @@ import {
   useId,
   useRef,
   useState,
+  type MouseEvent,
 } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -39,7 +40,6 @@ function clampScrollY() {
     0,
     (document.documentElement.scrollHeight || 0) - window.innerHeight,
   );
-  // Ignore iOS rubber-band (negative / past bottom)
   return Math.min(Math.max(0, window.scrollY || window.pageYOffset || 0), max);
 }
 
@@ -64,6 +64,17 @@ function publishHeaderState(state: HeaderScrollState) {
   document.documentElement.style.setProperty(
     "--site-header-offset",
     state === "hidden" ? "0px" : "var(--site-header-h)",
+  );
+}
+
+function isIqActive(pathname: string) {
+  return (
+    pathname === "/iq" ||
+    pathname.startsWith("/iq/") ||
+    pathname === "/pricing" ||
+    pathname === "/how-it-works" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/signup")
   );
 }
 
@@ -92,11 +103,8 @@ export function SiteHeader({ mode }: Props) {
   const rafRef = useRef(0);
 
   const isHome = pathname === "/";
-  const isCommercial =
-    pathname === "/commercial" || pathname.startsWith("/commercial/");
-  const isQuote = pathname.startsWith("/commercial/quote");
-  const showQuoteCta = isCommercial && !isQuote;
-  const commercialLogo = isCommercial;
+  const isQuote =
+    pathname === "/get-quote" || pathname.startsWith("/get-quote/");
 
   const applyState = useCallback((next: HeaderScrollState) => {
     if (stateRef.current === next) return;
@@ -122,13 +130,26 @@ export function SiteHeader({ mode }: Props) {
     [applyState],
   );
 
+  const onHashNav = useCallback(
+    (hash: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+      if (!isHome) return;
+      const id = hash.replace(/^#/, "");
+      const el = document.getElementById(id);
+      if (!el) return;
+      e.preventDefault();
+      setMenu(false);
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      history.replaceState(null, "", `#${id}`);
+    },
+    [isHome, setMenu],
+  );
+
   useEffect(() => {
     return () => {
       document.body.style.overflow = "";
     };
   }, []);
 
-  // Scroll-driven show / hide
   useEffect(() => {
     lastYRef.current = clampScrollY();
     downRunRef.current = 0;
@@ -174,7 +195,6 @@ export function SiteHeader({ mode }: Props) {
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    // Initial classify after paint
     const t = window.setTimeout(() => {
       lastYRef.current = clampScrollY();
       tick();
@@ -187,7 +207,6 @@ export function SiteHeader({ mode }: Props) {
     };
   }, [applyState]);
 
-  // Close menus when the route changes
   useEffect(() => {
     if (pathRef.current === pathname) return;
     pathRef.current = pathname;
@@ -201,90 +220,44 @@ export function SiteHeader({ mode }: Props) {
   }, [pathname, setMenu, applyState]);
 
   useEffect(() => {
+    if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMenu(false);
-        setAccountOpen(false);
+        burgerRef.current?.focus();
       }
-    };
-    const mq = window.matchMedia("(min-width:821px)");
-    const onMq = (e: MediaQueryListEvent) => {
-      if (e.matches) setMenu(false);
     };
     window.addEventListener("keydown", onKey);
-    mq.addEventListener("change", onMq);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      mq.removeEventListener("change", onMq);
-    };
-  }, [setMenu]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen, setMenu]);
 
-  // Focus trap while mobile menu is open
   useEffect(() => {
-    if (!menuOpen || !menuRef.current) return;
-    const root = menuRef.current;
-    const focusables = () =>
-      [
-        ...root.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((el) => !el.hasAttribute("disabled"));
-    const first = focusables()[0];
-    first?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-      const list = focusables();
-      if (list.length === 0) return;
-      const i = list.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey) {
-        if (i <= 0) {
-          e.preventDefault();
-          list[list.length - 1]?.focus();
-        }
-      } else if (i === list.length - 1) {
-        e.preventDefault();
-        list[0]?.focus();
-      }
-    };
-    const burger = burgerRef.current;
-    root.addEventListener("keydown", onKeyDown);
-    return () => {
-      root.removeEventListener("keydown", onKeyDown);
-      burger?.focus();
-    };
-  }, [menuOpen]);
-
-  // Keep header visible while a control inside it has keyboard focus
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const onIn = () => {
+    const header = headerRef.current;
+    if (!header) return;
+    const onFocusIn = () => {
       headerFocusRef.current = true;
-      if (!menuOpenRef.current && clampScrollY() >= TOP_EPS) {
-        applyState("shown");
-      }
+      if (clampScrollY() >= TOP_EPS) applyState("shown");
     };
-    const onOut = (e: FocusEvent) => {
+    const onFocusOut = (e: FocusEvent) => {
       const next = e.relatedTarget as Node | null;
-      if (next && el.contains(next)) return;
+      if (next && header.contains(next)) return;
       headerFocusRef.current = false;
     };
-    el.addEventListener("focusin", onIn);
-    el.addEventListener("focusout", onOut);
+    header.addEventListener("focusin", onFocusIn);
+    header.addEventListener("focusout", onFocusOut);
     return () => {
-      el.removeEventListener("focusin", onIn);
-      el.removeEventListener("focusout", onOut);
+      header.removeEventListener("focusin", onFocusIn);
+      header.removeEventListener("focusout", onFocusOut);
     };
   }, [applyState]);
-
-  const howHref = isHome ? "#how-it-works" : "/how-it-works";
-  const pricingHref = isHome ? "#pricing" : "/pricing";
 
   const isCurrent = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  const signsHref = isHome ? "#signs" : "/#signs";
+  const processHref = isHome ? "#process" : "/#process";
 
   return (
     <>
@@ -298,14 +271,16 @@ export function SiteHeader({ mode }: Props) {
         <Link
           href={mode === "app" ? "/app/home" : "/"}
           className={styles.logo}
-          aria-label={
-            commercialLogo ? "Procurity Commercial home" : "Procurity home"
-          }
+          aria-label={mode === "app" ? "Procurity IQ home" : "Procurity home"}
         >
-          Procurity
-          {commercialLogo ? (
-            <span className={styles.logoCommercial}>Commercial</span>
-          ) : null}
+          {mode === "app" ? (
+            <>
+              Procurity
+              <span className={styles.logoIq}> IQ</span>
+            </>
+          ) : (
+            "Procurity"
+          )}
         </Link>
 
         {mode === "public" ? (
@@ -314,24 +289,18 @@ export function SiteHeader({ mode }: Props) {
             data-testid="site-desktop-nav"
             aria-label="Primary"
           >
-            <Link
-              href={howHref}
-              aria-current={pathname === "/how-it-works" ? "page" : undefined}
-            >
+            <Link href={signsHref} onClick={onHashNav("signs")}>
+              Signs
+            </Link>
+            <Link href={processHref} onClick={onHashNav("process")}>
               How it works
             </Link>
             <Link
-              href={pricingHref}
-              aria-current={pathname === "/pricing" ? "page" : undefined}
+              href="/iq"
+              aria-current={isIqActive(pathname) ? "page" : undefined}
+              className={isIqActive(pathname) ? styles.navCurrent : undefined}
             >
-              Pricing
-            </Link>
-            <Link
-              href="/commercial"
-              aria-current={isCommercial ? "page" : undefined}
-              className={isCommercial ? styles.navCurrent : undefined}
-            >
-              Commercial
+              Procurity IQ
             </Link>
             <Link
               href="/login"
@@ -339,18 +308,13 @@ export function SiteHeader({ mode }: Props) {
             >
               Log in
             </Link>
-            {showQuoteCta ? (
-              <Link
-                href="/commercial/quote"
-                className={cn(styles.quotePill, "pc-press")}
-              >
-                Get quote
-              </Link>
-            ) : (
-              <Link href="/signup" className={cn(styles.cta, "pc-press")}>
-                Start free
-              </Link>
-            )}
+            <Link
+              href="/get-quote"
+              className={cn(styles.quotePill, "pc-press")}
+              aria-current={isQuote ? "page" : undefined}
+            >
+              Get quote
+            </Link>
           </nav>
         ) : (
           <nav
@@ -397,9 +361,9 @@ export function SiteHeader({ mode }: Props) {
         )}
 
         <div className={styles.mobileActions}>
-          {mode === "public" && showQuoteCta ? (
+          {mode === "public" ? (
             <Link
-              href="/commercial/quote"
+              href="/get-quote"
               className={cn(
                 styles.quotePill,
                 styles.quotePillMobile,
@@ -436,25 +400,24 @@ export function SiteHeader({ mode }: Props) {
         {mode === "public" ? (
           <>
             <div className={styles.ml2}>
-              <Link href={howHref} onClick={() => setMenu(false)}>
+              <Link href={signsHref} onClick={onHashNav("signs")}>
+                Signs
+              </Link>
+              <Link href={processHref} onClick={onHashNav("process")}>
                 How it works
               </Link>
-              <Link href={pricingHref} onClick={() => setMenu(false)}>
-                Pricing
+              <Link
+                href="/iq"
+                aria-current={isIqActive(pathname) ? "page" : undefined}
+                onClick={() => setMenu(false)}
+              >
+                Procurity IQ
               </Link>
-              <Link href="/commercial" onClick={() => setMenu(false)}>
-                Commercial
-              </Link>
-              {!isQuote ? (
-                <Link href="/commercial/quote" onClick={() => setMenu(false)}>
-                  Get quote
-                </Link>
-              ) : null}
               <Link href="/login" onClick={() => setMenu(false)}>
                 Log in
               </Link>
-              <Link href="/signup" onClick={() => setMenu(false)}>
-                Start free
+              <Link href="/get-quote" onClick={() => setMenu(false)}>
+                Get quote
               </Link>
             </div>
             <div className={styles.mb}>
@@ -472,23 +435,13 @@ export function SiteHeader({ mode }: Props) {
                   Refunds and cancellation
                 </Link>
               </div>
-              {showQuoteCta ? (
-                <Link
-                  href="/commercial/quote"
-                  className={cn(styles.mcta, "pc-press")}
-                  onClick={() => setMenu(false)}
-                >
-                  Get quote
-                </Link>
-              ) : (
-                <Link
-                  href="/signup"
-                  className={cn(styles.mcta, "pc-press")}
-                  onClick={() => setMenu(false)}
-                >
-                  Start free
-                </Link>
-              )}
+              <Link
+                href="/get-quote"
+                className={cn(styles.mcta, "pc-press")}
+                onClick={() => setMenu(false)}
+              >
+                Get quote
+              </Link>
             </div>
           </>
         ) : (

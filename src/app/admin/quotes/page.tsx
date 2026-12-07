@@ -42,7 +42,7 @@ export default async function AdminQuotesPage() {
         Commercial quotes
       </h1>
       <p className="mt-2 text-sm text-slate">
-        Requests from /commercial/quote.
+        Requests from /get-quote.
       </p>
 
       {rows.length === 0 ? (
