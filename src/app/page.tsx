@@ -1,32 +1,22 @@
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { HomePage } from "@/components/marketing/HomePage";
-import { getSession } from "@/lib/auth/session";
-import { CITY_COOKIE, getPickerCity } from "@/lib/cities/picker";
-import { resolveHomeCityId } from "@/lib/cities/nearest";
+import { DEFAULT_CITY_ID } from "@/lib/cities/picker";
+import { SLIDES } from "@/content/carousel";
 
-export const dynamic = "force-dynamic";
+const poster = SLIDES[0]!.video.poster;
 
-type Props = {
-  searchParams: Promise<{ city?: string }>;
+export const metadata: Metadata = {
+  title: "Procurity — Be first to the job",
+  description:
+    "Find commercial projects ready to buy signage. Live map intel for field sales.",
 };
 
-export default async function Page({ searchParams }: Props) {
-  const sp = await searchParams;
-  const jar = await cookies();
-  const hdrs = await headers();
-
-  const cityId = resolveHomeCityId({
-    headers: hdrs,
-    cookieCityId: getPickerCity(jar.get(CITY_COOKIE)?.value)?.id,
-    queryCityId: getPickerCity(sp.city)?.id,
-  });
-
-  const session = await getSession();
-  // Logged-in users go straight to the app map — home teaser is for visitors.
-  if (session) {
-    redirect(`/app/map?city=${encodeURIComponent(cityId)}`);
-  }
-
-  return <HomePage initialCityId={cityId} />;
+/** Static marketing home — default city; visitor city resolved client-side via /api/geo. */
+export default function Page() {
+  return (
+    <>
+      <link rel="preload" as="image" href={poster} fetchPriority="high" />
+      <HomePage initialCityId={DEFAULT_CITY_ID} />
+    </>
+  );
 }

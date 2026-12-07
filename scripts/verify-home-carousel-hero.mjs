@@ -44,63 +44,72 @@ async function main() {
         timeout: 90000,
       });
 
-      // (1) first-load: intro blob + logo visible; carousel copy hidden
-      await page.waitForSelector('[data-testid="home-intro"]', {
+      // (1) first paint: LCP poster + logo + headline visible immediately
+      await page.waitForSelector('[data-testid="home-lcp-poster"]', {
         timeout: 15000,
       });
-      const introVisible = await page.evaluate(() => {
-        const intro = document.querySelector('[data-testid="home-intro"]');
+      await page.waitForSelector('[data-testid="car-header"]', {
+        timeout: 15000,
+      });
+      const firstPaint = await page.evaluate(() => {
         const logo = document.querySelector('[data-testid="home-header"]');
-        const copy = document.querySelector('[data-testid="car-copy"]');
-        const cs = intro && getComputedStyle(intro);
+        const hh = document.querySelector('[data-testid="car-header"]');
+        const poster = document.querySelector('[data-testid="home-lcp-poster"]');
+        const intro = document.querySelector('[data-testid="home-intro"]');
         return {
-          introOpacity: cs?.opacity,
           hasLogo: !!logo,
-          copyOpacity: copy ? getComputedStyle(copy).opacity : null,
+          hasPoster: !!poster,
+          hhOpacity: hh ? getComputedStyle(hh).opacity : null,
+          introPresent: !!intro,
+          introOpacity: intro ? getComputedStyle(intro).opacity : null,
         };
       });
-      await shot(page, "hero-intro-blob-1440.png");
+      await shot(page, "hero-first-paint-1440.png");
       if (
-        introVisible.hasLogo &&
-        Number(introVisible.introOpacity) > 0.5 &&
-        Number(introVisible.copyOpacity || 0) < 0.2
+        firstPaint.hasLogo &&
+        firstPaint.hasPoster &&
+        Number(firstPaint.hhOpacity || 0) > 0.5
       ) {
-        ok("first-load-blob-logo", JSON.stringify(introVisible));
+        ok("first-paint-poster-headline", JSON.stringify(firstPaint));
       } else {
-        fail("first-load-blob-logo", JSON.stringify(introVisible));
+        fail("first-paint-poster-headline", JSON.stringify(firstPaint));
       }
 
-      // (2) wait for reveal
+      // (2) ready within ~1.2s (no 4.6s intro hold)
+      const t0 = Date.now();
       await page.waitForFunction(
         () =>
           document
             .querySelector("[data-testid=home-shell]")
             ?.className.includes("ready") ||
-          getComputedStyle(
-            document.querySelector("[data-testid=home-intro]"),
-          ).opacity === "0",
+          !document.querySelector("[data-testid=home-intro]"),
         null,
-        { timeout: 12000 },
+        { timeout: 4000 },
       );
-      await page.waitForTimeout(800);
+      const readyMs = Date.now() - t0;
+      await page.waitForTimeout(400);
       await shot(page, "hero-reveal-slide1-1440.png");
+      if (readyMs <= 2500) ok("ready-under-2.5s", `${readyMs}ms`);
+      else fail("ready-under-2.5s", `${readyMs}ms`);
       ok("reveal-slide-1");
 
-      // Five slides (tabs are display:none — use keyboard)
-      const carEl = page.locator('[data-testid="feature-carousel"]');
-      await carEl.focus();
+      // Five slides — tabs are visually hidden; activate via DOM click
       for (let i = 0; i < 5; i++) {
-        if (i > 0) {
-          await page.keyboard.press("ArrowRight");
-          await page.waitForTimeout(900);
-        }
+        await page.evaluate((idx) => {
+          const btn = document.querySelector(
+            `[data-testid="car-tab-${idx}"]`,
+          );
+          if (btn instanceof HTMLElement) btn.click();
+        }, i);
+        await page.waitForTimeout(1400);
         await shot(page, `hero-car-slide-${i}-1440.png`);
       }
       const lastCap = (
         await page.locator('[data-testid="car-caption"]').innerText()
       ).trim();
-      if (lastCap === "Estimate") ok("desktop-five-slides", lastCap);
-      else fail("desktop-five-slides", lastCap);
+      if (lastCap === "Price it and win the job on the spot") {
+        ok("desktop-five-slides", lastCap);
+      } else fail("desktop-five-slides", lastCap);
 
       // Scroll to map; wheel over canvas
       await page.locator('[data-testid="home-swarm-section"]').scrollIntoViewIfNeeded();
@@ -133,23 +142,24 @@ async function main() {
         waitUntil: "domcontentloaded",
         timeout: 90000,
       });
-      await page.waitForSelector('[data-testid="home-intro"]');
-      await shot(page, "hero-intro-blob-390.png");
+      await page.waitForSelector('[data-testid="car-header"]');
+      await shot(page, "hero-first-paint-390.png");
 
-      // Burger visible during intro
+      // Burger visible on first paint
       const burger = page.locator('[data-testid="home-burger"]');
       await burger.waitFor({ state: "visible" });
       ok("burger-visible-on-mobile");
 
       await page.waitForFunction(
         () =>
-          getComputedStyle(
-            document.querySelector("[data-testid=home-intro]"),
-          ).opacity === "0",
+          document
+            .querySelector("[data-testid=home-shell]")
+            ?.className.includes("ready") ||
+          !document.querySelector("[data-testid=home-intro]"),
         null,
-        { timeout: 12000 },
+        { timeout: 4000 },
       );
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(400);
       await shot(page, "hero-reveal-390.png");
 
       // Hamburger: closed → mid → open
@@ -182,12 +192,18 @@ async function main() {
         ok("no-horizontal-scroll-390", JSON.stringify(overflow));
       } else fail("no-horizontal-scroll-390", JSON.stringify(overflow));
 
-      // Measure + Design (phone should be centered / fully visible)
-      await page.locator('[data-testid="car-tab-1"]').click();
-      await page.waitForTimeout(400);
+      // Measure + Design via DOM tab clicks (tabs are visually hidden)
+      await page.evaluate(() => {
+        const btn = document.querySelector('[data-testid="car-tab-2"]');
+        if (btn instanceof HTMLElement) btn.click();
+      });
+      await page.waitForTimeout(1400);
       await shot(page, "hero-car-measure-390.png");
-      await page.locator('[data-testid="car-tab-2"]').click();
-      await page.waitForTimeout(400);
+      await page.evaluate(() => {
+        const btn = document.querySelector('[data-testid="car-tab-3"]');
+        if (btn instanceof HTMLElement) btn.click();
+      });
+      await page.waitForTimeout(1400);
       await shot(page, "hero-car-design-390.png");
       ok("mobile-measure-design");
 

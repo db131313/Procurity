@@ -8,11 +8,13 @@
  *               anim = animated WebP fallback (play once, hold last frame)
  * - screen:     discover | contact | measure | design | quote (Estimate uses quote)
  * - ui:         phone mockup | floating cards (Connect/Design — no phone)
- * - duration:   ms this slide stays up (clip length − ~0.6s; no frozen last frame)
+ * - duration:   ms this slide stays up (clip length − 1.2s overlap)
  * - phone:      { in, out } ms — UI up at `in`, down at `out` (~0.9s before end)
  * - speed:      Web Animations playbackRate for the CSS screen timeline
  * - focus:      CSS object-position for the video crop
  * - screenshot: optional image; replaces the animated screen when set
+ *
+ * Media paths are versioned (`*.v2.*`) so CDN can cache forever after encode-hero.sh.
  */
 
 export type CarouselScreenId =
@@ -50,6 +52,17 @@ export type CarouselSlide = {
   video: CarouselVideo;
 };
 
+/** Clip lengths from scripts/encode-hero.sh → public/home/v2-durations.txt */
+const CLIP = {
+  discover: 10042,
+  field: 10042,
+  measure: 5875,
+  design: 10042,
+  quote: 10042,
+} as const;
+
+const OVERLAP = 1200;
+
 export const SLIDES: CarouselSlide[] = [
   {
     label: "Discover",
@@ -57,14 +70,16 @@ export const SLIDES: CarouselSlide[] = [
     caption: "Find projects ready to buy, near you",
     screen: "discover",
     ui: "phone",
-    duration: 9400,
-    phone: { in: 2600, out: 8500 },
+    duration: CLIP.discover - OVERLAP,
+    phone: { in: 2600, out: CLIP.discover - OVERLAP - 900 },
     speed: 1.65,
     focus: "50% 35%",
     video: {
-      webm: "/home/bg-discover.webm",
-      mp4: "/home/bg-discover.mp4",
-      poster: "/home/bg-discover.jpg",
+      webm: "/home/bg-discover.v2.1280.webm",
+      mp4: "/home/bg-discover.v2.1280.mp4",
+      webm640: "/home/bg-discover.v2.640.webm",
+      mp4640: "/home/bg-discover.v2.640.mp4",
+      poster: "/home/bg-discover.v2.jpg",
       anim: "/home/bg-discover.webp",
     },
   },
@@ -74,16 +89,16 @@ export const SLIDES: CarouselSlide[] = [
     caption: "Contacts for every site, one tap away",
     screen: "contact",
     ui: "cards",
-    duration: 9400,
-    phone: { in: 900, out: 8500 },
+    duration: CLIP.field - OVERLAP,
+    phone: { in: 900, out: CLIP.field - OVERLAP - 900 },
     speed: 1.0,
     focus: "50% 40%",
     video: {
-      webm: "/home/field-3.webm",
-      mp4: "/home/field-3.mp4",
-      webm640: "/home/field-3-640.webm",
-      mp4640: "/home/field-3-640.mp4",
-      poster: "/home/field-3.jpg",
+      webm: "/home/field-3.v2.1280.webm",
+      mp4: "/home/field-3.v2.1280.mp4",
+      webm640: "/home/field-3.v2.640.webm",
+      mp4640: "/home/field-3.v2.640.mp4",
+      poster: "/home/field-3.v2.jpg",
       anim: "/home/field-3.webp",
     },
   },
@@ -93,14 +108,16 @@ export const SLIDES: CarouselSlide[] = [
     caption: "Point your phone, get exact sizes",
     screen: "measure",
     ui: "phone",
-    duration: 5300,
-    phone: { in: 1000, out: 4400 },
+    duration: CLIP.measure - OVERLAP,
+    phone: { in: 1000, out: CLIP.measure - OVERLAP - 900 },
     speed: 1.7,
     focus: "50% 40%",
     video: {
-      webm: "/home/bg-measure.webm",
-      mp4: "/home/bg-measure.mp4",
-      poster: "/home/bg-measure.jpg",
+      webm: "/home/bg-measure.v2.1280.webm",
+      mp4: "/home/bg-measure.v2.1280.mp4",
+      webm640: "/home/bg-measure.v2.640.webm",
+      mp4640: "/home/bg-measure.v2.640.mp4",
+      poster: "/home/bg-measure.v2.jpg",
       anim: "/home/bg-measure.webp",
     },
   },
@@ -110,14 +127,16 @@ export const SLIDES: CarouselSlide[] = [
     caption: "Preview it on their storefront",
     screen: "design",
     ui: "cards",
-    duration: 9400,
-    phone: { in: 1000, out: 8500 },
+    duration: CLIP.design - OVERLAP,
+    phone: { in: 1000, out: CLIP.design - OVERLAP - 900 },
     speed: 1.5,
     focus: "50% 45%",
     video: {
-      webm: "/home/bg-design.webm",
-      mp4: "/home/bg-design.mp4",
-      poster: "/home/bg-design.jpg",
+      webm: "/home/bg-design.v2.1280.webm",
+      mp4: "/home/bg-design.v2.1280.mp4",
+      webm640: "/home/bg-design.v2.640.webm",
+      mp4640: "/home/bg-design.v2.640.mp4",
+      poster: "/home/bg-design.v2.jpg",
       anim: "/home/bg-design.webp",
     },
   },
@@ -127,14 +146,16 @@ export const SLIDES: CarouselSlide[] = [
     caption: "Price it and win the job on the spot",
     screen: "quote",
     ui: "phone",
-    duration: 9400,
-    phone: { in: 800, out: 8500 },
+    duration: CLIP.quote - OVERLAP,
+    phone: { in: 800, out: CLIP.quote - OVERLAP - 900 },
     speed: 1.3,
     focus: "50% 45%",
     video: {
-      webm: "/home/bg-quote.webm",
-      mp4: "/home/bg-quote.mp4",
-      poster: "/home/bg-quote.jpg",
+      webm: "/home/bg-quote.v2.1280.webm",
+      mp4: "/home/bg-quote.v2.1280.mp4",
+      webm640: "/home/bg-quote.v2.640.webm",
+      mp4640: "/home/bg-quote.v2.640.mp4",
+      poster: "/home/bg-quote.v2.jpg",
       anim: "/home/bg-quote.webp",
     },
   },

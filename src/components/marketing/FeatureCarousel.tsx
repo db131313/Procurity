@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type RefObject,
@@ -18,12 +19,38 @@ import { DesignOverlay } from "./DesignOverlay";
 import { cn } from "@/lib/cn";
 import styles from "./FeatureCarousel.module.css";
 
-const INT = 7000;
 const N = SLIDES.length;
+/** Crossfade length — must match CSS transition + encode fade overlap. */
+const CROSSFADE_MS = 1200;
+/** Hard wait for first presented frame of the incoming clip. */
+const FIRST_FRAME_CAP_MS = 400;
+/** If next clip never becomes ready, wait this long then poster-fallback. */
+const NEXT_READY_WAIT_MS = 1500;
 
-function prefersReducedMotion() {
-  if (typeof window === "undefined") return true;
+function connectionIsSlow() {
+  if (typeof navigator === "undefined") return false;
+  const c = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (!c) return false;
+  if (c.saveData) return true;
+  return c.effectiveType === "2g" || c.effectiveType === "3g";
+}
+
+function subscribeReduced(onStoreChange: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function getReducedSnapshot() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getPostersOnlySnapshot() {
+  return connectionIsSlow() || getReducedSnapshot();
 }
 
 type Props = {
@@ -31,47 +58,89 @@ type Props = {
   firstVideoRef?: RefObject<HTMLVideoElement | null>;
 };
 
+type RvfcVideo = HTMLVideoElement & {
+  requestVideoFrameCallback?: (
+    cb: (now: number, meta: { mediaTime: number }) => void,
+  ) => number;
+  cancelVideoFrameCallback?: (id: number) => void;
+};
+
 /**
- * Full-bleed carousel hero: per-slide header + caption (fade on change),
- * 1s crossfading backgrounds (wait for paint). Phone or floating cards slide
- * up at phone.in and down at phone.out. Slides end with the clip (no frozen
- * frame); `ended` advances as backup. Animated WebP if autoplay is refused.
+ * Full-bleed carousel hero with clock-driven A/B crossfades.
+ * Headline/caption visible from first paint. Only slide 1 preloads at start;
+ * N+1 warms while N plays. No blobify second-download.
  */
 export function FeatureCarousel({ ready, firstVideoRef }: Props) {
   const carRef = useRef<HTMLElement | null>(null);
-  const phsRef = useRef<HTMLDivElement | null>(null);
-  const bgsRef = useRef<HTMLDivElement | null>(null);
   const videoByKey = useRef<Map<string, HTMLVideoElement>>(new Map());
-  const imgByKey = useRef<Map<string, HTMLImageElement>>(new Map());
-  const blobified = useRef<WeakSet<HTMLVideoElement>>(new WeakSet());
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tinRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const toutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tfadeRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchX0 = useRef<number | null>(null);
   const curRef = useRef(-1);
   const visRef = useRef(true);
   const noVidRef = useRef(false);
   const stuckRef = useRef(0);
-  const stallRef = useRef(0);
+  const transitioning = useRef(false);
+  const transitionGen = useRef(0);
+  const safetyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tinRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rvfcId = useRef<number | null>(null);
+  const goRef = useRef<(i: number, opts?: { manual?: boolean }) => void>(
+    () => {},
+  );
+  const armClockRef = useRef<() => void>(() => {});
+  const switchToAnimRef = useRef<() => void>(() => {});
+  const timeupdateCleanup = useRef<(() => void) | null>(null);
+
   const [cur, setCur] = useState(0);
   const [vis, setVis] = useState(true);
-  const [reduced, setReduced] = useState(true);
+  const reduced = useSyncExternalStore(
+    subscribeReduced,
+    getReducedSnapshot,
+    () => false,
+  );
+  const postersOnly = useSyncExternalStore(
+    subscribeReduced,
+    getPostersOnlySnapshot,
+    () => false,
+  );
   const [phoneShow, setPhoneShow] = useState(false);
   const [playKey, setPlayKey] = useState(0);
   const [headText, setHeadText] = useState(SLIDES[0]!.head);
   const [capText, setCapText] = useState(SLIDES[0]!.caption);
   const [copyOpacity, setCopyOpacity] = useState(1);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
-  const [onKey, setOnKey] = useState<string | null>(null);
+  const [onKey, setOnKey] = useState<string | null>(SLIDES[0]!.video.mp4);
   const [useAnim, setUseAnim] = useState(false);
   const iosUrl = process.env.NEXT_PUBLIC_IOS_APP_URL?.trim() || "";
 
   const videos = useMemo(() => uniqueVideos(SLIDES), []);
 
+  const clearPhoneTimers = useCallback(() => {
+    if (tinRef.current) clearTimeout(tinRef.current);
+    if (toutRef.current) clearTimeout(toutRef.current);
+    tinRef.current = null;
+    toutRef.current = null;
+  }, []);
+
+  const clearSafety = useCallback(() => {
+    if (safetyTimer.current) clearTimeout(safetyTimer.current);
+    safetyTimer.current = null;
+    timeupdateCleanup.current?.();
+    timeupdateCleanup.current = null;
+  }, []);
+
+  const cancelRvfc = useCallback(() => {
+    if (rvfcId.current == null) return;
+    const active = videoByKey.current.get(
+      SLIDES[curRef.current >= 0 ? curRef.current : 0]!.video.mp4,
+    ) as RvfcVideo | undefined;
+    active?.cancelVideoFrameCallback?.(rvfcId.current);
+    rvfcId.current = null;
+  }, []);
+
   const playVideo = useCallback(
     (v: HTMLVideoElement | null | undefined) => {
-      if (reduced || !v || noVidRef.current || v.ended) return;
+      if (reduced || postersOnly || !v || noVidRef.current || v.ended) return;
       v.muted = true;
       const p = v.play();
       if (p && typeof p.catch === "function") {
@@ -97,104 +166,65 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
         });
       }
     },
-    [reduced],
+    [reduced, postersOnly],
   );
 
-  const switchToAnimRef = useRef<() => void>(() => {});
-
-  const clearArm = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const clearPhoneTimers = useCallback(() => {
-    if (tinRef.current) clearTimeout(tinRef.current);
-    if (toutRef.current) clearTimeout(toutRef.current);
-    tinRef.current = null;
-    toutRef.current = null;
-  }, []);
-
-  const applyPlaybackRate = useCallback((el: HTMLElement | null, speed: number) => {
-    if (!el || !speed || speed === 1) return;
-    try {
-      el.getAnimations({ subtree: true }).forEach((a) => {
-        a.playbackRate = speed;
-      });
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const showUi = useCallback((_i: number) => {
-    setPlayKey((k) => k + 1);
-    setPhoneShow(true);
-  }, []);
-
-  // Apply WAAPI playbackRate after phone screens remount with `.play`
-  useEffect(() => {
-    if (!phoneShow) return;
-    const i = curRef.current >= 0 ? curRef.current : 0;
-    const s = SLIDES[i]!;
-    if (s.ui !== "phone") return;
-    const kick = () => {
-      const sc = phsRef.current?.querySelector(
-        `[data-screen="${s.screen}"]`,
-      ) as HTMLElement | null;
-      applyPlaybackRate(sc, s.speed);
-    };
-    const id = window.setTimeout(kick, 50);
-    return () => window.clearTimeout(id);
-  }, [phoneShow, playKey, applyPlaybackRate]);
+  const warmNext = useCallback(
+    (i: number) => {
+      const next = SLIDES[(i + 1) % N]!;
+      const v = videoByKey.current.get(next.video.mp4);
+      if (!v) return;
+      v.preload = "auto";
+      // Park on frame 0 while paused — never seek at switch moment.
+      if (v.paused && v.currentTime > 0.05) {
+        try {
+          v.currentTime = 0;
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    [],
+  );
 
   const schedulePhone = useCallback(
     (i: number) => {
       clearPhoneTimers();
-      setPhoneShow(false);
       const s = SLIDES[i]!;
-      const w = s.phone || { in: 0, out: s.duration };
-      if (reduced) {
-        showUi(i);
-        return;
-      }
-      // UI up at phone.in; down at phone.out (~0.9s before end)
-      tinRef.current = setTimeout(() => showUi(i), Math.max(w.in, 900));
-      const hideAt = w.out ?? (s.duration || 0) - 900;
-      toutRef.current = setTimeout(
-        () => setPhoneShow(false),
-        Math.max(w.in + 1500, hideAt),
-      );
+      setPhoneShow(false);
+      tinRef.current = setTimeout(() => {
+        setPhoneShow(true);
+        setPlayKey((k) => k + 1);
+      }, s.phone.in);
+      toutRef.current = setTimeout(() => setPhoneShow(false), s.phone.out);
     },
-    [clearPhoneTimers, reduced, showUi],
+    [clearPhoneTimers],
   );
 
-  const goRef = useRef<(i: number) => void>(() => {});
-
-  const arm = useCallback(() => {
-    clearArm();
-    const i = curRef.current;
-    if (i < 0) return;
-    if (!reduced && visRef.current && ready) {
-      const dur = SLIDES[i]?.duration ?? INT;
-      timerRef.current = setTimeout(() => goRef.current(i + 1), dur);
-    }
-  }, [clearArm, reduced, ready]);
-
-  const ensureAnimImg = useCallback((key: string) => {
-    let im = imgByKey.current.get(key);
-    if (im) return im;
-    const slide = SLIDES.find((s) => s.video.mp4 === key);
-    if (!slide?.video.anim || !bgsRef.current) return null;
-    im = document.createElement("img");
-    im.className = `${styles.bgv} ${styles.bgi}`;
-    im.alt = "";
-    im.decoding = "async";
-    im.style.objectPosition = slide.focus || "50% 50%";
-    im.dataset.src = slide.video.anim;
-    bgsRef.current.appendChild(im);
-    imgByKey.current.set(key, im);
-    return im;
+  const waitFirstFrame = useCallback((v: HTMLVideoElement): Promise<void> => {
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+      const rv = v as RvfcVideo;
+      if (typeof rv.requestVideoFrameCallback === "function") {
+        rv.requestVideoFrameCallback(() => fin());
+      } else {
+        const onPlaying = () => {
+          v.removeEventListener("playing", onPlaying);
+          requestAnimationFrame(() => requestAnimationFrame(fin));
+        };
+        if (!v.paused && v.readyState >= 2) {
+          requestAnimationFrame(() => requestAnimationFrame(fin));
+        } else {
+          v.addEventListener("playing", onPlaying);
+        }
+      }
+      window.setTimeout(fin, FIRST_FRAME_CAP_MS);
+    });
   }, []);
 
   const switchToAnim = useCallback(() => {
@@ -205,154 +235,244 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
       v.pause();
       v.style.display = "none";
     }
-    const i = curRef.current >= 0 ? curRef.current : 0;
-    revealRef.current(i, SLIDES[i]!.video.mp4);
   }, []);
+  useEffect(() => {
+    switchToAnimRef.current = switchToAnim;
+  }, [switchToAnim]);
 
-  const revealRef = useRef<(i: number, key: string) => void>(() => {});
-  switchToAnimRef.current = switchToAnim;
+  /**
+   * Clock-driven advance: start next at duration − 1.2s, wait first frame,
+   * crossfade 1.2s, then park outgoing.
+   */
+  const beginTransition = useCallback(
+    async (from: number, to: number, opts?: { force?: boolean }) => {
+      // Manual jumps may interrupt an in-flight crossfade.
+      if (transitioning.current && !opts?.force) return;
+      const gen = ++transitionGen.current;
+      transitioning.current = true;
+      clearSafety();
+      cancelRvfc();
 
-  const blobify = useCallback(
-    (v: HTMLVideoElement) => {
-      if (blobified.current.has(v)) return;
-      blobified.current.add(v);
-      const src =
-        v.querySelector('source[type="video/mp4"]')?.getAttribute("src") ||
-        null;
-      if (!src) return;
-      fetch(src)
-        .then((r) => r.blob())
-        .then((b) => {
-          v.removeAttribute("src");
-          while (v.firstChild) v.removeChild(v.firstChild);
-          v.src = URL.createObjectURL(b);
-          v.load();
-          playVideo(v);
-        })
-        .catch(() => {});
-    },
-    [playVideo],
-  );
+      const nextSlide = SLIDES[to]!;
+      const prevSlide = SLIDES[from]!;
+      const nextKey = nextSlide.video.mp4;
+      const prevKey = prevSlide.video.mp4;
+      const incoming = videoByKey.current.get(nextKey);
+      const outgoing = videoByKey.current.get(prevKey);
 
-  /** Fade in only once the clip is painting (or after 1.5s fallback). */
-  const reveal = useCallback(
-    (i: number, key: string) => {
-      if (tfadeRef.current) clearTimeout(tfadeRef.current);
-      const slide = SLIDES[i]!;
+      // Optimistic UI update so keyboard spam lands on the right caption.
+      curRef.current = to;
+      setCur(to);
+      setHeadText(nextSlide.head);
+      setCapText(nextSlide.caption);
+      setCopyOpacity(0);
+      setPhoneShow(false);
+      clearPhoneTimers();
+      window.setTimeout(() => {
+        if (transitionGen.current === gen) setCopyOpacity(1);
+      }, CROSSFADE_MS * 0.55);
 
-      if (noVidRef.current) {
-        const im = ensureAnimImg(key);
-        if (!im) {
-          setOnKey(`anim:${key}`);
-          return;
-        }
-        // Poster first, then swap to animated WebP once loaded; prefetch next
-        im.src = slide.video.poster;
-        for (const [k, el] of imgByKey.current) {
-          el.classList.toggle(styles.bgvOn, k === key);
-        }
-        setOnKey(`anim:${key}`);
-        setPlayingKey(`anim:${key}`);
-        const a = new Image();
-        a.onload = () => {
-          if (curRef.current !== i) return;
-          im.removeAttribute("src");
-          im.src = slide.video.anim;
-        };
-        a.src = slide.video.anim;
-        const next = SLIDES[(i + 1) % N]!;
-        new Image().src = next.video.anim;
-        return;
-      }
+      const finishSwap = () => {
+        if (transitionGen.current !== gen) return;
+        setOnKey(nextKey);
+        if (ready) schedulePhone(to);
+        warmNext(to);
 
-      const cv = videoByKey.current.get(key);
-      if (!cv) {
-        setOnKey(key);
-        return;
-      }
-      let done = false;
-      const fin = () => {
-        if (done || curRef.current !== i) return;
-        done = true;
-        setOnKey(key);
-        for (const [k, v] of videoByKey.current) {
-          if (k !== key) {
-            window.setTimeout(() => {
-              if (!v.classList.contains(styles.bgvOn)) v.pause();
-            }, 950);
+        window.setTimeout(() => {
+          if (transitionGen.current !== gen) return;
+          if (outgoing && outgoing !== incoming) {
+            outgoing.pause();
+            try {
+              outgoing.currentTime = 0;
+            } catch {
+              /* ignore */
+            }
+            outgoing.preload =
+              nextSlide.video.mp4 === SLIDES[(to + 1) % N]!.video.mp4
+                ? "auto"
+                : "metadata";
           }
-        }
+          transitioning.current = false;
+          armClockRef.current();
+        }, CROSSFADE_MS);
       };
-      playVideo(cv);
-      if (cv.readyState >= 3) {
-        tfadeRef.current = setTimeout(fin, 60);
-      } else {
-        const h = () => {
-          cv.removeEventListener("canplay", h);
-          fin();
-        };
-        cv.addEventListener("canplay", h);
-        tfadeRef.current = setTimeout(fin, 1500);
+
+      if (noVidRef.current || postersOnly || reduced || !incoming) {
+        setOnKey(nextKey);
+        finishSwap();
+        return;
       }
-    },
-    [playVideo, ensureAnimImg],
-  );
-  revealRef.current = reveal;
 
-  const go = useCallback(
-    (i: number) => {
-      const next = ((i % N) + N) % N;
-      const prev = curRef.current;
-      if (next === prev) return;
-
-      const slide = SLIDES[next]!;
-      const key = slide.video.mp4;
-      const prevKey = prev >= 0 ? SLIDES[prev]!.video.mp4 : null;
-
-      const cv = videoByKey.current.get(key);
-      if (cv && key !== prevKey) {
+      // Seamless auto path: next is already parked at 0 — do not seek at switch.
+      // Manual jumps may land on a clip that still has leftover currentTime; rewind those.
+      incoming.preload = "auto";
+      incoming.style.objectPosition = nextSlide.focus || "50% 50%";
+      if (opts?.force || incoming.currentTime > 0.08) {
         try {
-          cv.currentTime = 0;
+          incoming.pause();
+          incoming.currentTime = 0;
         } catch {
           /* ignore */
         }
       }
-      if (cv) {
-        cv.preload = "auto";
-        cv.style.objectPosition = slide.focus || "50% 50%";
+
+      const readyEnough = () =>
+        incoming.readyState >= 2 || incoming.networkState === 1;
+
+      const startIncoming = async () => {
+        if (transitionGen.current !== gen) return;
+        playVideo(incoming);
+        await waitFirstFrame(incoming);
+        if (transitionGen.current !== gen) return;
+        setOnKey(nextKey);
+        finishSwap();
+      };
+
+      if (readyEnough()) {
+        await startIncoming();
+      } else {
+        let resolved = false;
+        const onReady = () => {
+          if (resolved || transitionGen.current !== gen) return;
+          resolved = true;
+          incoming.removeEventListener("canplay", onReady);
+          void startIncoming();
+        };
+        incoming.addEventListener("canplay", onReady);
+        window.setTimeout(() => {
+          if (resolved || transitionGen.current !== gen) return;
+          resolved = true;
+          incoming.removeEventListener("canplay", onReady);
+          setOnKey(nextKey);
+          finishSwap();
+        }, NEXT_READY_WAIT_MS);
       }
-
-      const nx = videoByKey.current.get(SLIDES[(next + 1) % N]!.video.mp4);
-      if (nx && nx !== cv) nx.preload = "auto";
-
-      curRef.current = next;
-      setCur(next);
-
-      reveal(next, key);
-
-      setCopyOpacity(0);
-      window.setTimeout(() => {
-        setHeadText(slide.head);
-        setCapText(slide.caption);
-        setCopyOpacity(1);
-      }, 220);
-
-      clearPhoneTimers();
-      setPhoneShow(false);
-      if (ready) schedulePhone(next);
-
-      window.setTimeout(() => arm(), 0);
     },
-    [ready, clearPhoneTimers, schedulePhone, arm, reveal],
+    [
+      clearSafety,
+      cancelRvfc,
+      clearPhoneTimers,
+      playVideo,
+      waitFirstFrame,
+      ready,
+      schedulePhone,
+      warmNext,
+      postersOnly,
+      reduced,
+    ],
   );
 
-  goRef.current = go;
+  const armClock = useCallback(() => {
+    clearSafety();
+    cancelRvfc();
+    if (reduced || postersOnly || !visRef.current || !ready) return;
+    const i = curRef.current >= 0 ? curRef.current : 0;
+    const slide = SLIDES[i]!;
+    const v = videoByKey.current.get(slide.video.mp4) as RvfcVideo | undefined;
+    if (!v || noVidRef.current) {
+      safetyTimer.current = setTimeout(
+        () => goRef.current(i + 1),
+        slide.duration,
+      );
+      return;
+    }
+
+    warmNext(i);
+
+    const overlapSec = CROSSFADE_MS / 1000;
+    const triggerAt = () => {
+      const dur =
+        Number.isFinite(v.duration) && v.duration > 0
+          ? v.duration
+          : slide.duration / 1000 + overlapSec;
+      return Math.max(0.2, dur - overlapSec);
+    };
+
+    const maybeAdvance = () => {
+      if (transitioning.current || curRef.current !== i) return;
+      if (v.currentTime >= triggerAt() - 0.02) {
+        cancelRvfc();
+        clearSafety();
+        void beginTransition(i, (i + 1) % N);
+      }
+    };
+
+    if (typeof v.requestVideoFrameCallback === "function") {
+      const loop = () => {
+        maybeAdvance();
+        if (!transitioning.current && curRef.current === i) {
+          rvfcId.current = v.requestVideoFrameCallback!(() => loop()) ?? null;
+        }
+      };
+      rvfcId.current = v.requestVideoFrameCallback(() => loop()) ?? null;
+    } else {
+      const onTu = () => maybeAdvance();
+      v.addEventListener("timeupdate", onTu);
+      timeupdateCleanup.current = () => v.removeEventListener("timeupdate", onTu);
+    }
+
+    safetyTimer.current = setTimeout(() => {
+      if (!transitioning.current && curRef.current === i) {
+        void beginTransition(i, (i + 1) % N);
+      }
+    }, slide.duration + 500);
+
+    const onEnded = () => {
+      if (!transitioning.current && curRef.current === i && visRef.current) {
+        void beginTransition(i, (i + 1) % N);
+      }
+    };
+    v.addEventListener("ended", onEnded, { once: true });
+  }, [
+    clearSafety,
+    cancelRvfc,
+    reduced,
+    postersOnly,
+    ready,
+    warmNext,
+    beginTransition,
+  ]);
 
   useEffect(() => {
-    setReduced(prefersReducedMotion());
-  }, []);
+    armClockRef.current = armClock;
+  }, [armClock]);
 
-  // Visibility via getBoundingClientRect (IO unreliable in embeds); never blocks first play
+  const go = useCallback(
+    (i: number, opts?: { manual?: boolean }) => {
+      const next = ((i % N) + N) % N;
+      const prev = curRef.current;
+      if (next === prev) return;
+
+      if (prev < 0) {
+        curRef.current = next;
+        setCur(next);
+        setOnKey(SLIDES[next]!.video.mp4);
+        setHeadText(SLIDES[next]!.head);
+        setCapText(SLIDES[next]!.caption);
+        setCopyOpacity(1);
+        const cv = videoByKey.current.get(SLIDES[next]!.video.mp4);
+        if (cv) {
+          cv.preload = "auto";
+          playVideo(cv);
+        }
+        warmNext(next);
+        if (ready) {
+          schedulePhone(next);
+          armClockRef.current();
+        }
+        return;
+      }
+
+      void beginTransition(prev, next, { force: Boolean(opts?.manual) });
+    },
+    [playVideo, warmNext, ready, schedulePhone, beginTransition],
+  );
+
+  useEffect(() => {
+    goRef.current = go;
+  }, [go]);
+
+  // Visibility: pause when off-screen / hidden
   useEffect(() => {
     const car = carRef.current;
     if (!car) return;
@@ -366,12 +486,13 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
         setVis(true);
         const i = curRef.current >= 0 ? curRef.current : 0;
         playVideo(videoByKey.current.get(SLIDES[i]!.video.mp4));
-        arm();
+        armClock();
       } else if (!v && visRef.current) {
         visRef.current = false;
         setVis(false);
         for (const x of videoByKey.current.values()) x.pause();
-        clearArm();
+        clearSafety();
+        cancelRvfc();
       }
     };
     const onS = () => {
@@ -382,22 +503,74 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
     };
     window.addEventListener("scroll", onS, { passive: true });
     window.addEventListener("resize", onS);
+    const onVis = () => {
+      if (document.hidden) {
+        for (const x of videoByKey.current.values()) x.pause();
+        clearSafety();
+        cancelRvfc();
+      } else if (visRef.current) {
+        const i = curRef.current >= 0 ? curRef.current : 0;
+        playVideo(videoByKey.current.get(SLIDES[i]!.video.mp4));
+        armClock();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       window.removeEventListener("scroll", onS);
       window.removeEventListener("resize", onS);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [arm, clearArm, playVideo]);
+  }, [armClock, clearSafety, cancelRvfc, playVideo]);
 
-  // First paint: go(0) once videos are mounted
+  // First paint once videos mount
   useEffect(() => {
     if (curRef.current >= 0) return;
     const id = requestAnimationFrame(() => {
-      if (curRef.current < 0 && videoByKey.current.size > 0) go(0);
+      if (curRef.current < 0 && (videoByKey.current.size > 0 || postersOnly)) {
+        go(0);
+      }
     });
     return () => cancelAnimationFrame(id);
-  }, [go, videos.length]);
+  }, [go, videos.length, postersOnly]);
 
-  // Gesture / visibility retries for autoplay
+  // When ready flips true, arm phone + clock (do NOT rewind — avoid hitch)
+  useEffect(() => {
+    if (!ready) return;
+    const i = curRef.current >= 0 ? curRef.current : 0;
+    const v = videoByKey.current.get(SLIDES[i]!.video.mp4);
+    playVideo(v);
+    schedulePhone(i);
+    armClock();
+    warmNext(i);
+  }, [ready, playVideo, schedulePhone, armClock, warmNext]);
+
+  // Autoplay recovery — no blobify
+  useEffect(() => {
+    const kick = () => {
+      if (
+        reduced ||
+        postersOnly ||
+        document.hidden ||
+        !visRef.current ||
+        noVidRef.current
+      )
+        return;
+      const i = curRef.current >= 0 ? curRef.current : 0;
+      const v = videoByKey.current.get(SLIDES[i]!.video.mp4);
+      if (!v) return;
+      if (v.ended) return;
+      if (v.paused) {
+        playVideo(v);
+        if (++stuckRef.current >= 3) switchToAnim();
+      } else {
+        stuckRef.current = 0;
+      }
+    };
+    const id = window.setInterval(kick, 400);
+    return () => window.clearInterval(id);
+  }, [playVideo, reduced, postersOnly, videos.length, switchToAnim]);
+
+  // Gesture retries
   useEffect(() => {
     const retry = () => {
       const i = curRef.current >= 0 ? curRef.current : 0;
@@ -407,127 +580,49 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
     const events = [
       "pointerdown",
       "touchstart",
-      "touchend",
       "click",
       "keydown",
-      "wheel",
-      "scroll",
     ] as const;
     for (const ev of events) window.addEventListener(ev, retry, { passive: true });
-    const onVis = () => {
-      if (!document.hidden && visRef.current) retry();
-    };
-    document.addEventListener("visibilitychange", onVis);
     return () => {
       for (const ev of events) window.removeEventListener(ev, retry);
-      document.removeEventListener("visibilitychange", onVis);
     };
   }, [playVideo]);
 
-  // Keep trying / escalate: pause-restart → blob URL → animated WebP (~2s paused)
-  useEffect(() => {
-    const kick = () => {
-      if (reduced || document.hidden || !visRef.current || noVidRef.current) return;
-      const i = curRef.current >= 0 ? curRef.current : 0;
-      const v = videoByKey.current.get(SLIDES[i]!.video.mp4);
-      if (!v) return;
-      if (v.ended) return;
-      if (v.paused) {
-        playVideo(v);
-        // ~1.2s of stubborn pause (3 × 400ms) → animated WebP fallback
-        if (++stuckRef.current >= 3) switchToAnim();
-      } else {
-        stuckRef.current = 0;
-        // playing but no data for ~3s (8 × 400ms) → fetch mp4 as blob
-        if (v.readyState < 2 && ++stallRef.current >= 8) blobify(v);
-        else if (v.readyState >= 2) stallRef.current = 0;
-      }
-    };
-    const id = window.setInterval(kick, 400);
-    const onPause = (e: Event) => {
-      const el = e.target as HTMLVideoElement | null;
-      const i = curRef.current >= 0 ? curRef.current : 0;
-      const active = videoByKey.current.get(SLIDES[i]!.video.mp4);
-      if (
-        el &&
-        el === active &&
-        visRef.current &&
-        !reduced &&
-        !document.hidden &&
-        !noVidRef.current &&
-        !el.ended
-      ) {
-        window.setTimeout(() => playVideo(el), 50);
-      }
-    };
-    const onEnded = (e: Event) => {
-      const el = e.target as HTMLVideoElement | null;
-      const i = curRef.current >= 0 ? curRef.current : 0;
-      const active = videoByKey.current.get(SLIDES[i]!.video.mp4);
-      if (el && el === active && visRef.current && !reduced && ready) {
-        goRef.current(i + 1);
-      }
-    };
-    const vids = [...videoByKey.current.values()];
-    for (const v of vids) {
-      v.addEventListener("pause", onPause);
-      v.addEventListener("ended", onEnded);
-    }
-    return () => {
-      window.clearInterval(id);
-      for (const v of vids) {
-        v.removeEventListener("pause", onPause);
-        v.removeEventListener("ended", onEnded);
-      }
-    };
-  }, [playVideo, reduced, videos.length, ready, switchToAnim, blobify]);
-
-  // intro-done: restart clip + phone + arm; later bump remaining preloads
-  useEffect(() => {
-    if (!ready) return;
-    const i = curRef.current >= 0 ? curRef.current : 0;
-    const v = videoByKey.current.get(SLIDES[i]!.video.mp4);
-    if (v) {
-      try {
-        v.currentTime = 0;
-      } catch {
-        /* ignore */
-      }
-      playVideo(v);
-    }
-    schedulePhone(i);
-    arm();
-    const t = window.setTimeout(() => {
-      for (const x of videoByKey.current.values()) {
-        if (x.preload !== "auto") x.preload = "auto";
-      }
-    }, 1200);
-    return () => clearTimeout(t);
-  }, [ready, playVideo, schedulePhone, arm]);
-
   useEffect(() => {
     return () => {
-      clearArm();
+      clearSafety();
       clearPhoneTimers();
-      if (tfadeRef.current) clearTimeout(tfadeRef.current);
+      cancelRvfc();
     };
-  }, [clearArm, clearPhoneTimers]);
+  }, [clearSafety, clearPhoneTimers, cancelRvfc]);
 
-  // Preload posters
+  // Preload only first poster eagerly; others idle
   useEffect(() => {
-    for (const s of SLIDES) {
-      const img = new Image();
-      img.src = s.video.poster;
-    }
+    const first = new Image();
+    first.src = SLIDES[0]!.video.poster;
+    const ric = (
+      window as Window & {
+        requestIdleCallback?: (cb: () => void) => number;
+      }
+    ).requestIdleCallback;
+    const loadRest = () => {
+      for (let i = 1; i < SLIDES.length; i++) {
+        const img = new Image();
+        img.src = SLIDES[i]!.video.poster;
+      }
+    };
+    if (ric) ric(loadRest);
+    else window.setTimeout(loadRest, 800);
   }, []);
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      go(curRef.current + 1);
+      go(curRef.current + 1, { manual: true });
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      go(curRef.current - 1);
+      go(curRef.current - 1, { manual: true });
     }
   };
 
@@ -541,7 +636,8 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
   const designVisible = phoneShow && activeScreen === "design";
   const fadeOnKey = onKey ?? activeKey;
   const mediaPlaying =
-    useAnim || playingKey === activeKey || playingKey === `anim:${activeKey}`;
+    !postersOnly &&
+    (useAnim || playingKey === activeKey || playingKey === `anim:${activeKey}`);
 
   return (
     <section
@@ -552,6 +648,7 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
       aria-label="App walkthrough"
       data-testid="feature-carousel"
       data-anim-fallback={useAnim ? "1" : "0"}
+      data-posters-only={postersOnly ? "1" : "0"}
       tabIndex={0}
       onKeyDown={onKeyDown}
       onPointerDown={() => {
@@ -566,105 +663,143 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
         const x = e.changedTouches[0]?.clientX;
         if (x == null) return;
         const d = x - touchX0.current;
-        if (Math.abs(d) > 50) go(curRef.current + (d < 0 ? 1 : -1));
+        if (Math.abs(d) > 50) go(curRef.current + (d < 0 ? 1 : -1), { manual: true });
         touchX0.current = null;
       }}
     >
-      <div ref={bgsRef} className={styles.bgs} aria-hidden>
+      <div className={styles.bgs} aria-hidden>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={styles.poster}
           src={activePoster}
           alt=""
+          decoding="async"
           style={{
             opacity: mediaPlaying ? 0 : 1,
             transition: "opacity .8s",
           }}
           fetchPriority="high"
         />
-        {videos.map((vid, i) => (
-          <video
-            key={vid.mp4}
-            ref={(el) => {
-              if (el) {
-                videoByKey.current.set(vid.mp4, el);
-                el.muted = true;
-                el.defaultMuted = true;
-                el.autoplay = true;
-                el.loop = false; // play once, hold last frame
-                el.controls = false;
-                el.removeAttribute("controls");
-                el.removeAttribute("loop");
-                el.setAttribute("muted", "");
-                el.setAttribute("autoplay", "");
-                el.setAttribute("playsinline", "");
-                el.setAttribute("webkit-playsinline", "");
-                if (useAnim) el.style.display = "none";
-                if (i === 0 && firstVideoRef) {
-                  (
-                    firstVideoRef as { current: HTMLVideoElement | null }
-                  ).current = el;
+        {!postersOnly &&
+          videos.map((vid, i) => (
+            <video
+              key={vid.mp4}
+              ref={(el) => {
+                if (el) {
+                  videoByKey.current.set(vid.mp4, el);
+                  el.muted = true;
+                  el.defaultMuted = true;
+                  el.autoplay = true;
+                  el.loop = false;
+                  el.controls = false;
+                  el.removeAttribute("controls");
+                  el.removeAttribute("loop");
+                  el.setAttribute("muted", "");
+                  el.setAttribute("autoplay", "");
+                  el.setAttribute("playsinline", "");
+                  el.setAttribute("webkit-playsinline", "");
+                  if (useAnim) el.style.display = "none";
+                  if (i === 0 && firstVideoRef) {
+                    (
+                      firstVideoRef as { current: HTMLVideoElement | null }
+                    ).current = el;
+                  }
+                  if (i === 0 && curRef.current <= 0) playVideo(el);
                 }
-                // Kick autoplay on first paint for slide 1
-                if (i === 0 && curRef.current <= 0) playVideo(el);
+              }}
+              className={cn(
+                styles.bgv,
+                !useAnim && fadeOnKey === vid.mp4 && styles.bgvOn,
+              )}
+              muted
+              autoPlay
+              playsInline
+              loop={false}
+              controls={false}
+              preload={i === 0 ? "auto" : "metadata"}
+              poster={vid.poster}
+              disablePictureInPicture
+              style={
+                {
+                  objectPosition:
+                    SLIDES.find((s) => s.video.mp4 === vid.mp4)?.focus ||
+                    "50% 50%",
+                  display: useAnim ? "none" : undefined,
+                } as CSSProperties
               }
-            }}
-            className={cn(
-              styles.bgv,
-              !useAnim && fadeOnKey === vid.mp4 && styles.bgvOn,
-            )}
-            muted
-            autoPlay
-            playsInline
-            loop={false}
-            controls={false}
-            preload={i < 2 ? "auto" : "metadata"}
-            poster={vid.poster}
-            disablePictureInPicture
-            style={
-              {
-                objectPosition:
-                  SLIDES.find((s) => s.video.mp4 === vid.mp4)?.focus ||
-                  "50% 50%",
-                display: useAnim ? "none" : undefined,
-              } as CSSProperties
-            }
-            onPlaying={() => setPlayingKey(vid.mp4)}
-            onLoadedData={(e) => {
-              const el = e.currentTarget;
-              el.removeAttribute("controls");
-              if (el === videoByKey.current.get(SLIDES[curRef.current >= 0 ? curRef.current : 0]!.video.mp4)) {
-                playVideo(el);
-              }
-            }}
-          >
-            {/* MP4 before WebM — Safari may pick WebM, fail decode, and never fall back */}
-            {vid.mp4640 && vid.webm640 ? (
-              <>
-                <source
-                  src={vid.mp4640}
-                  type="video/mp4"
-                  media="(max-width:820px)"
+              onPlaying={() => setPlayingKey(vid.mp4)}
+              onLoadedData={(e) => {
+                const el = e.currentTarget;
+                el.removeAttribute("controls");
+                if (
+                  el ===
+                  videoByKey.current.get(
+                    SLIDES[curRef.current >= 0 ? curRef.current : 0]!.video.mp4,
+                  )
+                ) {
+                  playVideo(el);
+                }
+              }}
+            >
+              {/* Mobile first; VP9/AV1 then mp4. Phones only pull 640. */}
+              {vid.mp4640 ? (
+                <>
+                  {vid.webm640 ? (
+                    <source
+                      src={vid.webm640}
+                      type="video/webm"
+                      media="(max-width:700px)"
+                    />
+                  ) : null}
+                  <source
+                    src={vid.mp4640}
+                    type="video/mp4"
+                    media="(max-width:700px)"
+                  />
+                </>
+              ) : null}
+              <source src={vid.webm} type="video/webm" />
+              <source src={vid.mp4} type="video/mp4" />
+            </video>
+          ))}
+        {postersOnly
+          ? videos.map((vid) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={`p-${vid.mp4}`}
+                className={cn(
+                  styles.bgv,
+                  styles.bgi,
+                  fadeOnKey === vid.mp4 && styles.bgvOn,
+                  styles.posterPan,
+                )}
+                src={vid.poster}
+                alt=""
+                decoding="async"
+              />
+            ))
+          : null}
+        {useAnim
+          ? (() => {
+              const slide = SLIDES[cur]!;
+              return (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className={cn(styles.bgv, styles.bgi, styles.bgvOn)}
+                  src={slide.video.anim}
+                  alt=""
+                  decoding="async"
                 />
-                <source
-                  src={vid.webm640}
-                  type="video/webm"
-                  media="(max-width:820px)"
-                />
-              </>
-            ) : null}
-            <source src={vid.mp4} type="video/mp4" />
-            <source src={vid.webm} type="video/webm" />
-          </video>
-        ))}
+              );
+            })()
+          : null}
       </div>
 
       <div
-        ref={phsRef}
         className={cn(
           styles.phs,
           styles.reveal,
-          ready && styles.revealOn,
+          styles.revealOn,
           phoneVisible && styles.phsShow,
         )}
         data-s={activeScreen}
@@ -718,11 +853,9 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
         play={designVisible}
       />
 
-      <div
-        className={cn(styles.hh, styles.reveal, ready && styles.revealOn)}
-        data-testid="car-header"
-      >
-        <h1 style={{ opacity: copyOpacity }}>
+      {/* Copy visible from first paint — not gated on ready */}
+      <div className={cn(styles.hh, styles.reveal, styles.revealOn)} data-testid="car-header">
+        <h1 style={{ opacity: copyOpacity, transition: "opacity 0.48s cubic-bezier(.4,0,.2,1)" }}>
           {headText.split("\n").map((line, i, arr) => (
             <span key={`${i}-${line}`}>
               {line}
@@ -739,12 +872,22 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
           ) : null}
         </h1>
         <div className={styles.cap} aria-live="polite" data-testid="car-caption">
-          <span style={{ opacity: copyOpacity }}>{capText}</span>
+          <span
+            style={{
+              opacity: copyOpacity,
+              transition: "opacity 0.48s cubic-bezier(.4,0,.2,1)",
+            }}
+          >
+            {capText}
+          </span>
         </div>
         <p
           className="mt-3 text-[12px] text-neutral-400"
           data-testid="car-illustrative"
-          style={{ opacity: copyOpacity }}
+          style={{
+            opacity: copyOpacity,
+            transition: "opacity 0.48s cubic-bezier(.4,0,.2,1)",
+          }}
         >
           Illustrative example. Companies, contacts and numbers shown are not
           real.
@@ -766,7 +909,7 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
             aria-label={s.label}
             aria-selected={i === cur}
             data-testid={`car-tab-${i}`}
-            onClick={() => go(i)}
+            onClick={() => go(i, { manual: true })}
           >
             <i />
           </button>
@@ -774,7 +917,7 @@ export function FeatureCarousel({ ready, firstVideoRef }: Props) {
       </div>
 
       <p
-        className={cn(styles.soon, styles.reveal, ready && styles.revealOn)}
+        className={cn(styles.soon, styles.reveal, styles.revealOn)}
         data-testid="car-ios-soon"
       >
         {iosUrl ? (

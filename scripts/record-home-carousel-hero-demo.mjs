@@ -14,17 +14,21 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
-await page.waitForSelector('[data-testid="home-intro"]');
-await page.waitForTimeout(1200);
+await page.waitForSelector('[data-testid="car-header"]');
 await page.waitForFunction(
-  () => getComputedStyle(document.querySelector("[data-testid=home-intro]")).opacity === "0",
+  () =>
+    document.querySelector("[data-testid=home-shell]")?.className.includes("ready") ||
+    !document.querySelector("[data-testid=home-intro]"),
   null,
-  { timeout: 12000 },
+  { timeout: 4000 },
 );
-await page.waitForTimeout(600);
-for (const i of [0, 1, 2]) {
-  await page.locator(`[data-testid="car-tab-${i}"]`).click();
-  await page.waitForTimeout(650);
+await page.waitForTimeout(400);
+// Full carousel loop via keyboard (clock-driven; give each slide time)
+const car = page.locator('[data-testid="feature-carousel"]');
+await car.focus();
+for (let i = 0; i < 5; i++) {
+  if (i > 0) await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(2800);
 }
 await page.locator('[data-testid="home-swarm-section"]').scrollIntoViewIfNeeded();
 await page.waitForTimeout(800);
@@ -38,6 +42,12 @@ files.sort((a, b) => fs.statSync(path.join(OUT, b)).mtimeMs - fs.statSync(path.j
 const src = path.join(OUT, files[0]);
 const destWebm = path.join(OUT, "home-carousel-hero-demo.webm");
 const destMp4 = path.join(OUT, "home-carousel-hero-demo.mp4");
-fs.renameSync(src, destWebm);
-execSync(`ffmpeg -y -i "${destWebm}" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${destMp4}"`, { stdio: "inherit" });
-console.log("wrote", destMp4);
+fs.copyFileSync(src, destWebm);
+try {
+  execSync(`ffmpeg -y -i "${destWebm}" -c:v libx264 -pix_fmt yuv420p "${destMp4}"`, {
+    stdio: "inherit",
+  });
+} catch {
+  console.warn("mp4 encode skipped");
+}
+console.log("wrote", destWebm, fs.existsSync(destMp4) ? destMp4 : "");
