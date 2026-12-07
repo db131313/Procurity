@@ -11,9 +11,17 @@ const { str, num } = socrataHelpers;
 export async function fetchSocrataRows(
   resourceUrl: string,
   params: Record<string, string> = {},
-  opts?: { tokenEnv?: string; limit?: number },
+  opts?: {
+    tokenEnv?: string;
+    limit?: number;
+    /** When true, HTTP / parse failures throw instead of returning []. */
+    throwOnError?: boolean;
+  },
 ): Promise<SocrataRow[]> {
-  if (!resourceUrl) return [];
+  if (!resourceUrl) {
+    if (opts?.throwOnError) throw new Error("Socrata resourceUrl is empty");
+    return [];
+  }
   const qs = new URLSearchParams({
     $limit: String(opts?.limit ?? 800),
     ...params,
@@ -30,11 +38,20 @@ export async function fetchSocrataRows(
     next: { revalidate: 0 },
   });
   if (!res.ok) {
-    console.warn("[socrata]", resourceUrl, res.status, await res.text().catch(() => ""));
+    const body = await res.text().catch(() => "");
+    const msg = `[socrata] ${res.status} ${url} ${body.slice(0, 200)}`;
+    if (opts?.throwOnError) throw new Error(msg);
+    console.warn(msg);
     return [];
   }
   const rows = (await res.json()) as SocrataRow[];
-  return Array.isArray(rows) ? rows : [];
+  if (!Array.isArray(rows)) {
+    if (opts?.throwOnError) {
+      throw new Error(`[socrata] non-array JSON from ${url}`);
+    }
+    return [];
+  }
+  return rows;
 }
 
 export type ArcGisFeature = {

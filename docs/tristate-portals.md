@@ -24,10 +24,12 @@ We do **not** scrape those portals. Request an export or API from the town clerk
 | City of New Rochelle | https://www.newrochelleny.com/ | No open permit JSON |
 | City of Mount Vernon | https://www.cmvny.com/ | No open permit JSON |
 | City of Stamford | https://www.stamfordct.gov/ | No per-permit open feed |
-| Hartford CT (bonus candidate) | https://gis1.hartford.gov/Html5Viewer/index.html?viewer=BuildingPermitViewer | Feature service discovered but public query failed (utility proxy / auth) |
+| Hartford CT (bonus candidate) | https://gis1.hartford.gov/Html5Viewer/index.html?viewer=BuildingPermitViewer | Feature service behind ArcGIS utility proxy — unauthenticated query fails / times out. Waitlist. |
+| CT eLicense liquor rosters | https://www.elicense.ct.gov/ | Official CT liquor permit exports (not open API). We use the open `gwv2-eswx` ACTIVE liquor table on data.ct.gov instead. |
 
 ## What we ship instead
 
-- **Nassau / Suffolk / Westchester:** NY State Liquor Authority active licenses (`9s3h-dpkz`) as **new-business signals** (last 12 months). Suffolk & Westchester also filter to commercial NYS tax parcels. Nassau is missing from the public NYS parcel extract — commercial licence class + `classifyUse` only.
-- **Stamford:** CT ACTIVE liquor permits (`gwv2-eswx`), Census-geocoded.
+- **Nassau / Suffolk / Westchester:** NY State Liquor Authority active licenses (`9s3h-dpkz`) as **new-business signals** (last **24 months** `originalissuedate`). Suffolk & Westchester also filter to commercial NYS tax parcels (PROP_CLASS 4xx–8xx, nearest within 30 m). Nassau is missing from the public NYS parcel extract — commercial licence-class gate + `classifyUse` only.
+- **Stamford:** CT ACTIVE liquor permits (`gwv2-eswx`, verified live with `permit_address` / `permit_city`), Census-geocoded. PO Box / duplicate credentials dropped.
+- Areas flip from "Coming soon" to served only after ≥25 commercial rows are in the DB.
 - Signals are never labeled as building permits in the UI copy or `jobType`.

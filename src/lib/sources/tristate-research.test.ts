@@ -29,10 +29,18 @@ describe("tri-state feed honesty", () => {
     assert.ok(metro.some((c) => c.id === "nyc" && c.served));
     assert.ok(metro.some((c) => c.id === "bergen" && c.served));
     assert.ok(metro.some((c) => c.id === "middlesex_nj" && c.served));
-    assert.ok(metro.some((c) => c.id === "westchester" && c.served));
-    assert.ok(metro.some((c) => c.id === "nassau" && c.served));
-    assert.ok(metro.some((c) => c.id === "suffolk" && c.served));
-    assert.ok(metro.some((c) => c.id === "fairfield_ct" && c.served));
+    // Signal areas start Coming soon until ≥25 live rows exist
+    assert.ok(metro.some((c) => c.id === "westchester" && !c.served));
+    assert.ok(metro.some((c) => c.id === "nassau" && !c.served));
+    assert.ok(metro.some((c) => c.id === "suffolk" && !c.served));
+    assert.ok(metro.some((c) => c.id === "fairfield_ct" && !c.served));
+    assert.ok(
+      metro
+        .filter((c) =>
+          ["nassau", "suffolk", "westchester", "fairfield_ct"].includes(c.id),
+        )
+        .every((c) => Boolean(c.comingSoonReason)),
+    );
     assert.ok(metro.every((c) => c.regionLabel === "NY / NJ / CT metro"));
   });
 

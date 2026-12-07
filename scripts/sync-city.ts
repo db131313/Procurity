@@ -151,6 +151,116 @@ async function funnelAll(): Promise<void> {
   }
 }
 
+async function diagnoseSignals() {
+  const {
+    fetchNySlaSignals,
+    fetchCtLiquorSignals,
+    NY_SLA_URL,
+    CT_LIQUOR_URL,
+  } = await import("@/lib/sources/business-signals");
+  const city = argValue("--city");
+  const targets = city
+    ? [city]
+    : ["nassau", "suffolk", "westchester", "fairfield_ct"];
+
+  let failed = false;
+  for (const code of targets) {
+    console.log(`\n===== diagnose-signals ${code} =====`);
+    const started = Date.now();
+    try {
+      if (code === "fairfield_ct") {
+        const { projects, stats } = await fetchCtLiquorSignals({
+          city: "Stamford",
+          limit: 100,
+        });
+        console.log(
+          JSON.stringify(
+            {
+              city: code,
+              httpStatus: stats.fetched > 0 ? 200 : null,
+              url: stats.url || CT_LIQUOR_URL,
+              where: stats.where,
+              fetched: stats.fetched,
+              geocoded: stats.geocoded,
+              geocodeMiss: stats.geocodeMiss,
+              parcelKept: stats.parcelKept,
+              parcelDropped: stats.parcelDropped,
+              classifyDropped: stats.classifyDropped,
+              kept: stats.kept,
+              projects: projects.length,
+              expectedFields: stats.expectedFields,
+              missingFields: stats.missingFields,
+              sampleRaw: stats.sampleRaw,
+              durationMs: Date.now() - started,
+            },
+            null,
+            2,
+          ),
+        );
+        if (stats.fetched === 0 || stats.missingFields.length) {
+          failed = true;
+          console.error(
+            `FAIL ${code}: fetched=${stats.fetched} missingFields=${stats.missingFields.join(",")}`,
+          );
+        }
+      } else if (
+        code === "nassau" ||
+        code === "suffolk" ||
+        code === "westchester"
+      ) {
+        const { projects, stats } = await fetchNySlaSignals(code, {
+          limit: 80,
+          months: 24,
+        });
+        console.log(
+          JSON.stringify(
+            {
+              city: code,
+              httpStatus: stats.fetched > 0 ? 200 : null,
+              url: stats.url || NY_SLA_URL,
+              where: stats.where,
+              monthsWindow: stats.monthsWindow,
+              fetched: stats.fetched,
+              withCoords: stats.withCoords,
+              geocoded: stats.geocoded,
+              geocodeMiss: stats.geocodeMiss,
+              parcelKept: stats.parcelKept,
+              parcelDropped: stats.parcelDropped,
+              parcelSkipped: stats.parcelSkipped,
+              classifyDropped: stats.classifyDropped,
+              kept: stats.kept,
+              projects: projects.length,
+              expectedFields: stats.expectedFields,
+              missingFields: stats.missingFields,
+              sampleRaw: stats.sampleRaw,
+              durationMs: Date.now() - started,
+            },
+            null,
+            2,
+          ),
+        );
+        if (stats.fetched === 0 || stats.missingFields.length) {
+          failed = true;
+          console.error(
+            `FAIL ${code}: fetched=${stats.fetched} missingFields=${stats.missingFields.join(",")}`,
+          );
+        }
+      } else {
+        console.error(`Unknown signal city: ${code}`);
+        failed = true;
+      }
+    } catch (err) {
+      failed = true;
+      console.error(
+        `FAIL ${code}:`,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+
+  if (failed) process.exit(1);
+}
+
 async function commercialAudit() {
   const { auditPermits, formatAuditMarkdown } = await import(
     "@/lib/data/commercial-audit"
@@ -408,11 +518,107 @@ async function commercialAudit() {
         sourceDataset: "nj-dca-w9se-dmra",
       },
     ],
+    nassau: [
+      {
+        id: "na1",
+        address: "20 E Park Ave",
+        latitude: 40.5884,
+        longitude: -73.66326,
+        occupancy: "Commercial",
+        buildingType: "Restaurant",
+        description: "SHORE HOUSE — Restaurant — Signal: NY SLA",
+        permitType: "New business signal",
+        sourceDataset: "ny-sla-licenses",
+      },
+      {
+        id: "na2",
+        address: "12 Oak St",
+        latitude: 40.7,
+        longitude: -73.6,
+        occupancy: "Residential",
+        buildingType: "Home",
+        description: "Home wine — Farm winery home",
+        permitType: "New business signal",
+        sourceDataset: "ny-sla-licenses",
+      },
+    ],
+    suffolk: [
+      {
+        id: "su1",
+        address: "100 Main St",
+        latitude: 40.85,
+        longitude: -73.1,
+        occupancy: "Commercial",
+        buildingType: "Restaurant",
+        description: "Signal: NY SLA Restaurant",
+        permitType: "New business signal",
+        sourceDataset: "ny-sla-licenses",
+      },
+      {
+        id: "su2",
+        address: "9 Mystery",
+        latitude: 40.85,
+        longitude: -73.1,
+        description: "Unknown use",
+        permitType: "New business signal",
+        sourceDataset: "ny-sla-licenses",
+      },
+    ],
+    westchester: [
+      {
+        id: "we1",
+        address: "200 Main St",
+        latitude: 41.03,
+        longitude: -73.76,
+        occupancy: "Commercial",
+        buildingType: "Bar",
+        description: "Signal: NY SLA Bar",
+        permitType: "New business signal",
+        sourceDataset: "ny-sla-licenses",
+      },
+      {
+        id: "we2",
+        address: "12 Residential Ln",
+        latitude: 41.03,
+        longitude: -73.76,
+        occupancy: "1 Family",
+        buildingType: "1 Family",
+        description: "Homeowner work",
+        permitType: "New business signal",
+        sourceDataset: "ny-sla-licenses",
+      },
+    ],
+    fairfield_ct: [
+      {
+        id: "ct1",
+        address: "200 Atlantic St",
+        latitude: 41.05,
+        longitude: -73.54,
+        occupancy: "Commercial",
+        buildingType: "Commercial",
+        description: "Signal: CT liquor permit",
+        permitType: "New business signal",
+        sourceDataset: "ct-liquor-permits",
+      },
+      {
+        id: "ct2",
+        address: "PO BOX 68",
+        latitude: 41.05,
+        longitude: -73.54,
+        occupancy: "Residential",
+        buildingType: "Home",
+        description: "Home-based",
+        permitType: "New business signal",
+        sourceDataset: "ct-liquor-permits",
+      },
+    ],
   };
 
   const cities = cityFilter
     ? [cityFilter]
-    : Object.keys(fixtures);
+    : [
+        ...Object.keys(fixtures),
+      ];
 
   const {
     fetchSocrataRows,
@@ -425,10 +631,71 @@ async function commercialAudit() {
     mapChicagoRow,
     arcGisDateLiteral,
   } = await import("@/lib/cities/fetch");
+  const {
+    mapNySlaRowToRaw,
+    mapCtLiquorRowToRaw,
+    NY_SLA_URL,
+    CT_LIQUOR_URL,
+  } = await import("@/lib/sources/business-signals");
 
   async function liveRaw(city: string): Promise<Raw[] | null> {
     const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
     try {
+      if (
+        city === "nassau" ||
+        city === "suffolk" ||
+        city === "westchester"
+      ) {
+        const county =
+          city === "nassau"
+            ? "Nassau"
+            : city === "suffolk"
+              ? "Suffolk"
+              : "Westchester";
+        const since24 = new Date(Date.now() - 24 * 30 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        const rows = await fetchSocrataRows(
+          NY_SLA_URL,
+          {
+            $order: "originalissuedate DESC",
+            $where: `premisescounty='${county}' AND originalissuedate >= '${since24}'`,
+          },
+          { limit: 200, throwOnError: true },
+        );
+        const out: Raw[] = [];
+        for (const row of rows) {
+          const geo = row.georeference as
+            | { coordinates?: [number, number] }
+            | undefined;
+          const lng = Number(geo?.coordinates?.[0]);
+          const lat = Number(geo?.coordinates?.[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+          const mapped = mapNySlaRowToRaw(row, city, { lat, lng });
+          if (mapped) out.push(mapped);
+        }
+        return out;
+      }
+      if (city === "fairfield_ct") {
+        const rows = await fetchSocrataRows(
+          CT_LIQUOR_URL,
+          {
+            $where:
+              "upper(status)='ACTIVE' AND upper(permit_city) like '%STAMFORD%'",
+          },
+          { limit: 200, throwOnError: true },
+        );
+        const out: Raw[] = [];
+        for (const row of rows) {
+          // Audit uses mapped fields; coords are placeholders when geocode skipped
+          const mapped = mapCtLiquorRowToRaw(row, {
+            lat: 41.05,
+            lng: -73.54,
+          });
+          if (mapped) out.push(mapped);
+        }
+        return out;
+      }
       if (city === "seattle") {
         const rows = await fetchSocrataRows(
           "https://data.seattle.gov/resource/76t5-zqzr.json",
@@ -596,10 +863,11 @@ async function main() {
     !isDatabaseConfigured() &&
     !hasFlag("--diagnose") &&
     !hasFlag("--funnel") &&
-    !hasFlag("--commercial-audit")
+    !hasFlag("--commercial-audit") &&
+    !hasFlag("--diagnose-signals")
   ) {
     console.error(
-      "[sync-city] DATABASE_URL is required (except --diagnose / --funnel / --commercial-audit).",
+      "[sync-city] DATABASE_URL is required (except --diagnose / --funnel / --commercial-audit / --diagnose-signals).",
     );
     process.exit(1);
   }
@@ -614,6 +882,11 @@ async function main() {
     return;
   }
 
+  if (hasFlag("--diagnose-signals")) {
+    await diagnoseSignals();
+    return;
+  }
+
   if (hasFlag("--commercial-audit")) {
     await commercialAudit();
     return;
@@ -624,21 +897,32 @@ async function main() {
 
   if (!city && !all) {
     console.error(
-      "Usage: npm run sync:cities -- --city=<code> | --all | --diagnose | --funnel | --commercial-audit",
+      "Usage: npm run sync:cities -- --city=<code> | --all | --diagnose | --funnel | --commercial-audit | --diagnose-signals",
     );
     process.exit(1);
   }
 
   if (all) {
-    const codes = PICKER_CITIES.filter((c) => c.served && c.cityCode).map(
-      (c) => c.cityCode as CityCode,
-    );
+    const signalCodes = ["nassau", "suffolk", "westchester", "fairfield_ct"] as CityCode[];
+    const codes = [
+      ...PICKER_CITIES.filter((c) => c.served && c.cityCode).map(
+        (c) => c.cityCode as CityCode,
+      ),
+      ...signalCodes,
+    ];
+    // de-dupe
+    const seen = new Set<string>();
+    const unique = codes.filter((c) => {
+      if (seen.has(c)) return false;
+      seen.add(c);
+      return true;
+    });
     // NYC first, then metros, then NJ (slow).
     const nj = new Set(Object.keys(NJ_DCA_SOURCES));
     const ordered = [
-      ...codes.filter((c) => c === "nyc"),
-      ...codes.filter((c) => c !== "nyc" && !nj.has(c)),
-      ...codes.filter((c) => nj.has(c)),
+      ...unique.filter((c) => c === "nyc"),
+      ...unique.filter((c) => c !== "nyc" && !nj.has(c)),
+      ...unique.filter((c) => nj.has(c)),
     ];
     for (const c of ordered) {
       try {

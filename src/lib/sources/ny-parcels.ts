@@ -1,7 +1,6 @@
 /**
  * NYS Tax Parcels (public FeatureServer) — commercial property-class filter.
- * PROP_CLASS 4xx commercial, 5xx recreation/entertainment, 6xx community,
- * 7xx industrial. 1xx/2xx residential are dropped.
+ * PROP_CLASS 4xx–8xx kept. Point-in-polygon with 30 m distance fallback.
  *
  * Note: Nassau County is currently absent from this public extract (count=0).
  */
@@ -27,6 +26,7 @@ type CacheFile = {
 const CACHE_PATH = path.join(process.cwd(), "data", "ny-parcel-cache.json");
 
 let mem: CacheFile | null = null;
+let serviceHealthy: boolean | null = null;
 
 function cacheKey(lat: number, lng: number): string {
   return `${lat.toFixed(5)},${lng.toFixed(5)}`;
@@ -46,8 +46,6 @@ export function isCommercialPropClass(propClass: string | null | undefined): boo
   if (!c) return false;
   const n = Number.parseInt(c, 10);
   if (!Number.isFinite(n)) return false;
-  // 400–499 commercial; 500–599 recreation; 600–699 community services;
-  // 700–799 industrial; 800–899 public services (keep parking/utilities lightly)
   return n >= 400 && n < 900;
 }
 
@@ -71,23 +69,43 @@ export async function flushParcelCache(): Promise<void> {
   await fs.writeFile(CACHE_PATH, JSON.stringify(mem), "utf8");
 }
 
+/** Probe the public parcel layer; throws if unreachable. */
+export async function assertNyParcelService(): Promise<void> {
+  if (serviceHealthy === true) return;
+  const url = `${LAYER}/query?where=1%3D1&returnCountOnly=true&f=json`;
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) {
+    throw new Error(
+      `NYS tax parcel service HTTP ${res.status} — refusing to drop all Suffolk/Westchester points silently`,
+    );
+  }
+  const body = (await res.json()) as { count?: number; error?: unknown };
+  if (body.error || typeof body.count !== "number") {
+    throw new Error(
+      `NYS tax parcel service unhealthy: ${JSON.stringify(body).slice(0, 200)}`,
+    );
+  }
+  serviceHealthy = true;
+}
+
 export async function lookupNyParcel(
   lat: number,
   lng: number,
-  opts?: { skipNetwork?: boolean },
+  opts?: { skipNetwork?: boolean; distanceMeters?: number },
 ): Promise<ParcelHit | null> {
   const cache = await loadCache();
   const key = cacheKey(lat, lng);
   if (key in cache.entries) return cache.entries[key] ?? null;
   if (opts?.skipNetwork) return null;
 
+  const distance = opts?.distanceMeters ?? 30;
   const { x, y } = toWebMercator(lng, lat);
   const url = new URL(`${LAYER}/query`);
   url.searchParams.set("geometry", `${x},${y}`);
   url.searchParams.set("geometryType", "esriGeometryPoint");
   url.searchParams.set("inSR", "3857");
   url.searchParams.set("spatialRel", "esriSpatialRelIntersects");
-  url.searchParams.set("distance", "40");
+  url.searchParams.set("distance", String(distance));
   url.searchParams.set("units", "esriSRUnit_Meter");
   url.searchParams.set(
     "outFields",
@@ -102,10 +120,10 @@ export async function lookupNyParcel(
       headers: { Accept: "application/json" },
     });
     if (!res.ok) {
-      cache.entries[key] = null;
-      return null;
+      throw new Error(`NYS parcel query HTTP ${res.status}`);
     }
     const body = (await res.json()) as {
+      error?: unknown;
       features?: Array<{
         attributes?: {
           PROP_CLASS?: string;
@@ -114,12 +132,14 @@ export async function lookupNyParcel(
         };
       }>;
     };
+    if (body.error) {
+      throw new Error(`NYS parcel query error: ${JSON.stringify(body.error)}`);
+    }
     const features = body.features || [];
     if (!features.length) {
       cache.entries[key] = null;
       return null;
     }
-    // Prefer a commercial parcel when multiple intersect the buffer
     const ranked = [...features].sort((a, b) => {
       const ac = isCommercialPropClass(a.attributes?.PROP_CLASS) ? 0 : 1;
       const bc = isCommercialPropClass(b.attributes?.PROP_CLASS) ? 0 : 1;
@@ -135,8 +155,8 @@ export async function lookupNyParcel(
     };
     cache.entries[key] = hit;
     return hit;
-  } catch {
-    cache.entries[key] = null;
-    return null;
+  } catch (err) {
+    serviceHealthy = false;
+    throw err;
   }
 }

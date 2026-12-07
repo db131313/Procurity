@@ -20,6 +20,14 @@ export type CitySyncEntry = {
   remaining?: number;
   /** Standard-contract drop reasons from the last normalize pass. */
   dropped?: Record<string, number> | null;
+  /** Signal / diagnose run metrics */
+  fetched?: number | null;
+  geocoded?: number | null;
+  geocodeMiss?: number | null;
+  parcelKept?: number | null;
+  parcelDropped?: number | null;
+  durationMs?: number | null;
+  reason?: string | null;
 };
 
 export type CitySyncMap = Record<string, CitySyncEntry>;
@@ -90,6 +98,27 @@ export async function recordCitySync(
       entry.dropped !== undefined
         ? entry.dropped
         : (prev?.dropped ?? null),
+    fetched:
+      entry.fetched !== undefined ? entry.fetched : (prev?.fetched ?? null),
+    geocoded:
+      entry.geocoded !== undefined ? entry.geocoded : (prev?.geocoded ?? null),
+    geocodeMiss:
+      entry.geocodeMiss !== undefined
+        ? entry.geocodeMiss
+        : (prev?.geocodeMiss ?? null),
+    parcelKept:
+      entry.parcelKept !== undefined
+        ? entry.parcelKept
+        : (prev?.parcelKept ?? null),
+    parcelDropped:
+      entry.parcelDropped !== undefined
+        ? entry.parcelDropped
+        : (prev?.parcelDropped ?? null),
+    durationMs:
+      entry.durationMs !== undefined
+        ? entry.durationMs
+        : (prev?.durationMs ?? null),
+    reason: entry.reason !== undefined ? entry.reason : (prev?.reason ?? null),
   };
 
   if (isDatabaseConfigured()) {

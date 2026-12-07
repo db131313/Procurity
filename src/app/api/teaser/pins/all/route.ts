@@ -1,14 +1,12 @@
 import { after, NextResponse } from "next/server";
-import { PICKER_CITIES } from "@/lib/cities/picker";
 import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import { projectTeaserLabel } from "@/lib/cities/teaser-label";
+import { resolvePickerCities } from "@/lib/cities/live-served";
 import { listProjects } from "@/lib/db/store";
 import { ensureMapDataFresh } from "@/lib/map/ensure-fresh";
 import { isCommercialProject } from "@/lib/marketing/commercial";
 
 export const dynamic = "force-dynamic";
-
-const SERVED = PICKER_CITIES.filter((c) => c.served && c.cityCode);
 
 function round4(n: number) {
   return Math.round(n * 10000) / 10000;
@@ -16,9 +14,7 @@ function round4(n: number) {
 
 /**
  * Public home swarm pin feed — compact fields only for every served city.
- * One listProjects() call (no per-city loop). Cached 5 minutes.
- * Pass ?commercial=1 to keep only commercial / mixed-use projects.
- * Freshness sync runs in `after()` so the response can return first.
+ * Served flags for signal areas come from live DB counts (≥25).
  */
 export async function GET(request: Request) {
   after(() => {
@@ -29,6 +25,9 @@ export async function GET(request: Request) {
 
   const commercialOnly =
     new URL(request.url).searchParams.get("commercial") === "1";
+
+  const picker = await resolvePickerCities();
+  const SERVED = picker.filter((c) => c.served && c.cityCode);
 
   const byCityCode = new Map(
     SERVED.map((c) => [c.cityCode as string, c] as const),

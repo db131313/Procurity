@@ -32,11 +32,25 @@ const NJ_CITIES = new Set<CityCode>([
   "somerset",
 ]);
 
-/** Every picker city that is served with a live cityCode. */
+/** Every picker city that is served with a live cityCode (static baseline). */
 export function servedCityCodes(): CityCode[] {
   return PICKER_CITIES.filter((c) => c.served && c.cityCode).map(
     (c) => c.cityCode as CityCode,
   );
+}
+
+/** Include signal areas that already have rows so they stay fresh. */
+async function activeCityCodes(): Promise<CityCode[]> {
+  const { DYNAMIC_SERVED_CITIES, MIN_SERVED_LOCATIONS } = await import(
+    "@/lib/cities/live-served"
+  );
+  const base = servedCityCodes();
+  const { byCity } = await cityCounts();
+  const dynamic: CityCode[] = [];
+  for (const code of DYNAMIC_SERVED_CITIES) {
+    if ((byCity.get(code) ?? 0) >= MIN_SERVED_LOCATIONS) dynamic.push(code);
+  }
+  return [...new Set([...base, ...dynamic])];
 }
 
 function sourceForCity(city: CityCode): DataSource | null {
@@ -97,7 +111,7 @@ export async function peekMapFreshness(): Promise<{
   const meta = await getSyncMeta();
   const stale = isStale(meta.lastSyncAt);
   const { total, byCity } = await cityCounts();
-  const active = servedCityCodes();
+  const active = await activeCityCodes();
   const missing = active.filter(
     (c) => (byCity.get(c) ?? 0) < MIN_CITY_ROWS,
   );
@@ -189,9 +203,10 @@ export async function ensureMapDataFresh(): Promise<EnsureFreshResult> {
   const started = Date.now();
   try {
     // Prefer filling missing / low-count cities; on empty/stale also include them.
+    const active = await activeCityCodes();
     const toSync = missing.length
       ? missing
-      : servedCityCodes().filter((c) => (peek.counts[c] ?? 0) < MIN_CITY_ROWS);
+      : active.filter((c) => (peek.counts[c] ?? 0) < MIN_CITY_ROWS);
 
     // If still empty of work but stale, re-sync a small core set.
     const queue =

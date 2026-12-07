@@ -12,6 +12,8 @@ export type PickerCity = {
   /** Maps to CityCode when we serve live permit data */
   cityCode: CityCode | null;
   served: boolean;
+  /** Shown when served is false (or dynamic served fails the 25-row bar). */
+  comingSoonReason?: string;
   /** Rough map center for teaser camera */
   center: [number, number];
   zoom: number;
@@ -151,7 +153,9 @@ export const PICKER_CITIES: PickerCity[] = [
     shortLabel: "Westchester",
     state: "NY",
     cityCode: "westchester",
-    served: true,
+    served: false,
+    comingSoonReason:
+      "Permit data is published by individual towns; showing NY SLA new-business signals after sync (≥25 commercial locations).",
     center: [-73.8, 41.1],
     zoom: 10.5,
     region: NY_METRO_REGION,
@@ -163,7 +167,9 @@ export const PICKER_CITIES: PickerCity[] = [
     shortLabel: "Nassau",
     state: "NY",
     cityCode: "nassau",
-    served: true,
+    served: false,
+    comingSoonReason:
+      "Permit data for Nassau County is published by individual towns; showing new-business signals only after sync (≥25 locations).",
     center: [-73.59, 40.73],
     zoom: 10.5,
     region: NY_METRO_REGION,
@@ -175,7 +181,9 @@ export const PICKER_CITIES: PickerCity[] = [
     shortLabel: "Suffolk",
     state: "NY",
     cityCode: "suffolk",
-    served: true,
+    served: false,
+    comingSoonReason:
+      "Permit data for Suffolk County is published by individual towns; showing new-business signals only after sync (≥25 locations).",
     center: [-73.2, 40.8],
     zoom: 9.5,
     region: NY_METRO_REGION,
@@ -223,7 +231,9 @@ export const PICKER_CITIES: PickerCity[] = [
     shortLabel: "Stamford",
     state: "CT",
     cityCode: "fairfield_ct",
-    served: true,
+    served: false,
+    comingSoonReason:
+      "Stamford building permits stay on the town portal; CT open liquor signals (gwv2-eswx) show after sync (≥25 commercial locations).",
     center: [-73.54, 41.05],
     zoom: 11,
     region: NY_METRO_REGION,
@@ -423,6 +433,14 @@ export const PICKER_CITIES: PickerCity[] = [
 
 export const DEFAULT_CITY_ID = "nyc";
 
+/** Signal areas: static served=false until live counts clear the ≥25 bar. */
+export const DYNAMIC_SERVED_CITY_CODES = new Set<CityCode>([
+  "nassau",
+  "suffolk",
+  "westchester",
+  "fairfield_ct",
+]);
+
 export function getPickerCity(id: string | null | undefined): PickerCity | null {
   if (!id) return null;
   const key = id.trim().toLowerCase().replace(/\s+/g, "_");
@@ -436,7 +454,10 @@ export function resolveCityCode(
   id: string | null | undefined,
 ): CityCode | null {
   const city = getPickerCity(id);
-  return city?.served ? city.cityCode : null;
+  if (!city?.cityCode) return null;
+  // Dynamic signal areas keep a cityCode even while "Coming soon".
+  if (DYNAMIC_SERVED_CITY_CODES.has(city.cityCode)) return city.cityCode;
+  return city.served ? city.cityCode : null;
 }
 
 /** Cookie / query key for the user's chosen city. */
