@@ -157,6 +157,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     initialProjects.length ? initialProjects.length : null,
   );
   const [pinsTruncated, setPinsTruncated] = useState(false);
+  const [thinnedAreas, setThinnedAreas] = useState<string[]>([]);
   const boot = initialSelection(initialCity);
   const [activeCities, setActiveCities] = useState<string[]>(boot.cityCodes);
   const [activePickerIds, setActivePickerIds] = useState<string[]>(
@@ -370,6 +371,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
           pins?: MapProject[];
           totalMatched?: number;
           truncated?: boolean;
+          byCity?: Record<string, { total: number; returned: number }>;
         };
         if (gen !== fetchGen.current) return;
         if (Array.isArray(data.pins)) {
@@ -380,6 +382,18 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
               : data.pins.length,
           );
           setPinsTruncated(Boolean(data.truncated));
+          const thinned: string[] = [];
+          if (data.byCity) {
+            for (const [code, stats] of Object.entries(data.byCity)) {
+              if (stats.returned < stats.total) {
+                const label =
+                  getPickerCity(code)?.shortLabel ||
+                  code.replace(/_/g, " ");
+                thinned.push(label);
+              }
+            }
+          }
+          setThinnedAreas(thinned);
         }
       })
       .catch(() => {
@@ -637,7 +651,20 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       type: "circle",
       source: sourceId,
       paint: {
-        "circle-radius": 12,
+        // Keep low-score signal pins visible when zoomed out (≥6px).
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          8,
+          8,
+          10,
+          12,
+          12,
+          14,
+          14,
+        ],
         "circle-color": ["get", "color"],
         "circle-opacity": 0.22,
       },
@@ -648,7 +675,19 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       type: "circle",
       source: sourceId,
       paint: {
-        "circle-radius": 8,
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          6,
+          8,
+          7,
+          12,
+          8,
+          14,
+          9,
+        ],
         "circle-color": ["get", "color"],
         "circle-stroke-width": 2,
         "circle-stroke-color": "#0B0D0E",
@@ -923,13 +962,21 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         role="application"
       />
 
-      <div className="pointer-events-none absolute left-3 top-3 z-30 md:left-5 md:top-4">
-        <p className="rounded-full border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
+      <div className="pointer-events-none absolute left-3 top-3 z-30 flex max-w-[min(100%-1.5rem,22rem)] flex-col gap-1.5 md:left-5 md:top-4">
+        <p className="rounded-[2px] border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
           {cityBadgeLabel}
           {pinCount != null ? ` · ${pinCount.toLocaleString()} in view` : ""}
-          {pinsTruncated ? " · top scores" : ""}
+          {pinsTruncated ? " · fair sample" : ""}
           {pinsRefreshing ? " · updating…" : ""}
         </p>
+        {thinnedAreas.length > 0 ? (
+          <p className="rounded-[2px] border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-semibold text-slate shadow-sm backdrop-blur">
+            Zoom in for more pins in{" "}
+            {thinnedAreas.length <= 3
+              ? thinnedAreas.join(", ")
+              : `${thinnedAreas.slice(0, 2).join(", ")} +${thinnedAreas.length - 2}`}
+          </p>
+        ) : null}
       </div>
 
       {pinsLoading && projects.length === 0 && (

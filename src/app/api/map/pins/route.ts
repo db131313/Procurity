@@ -81,6 +81,7 @@ export async function GET(request: Request) {
       count: result.pins.length,
       totalMatched: result.totalMatched,
       truncated: result.truncated,
+      byCity: result.byCity,
       elapsedMs: Date.now() - started,
       zipFiltered: Array.isArray(zipCodes),
       pins: result.pins,

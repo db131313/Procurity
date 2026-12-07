@@ -2,10 +2,21 @@
  * Lightweight map pin queries — only fields the map needs.
  * Supports city + optional viewport bbox so we don't ship every metro on every load.
  * Optional zipCodes filters pins for starter/growth/trial allowlists.
+ *
+ * Multi-city viewports use fair per-area quotas so NYC cannot starve
+ * Long Island / Westchester / Stamford (and other smaller metros).
  */
 
 import { isDatabaseConfigured } from "@/lib/db/prisma";
 import type { ProjectPhase, ScoreConfidence, TradeScores } from "@/lib/db/types";
+import {
+  allocateCityQuotas,
+  thinPinsByGrid,
+} from "@/lib/map/pin-fairness";
+import {
+  MAP_PIN_DEFAULT_LIMIT,
+  MAP_PIN_MAX_LIMIT,
+} from "@/lib/map/pin-limits";
 
 export type MapPinRow = {
   id: string;
@@ -42,15 +53,37 @@ export type MapPinQuery = {
   zipCodes?: string[];
 };
 
-import {
-  MAP_PIN_DEFAULT_LIMIT,
-  MAP_PIN_MAX_LIMIT,
-} from "@/lib/map/pin-limits";
+export type CityPinStats = { total: number; returned: number };
+
+export type MapPinResult = {
+  pins: MapPinRow[];
+  truncated: boolean;
+  totalMatched: number;
+  byCity: Record<string, CityPinStats>;
+};
 
 export { MAP_PIN_DEFAULT_LIMIT, MAP_PIN_MAX_LIMIT };
 
 const DEFAULT_LIMIT = MAP_PIN_DEFAULT_LIMIT;
 const MAX_LIMIT = MAP_PIN_MAX_LIMIT;
+
+const PIN_SELECT = {
+  id: true,
+  city: true,
+  latitude: true,
+  longitude: true,
+  score: true,
+  scoreConfidence: true,
+  tradeScores: true,
+  address: true,
+  estValueLow: true,
+  estValueHigh: true,
+  buyingWindowEstimate: true,
+  phase: true,
+  borough: true,
+  updatedAt: true,
+  zip: true,
+} as const;
 
 function defaultTrades(score: number): TradeScores {
   return {
@@ -62,11 +95,55 @@ function defaultTrades(score: number): TradeScores {
   };
 }
 
-export async function listMapPins(opts: MapPinQuery = {}): Promise<{
-  pins: MapPinRow[];
-  truncated: boolean;
-  totalMatched: number;
-}> {
+function mapRow(r: {
+  id: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  score: number;
+  scoreConfidence: string | null;
+  tradeScores: unknown;
+  address: string;
+  estValueLow: number;
+  estValueHigh: number;
+  buyingWindowEstimate: string;
+  phase: string;
+  borough: string | null;
+  updatedAt: Date | string;
+  zip: string | null;
+}): MapPinRow {
+  const score = r.score;
+  const tradeScores =
+    (r.tradeScores as TradeScores | null) ?? defaultTrades(score);
+  return {
+    id: r.id,
+    city: r.city,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    score,
+    scoreConfidence: (r.scoreConfidence as ScoreConfidence) || "medium",
+    tradeScores,
+    address: r.address,
+    estValueLow: r.estValueLow,
+    estValueHigh: r.estValueHigh,
+    buyingWindowEstimate: r.buyingWindowEstimate,
+    phase: r.phase as ProjectPhase,
+    borough: r.borough,
+    updatedAt:
+      typeof r.updatedAt === "string"
+        ? r.updatedAt
+        : r.updatedAt.toISOString(),
+    zip: r.zip,
+  };
+}
+
+function emptyByCity(): Record<string, CityPinStats> {
+  return {};
+}
+
+export async function listMapPins(
+  opts: MapPinQuery = {},
+): Promise<MapPinResult> {
   const limit = Math.min(opts.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
 
   if (isDatabaseConfigured()) {
@@ -75,7 +152,74 @@ export async function listMapPins(opts: MapPinQuery = {}): Promise<{
   return listMapPinsFile(opts, limit);
 }
 
-async function listMapPinsFile(opts: MapPinQuery, limit: number) {
+/** Exported for unit tests (file-store path uses the same helper). */
+export function applyFairSelection(
+  items: MapPinRow[],
+  limit: number,
+): MapPinResult {
+  const totalMatched = items.length;
+  if (!items.length) {
+    return {
+      pins: [],
+      truncated: false,
+      totalMatched: 0,
+      byCity: emptyByCity(),
+    };
+  }
+
+  const counts = new Map<string, number>();
+  const byCityItems = new Map<string, MapPinRow[]>();
+  for (const p of items) {
+    counts.set(p.city, (counts.get(p.city) ?? 0) + 1);
+    const list = byCityItems.get(p.city) ?? [];
+    list.push(p);
+    byCityItems.set(p.city, list);
+  }
+
+  const cityKeys = [...counts.keys()];
+  const byCity: Record<string, CityPinStats> = {};
+
+  // Single city (or tiny set) — keep prior score-first behaviour with optional thin.
+  if (cityKeys.length <= 1) {
+    const city = cityKeys[0] ?? "unknown";
+    const thinned = thinPinsByGrid(items, limit);
+    byCity[city] = { total: totalMatched, returned: thinned.length };
+    return {
+      pins: thinned,
+      truncated: totalMatched > thinned.length,
+      totalMatched,
+      byCity,
+    };
+  }
+
+  const quotas = allocateCityQuotas(
+    [...counts.entries()].map(([city, count]) => ({ city, count })),
+    limit,
+  );
+
+  const selected: MapPinRow[] = [];
+  for (const [city, quota] of quotas) {
+    const pool = byCityItems.get(city) ?? [];
+    const picked = thinPinsByGrid(pool, quota);
+    byCity[city] = { total: pool.length, returned: picked.length };
+    selected.push(...picked);
+  }
+
+  // Stable overall order: score desc (UI still ranks hot pins first)
+  selected.sort((a, b) => b.score - a.score);
+
+  return {
+    pins: selected,
+    truncated: totalMatched > selected.length,
+    totalMatched,
+    byCity,
+  };
+}
+
+async function listMapPinsFile(
+  opts: MapPinQuery,
+  limit: number,
+): Promise<MapPinResult> {
   const { listProjects } = await import("@/lib/db/store");
   const cityFilter =
     opts.cities && opts.cities.length > 1
@@ -100,34 +244,32 @@ async function listMapPinsFile(opts: MapPinQuery, limit: number) {
         p.latitude <= n,
     );
   }
-  // Highest Buy Score first when capping dense viewports
-  items = [...items].sort((a, b) => b.score - a.score);
-  const totalMatched = items.length;
-  const slice = items.slice(0, limit);
-  return {
-    pins: slice.map((p) => ({
-      id: p.id,
-      city: p.city,
-      latitude: p.latitude,
-      longitude: p.longitude,
-      score: p.score,
-      scoreConfidence: p.scoreConfidence,
-      tradeScores: p.tradeScores ?? defaultTrades(p.score),
-      address: p.address,
-      estValueLow: p.estValueLow,
-      estValueHigh: p.estValueHigh,
-      buyingWindowEstimate: p.buyingWindowEstimate,
-      phase: p.phase,
-      borough: p.borough,
-      updatedAt: p.updatedAt,
-      zip: p.zip,
-    })),
-    truncated: totalMatched > limit,
-    totalMatched,
-  };
+
+  const rows: MapPinRow[] = items.map((p) => ({
+    id: p.id,
+    city: p.city,
+    latitude: p.latitude,
+    longitude: p.longitude,
+    score: p.score,
+    scoreConfidence: p.scoreConfidence,
+    tradeScores: p.tradeScores ?? defaultTrades(p.score),
+    address: p.address,
+    estValueLow: p.estValueLow,
+    estValueHigh: p.estValueHigh,
+    buyingWindowEstimate: p.buyingWindowEstimate,
+    phase: p.phase,
+    borough: p.borough,
+    updatedAt: p.updatedAt,
+    zip: p.zip,
+  }));
+
+  return applyFairSelection(rows, limit);
 }
 
-async function listMapPinsPrisma(opts: MapPinQuery, limit: number) {
+async function listMapPinsPrisma(
+  opts: MapPinQuery,
+  limit: number,
+): Promise<MapPinResult> {
   const { getPrisma } = await import("@/lib/db/prisma");
   const prisma = getPrisma();
   const where: Record<string, unknown> = {};
@@ -144,56 +286,81 @@ async function listMapPinsPrisma(opts: MapPinQuery, limit: number) {
     where.latitude = { gte: s, lte: n };
   }
 
-  const [totalMatched, rows] = await Promise.all([
-    prisma.project.count({ where }),
-    prisma.project.findMany({
+  const groups = await prisma.project.groupBy({
+    by: ["city"],
+    where,
+    _count: { _all: true },
+  });
+  const counts = groups.map((g) => ({
+    city: g.city,
+    count: g._count._all,
+  }));
+  const totalMatched = counts.reduce((s, c) => s + c.count, 0);
+
+  if (totalMatched === 0) {
+    return {
+      pins: [],
+      truncated: false,
+      totalMatched: 0,
+      byCity: emptyByCity(),
+    };
+  }
+
+  // One city → fetch top scores (with slight over-fetch for grid thin).
+  if (counts.length === 1) {
+    const city = counts[0]!.city;
+    const fetchTake = Math.min(counts[0]!.count, Math.max(limit * 3, limit));
+    const rows = await prisma.project.findMany({
       where,
       orderBy: { score: "desc" },
-      take: limit,
-      select: {
-        id: true,
-        city: true,
-        latitude: true,
-        longitude: true,
-        score: true,
-        scoreConfidence: true,
-        tradeScores: true,
-        address: true,
-        estValueLow: true,
-        estValueHigh: true,
-        buyingWindowEstimate: true,
-        phase: true,
-        borough: true,
-        updatedAt: true,
-        zip: true,
-      },
-    }),
-  ]);
+      take: fetchTake,
+      select: PIN_SELECT,
+    });
+    const mapped = rows.map(mapRow);
+    const picked = thinPinsByGrid(mapped, limit);
+    return {
+      pins: picked,
+      truncated: totalMatched > picked.length,
+      totalMatched,
+      byCity: { [city]: { total: totalMatched, returned: picked.length } },
+    };
+  }
 
-  return {
-    pins: rows.map((r) => {
-      const score = r.score;
-      const tradeScores =
-        (r.tradeScores as TradeScores | null) ?? defaultTrades(score);
-      return {
-        id: r.id,
-        city: r.city,
-        latitude: r.latitude,
-        longitude: r.longitude,
-        score,
-        scoreConfidence: (r.scoreConfidence as ScoreConfidence) || "medium",
-        tradeScores,
-        address: r.address,
-        estValueLow: r.estValueLow,
-        estValueHigh: r.estValueHigh,
-        buyingWindowEstimate: r.buyingWindowEstimate,
-        phase: r.phase as ProjectPhase,
-        borough: r.borough,
-        updatedAt: r.updatedAt.toISOString(),
-        zip: r.zip,
-      };
+  const quotas = allocateCityQuotas(counts, limit);
+  const byCity: Record<string, CityPinStats> = {};
+  const chunks = await Promise.all(
+    [...quotas.entries()].map(async ([city, quota]) => {
+      if (quota <= 0) {
+        byCity[city] = {
+          total: counts.find((c) => c.city === city)?.count ?? 0,
+          returned: 0,
+        };
+        return [] as MapPinRow[];
+      }
+      const cityCount = counts.find((c) => c.city === city)?.count ?? 0;
+      // Over-fetch for spatial thin, then cut to quota.
+      const fetchTake = Math.min(
+        cityCount,
+        Math.max(quota * 3, Math.min(quota + 200, 800)),
+      );
+      const rows = await prisma.project.findMany({
+        where: { ...where, city },
+        orderBy: { score: "desc" },
+        take: fetchTake,
+        select: PIN_SELECT,
+      });
+      const mapped = rows.map(mapRow);
+      const picked = thinPinsByGrid(mapped, quota);
+      byCity[city] = { total: cityCount, returned: picked.length };
+      return picked;
     }),
-    truncated: totalMatched > limit,
+  );
+
+  const pins = chunks.flat().sort((a, b) => b.score - a.score);
+  return {
+    pins,
+    truncated: totalMatched > pins.length,
     totalMatched,
+    byCity,
   };
 }

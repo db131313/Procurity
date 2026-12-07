@@ -411,7 +411,17 @@ export function HomeMapHero({
       source: "projects",
       filter: ["!", ["has", "point_count"]],
       paint: {
-        "circle-radius": 12,
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          8,
+          8,
+          10,
+          12,
+          12,
+        ],
         "circle-color": ["get", "color"],
         "circle-opacity": 0.22,
       },
@@ -422,7 +432,18 @@ export function HomeMapHero({
       source: "projects",
       filter: ["!", ["has", "point_count"]],
       paint: {
-        "circle-radius": 8,
+        // Signal / low-score pins stay visible when zoomed out (≥6px).
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          6,
+          8,
+          7,
+          12,
+          8,
+        ],
         "circle-color": ["get", "color"],
         "circle-stroke-width": 2,
         "circle-stroke-color": "#14171A",
