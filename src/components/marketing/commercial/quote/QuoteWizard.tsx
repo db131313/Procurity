@@ -182,14 +182,50 @@ function toggleIn<T extends string>(list: T[], value: T): T[] {
 export function QuoteWizard({ initialStyle }: Props) {
   const router = useRouter();
   const cardRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [draft, setDraft] = useState(() => emptyDraft(initialStyle));
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(() => {
+    if (typeof window === "undefined") return 1;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return 1;
+      const parsed = JSON.parse(raw) as { step?: 1 | 2 | 3 | 4; draft?: { signs?: unknown[] } };
+      // Customized signs land on the Signs step.
+      if (parsed.draft?.signs?.length && parsed.step) return parsed.step;
+      return 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [draft, setDraft] = useState(() => {
+    const base = emptyDraft(initialStyle);
+    if (typeof window === "undefined") return base;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw) as {
+        draft?: ReturnType<typeof emptyDraft>;
+      };
+      if (parsed.draft?.signs?.length) {
+        return { ...base, ...parsed.draft };
+      }
+    } catch {
+      /* ignore */
+    }
+    return base;
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [showResume, setShowResume] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
-      return Boolean(localStorage.getItem(DRAFT_KEY));
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw) as {
+        draft?: { signs?: unknown[]; name?: string };
+        step?: number;
+      };
+      // Don't prompt resume when we already hydrated a customize handoff.
+      if (parsed.draft?.signs?.length && !parsed.draft.name) return false;
+      return Boolean(parsed.draft);
     } catch {
       return false;
     }

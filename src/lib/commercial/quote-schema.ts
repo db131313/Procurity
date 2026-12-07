@@ -135,6 +135,21 @@ export const signSchema = z.object({
   heightAboveGround: z.string().trim().max(40).optional().default(""),
   powerNearby: z.enum(["yes", "no", "not_sure"]).optional().default("not_sure"),
   removeExisting: z.boolean().optional().default(false),
+  /** Customize-screen extras (all optional; admin + email show when present) */
+  fontStyle: z.string().trim().max(40).optional().default(""),
+  faceMaterial: z.string().trim().max(40).optional().default(""),
+  letterMount: z.string().trim().max(40).optional().default(""),
+  haloTemp: z.string().trim().max(20).optional().default(""),
+  baseMaterial: z.string().trim().max(40).optional().default(""),
+  faces: z.string().trim().max(8).optional().default(""),
+  foundation: z.boolean().optional().default(false),
+  shape: z.string().trim().max(40).optional().default(""),
+  bracketStyle: z.string().trim().max(40).optional().default(""),
+  retainerColor: z.string().trim().max(40).optional().default(""),
+  vinylType: z.string().trim().max(40).optional().default(""),
+  ada: z.boolean().optional().default(false),
+  notes: z.string().trim().max(800).optional().default(""),
+  customizedFrom: z.string().trim().max(80).optional().default(""),
 });
 
 export const quoteDraftSchema = z.object({
@@ -238,6 +253,20 @@ export function emptySign(
     heightAboveGround: "",
     powerNearby: "not_sure",
     removeExisting: false,
+    fontStyle: "",
+    faceMaterial: "",
+    letterMount: "",
+    haloTemp: "",
+    baseMaterial: "",
+    faces: "",
+    foundation: false,
+    shape: "",
+    bracketStyle: "",
+    retainerColor: "",
+    vinylType: "",
+    ada: false,
+    notes: "",
+    customizedFrom: "",
   };
 }
 
