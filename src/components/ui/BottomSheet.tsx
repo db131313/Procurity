@@ -118,20 +118,20 @@ export function BottomSheet({
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
+          {/* Black safe-area shell so Safari bottom chrome stays dark under light sheets */}
           <motion.div
             role="dialog"
             aria-modal
             data-pc-sheet={isPaper ? "project-public" : "project"}
             className={cn(
-              "fixed inset-x-0 z-50 mx-auto flex flex-col overflow-hidden",
-              isPaper
-                ? "border border-[#E7DFD0] bg-[#FBF7F0]"
-                : "bg-white shadow-2xl",
-              isFull
-                ? "bottom-0 max-h-[min(92dvh,900px)] max-w-xl rounded-t-[24px] pb-[env(safe-area-inset-bottom)] md:bottom-3 md:max-h-[min(90dvh,900px)] md:max-w-2xl"
-                : "bottom-0 max-w-lg rounded-t-[24px] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2",
+              "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-lg flex-col bg-[#0B0D0E] md:max-w-xl",
+              isFull && "md:bottom-3 md:max-w-2xl",
               className,
             )}
+            style={{
+              paddingBottom: "env(safe-area-inset-bottom, 0px)",
+              touchAction: "none",
+            }}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -147,35 +147,48 @@ export function BottomSheet({
             dragElastic={{ top: 0.04, bottom: 0.12 }}
             dragMomentum={false}
             onDragEnd={onDragEnd}
-            style={{ touchAction: "none" }}
           >
-            {/* Drag handle — outside the scroll region so it always receives gestures */}
             <div
-              className="relative z-20 flex shrink-0 cursor-grab touch-none flex-col items-center active:cursor-grabbing"
-              style={{ touchAction: "none" }}
-              onPointerDown={startDrag}
-              data-sheet-handle
-            >
-              <div className="flex w-full items-center justify-center pb-2 pt-3">
-                <div
-                  className={cn(
-                    "h-1.5 w-12 rounded-full",
-                    isPaper ? "bg-[#E7DFD0]" : "bg-line shadow-sm ring-1 ring-black/5",
-                  )}
-                />
-              </div>
-              <span className="sr-only">Drag down to close</span>
-            </div>
-
-            <div
-              ref={scrollRef}
               className={cn(
-                "relative min-h-0 flex-1 overscroll-contain",
-                isFull ? "overflow-y-auto" : "overflow-visible",
+                "flex max-h-[min(92dvh,900px)] flex-col overflow-hidden rounded-t-[24px]",
+                isPaper
+                  ? "border border-[#E7DFD0] bg-[#FBF7F0]"
+                  : "bg-white shadow-2xl",
+                isFull
+                  ? "md:max-h-[min(90dvh,900px)]"
+                  : "px-4 pt-2",
               )}
-              onPointerDown={onContentPointerDown}
             >
-              {children}
+              {/* Drag handle — outside the scroll region so it always receives gestures */}
+              <div
+                className="relative z-20 flex shrink-0 cursor-grab touch-none flex-col items-center active:cursor-grabbing"
+                style={{ touchAction: "none" }}
+                onPointerDown={startDrag}
+                data-sheet-handle
+              >
+                <div className="flex w-full items-center justify-center pb-2 pt-3">
+                  <div
+                    className={cn(
+                      "h-1.5 w-12 rounded-full",
+                      isPaper
+                        ? "bg-[#E7DFD0]"
+                        : "bg-line shadow-sm ring-1 ring-black/5",
+                    )}
+                  />
+                </div>
+                <span className="sr-only">Drag down to close</span>
+              </div>
+
+              <div
+                ref={scrollRef}
+                className={cn(
+                  "relative min-h-0 flex-1 overscroll-contain",
+                  isFull ? "overflow-y-auto" : "overflow-visible",
+                )}
+                onPointerDown={onContentPointerDown}
+              >
+                {children}
+              </div>
             </div>
           </motion.div>
         </>
