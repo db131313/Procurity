@@ -7,7 +7,7 @@
   left: 0;
   right: 0;
   top: 0;
-  height: calc(64px + var(--site-header-pad));
+  height: calc(var(--site-header-bar, 64px) + var(--site-header-pad));
   padding: var(--site-header-pad) 40px 0;
   display: flex;
   align-items: center;
@@ -36,7 +36,7 @@
 
 .root[data-state="top"] .logo,
 .root[data-state="top"] .dl a,
-.root[data-state="top"] .logoCommercial {
+.root[data-state="top"] .logoIq {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
@@ -64,10 +64,9 @@
   white-space: nowrap;
 }
 
-.logoCommercial {
+.logoIq {
   font-weight: 500;
   color: #fff;
-  margin-left: 0.28em;
 }
 
 .navCurrent {
@@ -389,12 +388,31 @@
     padding-right: 20px;
   }
 
+  .logo {
+    font-size: 17px;
+  }
+
   .dl {
     display: none;
   }
 
   .mobileActions {
     display: flex;
+  }
+
+  .quotePillMobile {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .ml2 a,
+  .ml2 button {
+    /* ~10% smaller than desktop clamp, keep 44px tap */
+    font-size: clamp(23px, 7vw, 28px);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   .burger {

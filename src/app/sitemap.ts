@@ -4,7 +4,10 @@ import { SITE_URL } from "@/lib/company";
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/",
-    "/commercial",
+    "/iq",
+    "/get-quote",
+    "/pricing",
+    "/how-it-works",
     "/signup",
     "/login",
     "/terms",
@@ -17,7 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return paths.map((path) => ({
     url: `${SITE_URL}${path === "/" ? "" : path}`,
     lastModified: now,
-    changeFrequency: path === "/" || path === "/commercial" ? "weekly" : "monthly",
-    priority: path === "/" ? 1 : path === "/commercial" ? 0.9 : 0.6,
+    changeFrequency:
+      path === "/" || path === "/iq" ? "weekly" : "monthly",
+    priority: path === "/" ? 1 : path === "/iq" ? 0.9 : 0.6,
   }));
 }

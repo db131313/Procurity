@@ -14,23 +14,26 @@ const instrument = Instrument_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.procurity.pro"),
-  title: "Procurity — Find your next job before anyone else does",
+  title: {
+    default: "Procurity | Signage done right, the first time",
+    template: "%s",
+  },
   description:
-    "See which new construction projects are ready to buy, who to contact, and go from lead to paid deposit in one place. Built for sales teams that sell to new construction.",
+    "Design, fabrication and installation for commercial signs — and Procurity IQ for construction-lead intelligence.",
   applicationName: "Procurity",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Procurity — Find your next job before anyone else does",
+    title: "Procurity | Signage done right, the first time",
     description:
-      "See which new construction projects are ready to buy, who to contact, and go from lead to paid deposit in one place.",
+      "Design, fabrication and installation for commercial signs — and Procurity IQ for construction-lead intelligence.",
     type: "website",
     url: "https://www.procurity.pro",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Procurity — Find your next job before anyone else does",
+    title: "Procurity | Signage done right, the first time",
     description:
-      "See which new construction projects are ready to buy, who to contact, and go from lead to paid deposit in one place.",
+      "Design, fabrication and installation for commercial signs — and Procurity IQ for construction-lead intelligence.",
   },
 
   manifest: "/manifest.webmanifest",

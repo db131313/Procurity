@@ -358,8 +358,8 @@ export function QuoteWizard({ initialStyle }: Props) {
                 We emailed you a copy. Expect a reply within one business day.
               </p>
               <p className={styles.ref}>{done.reference}</p>
-              <Link href="/commercial" className={styles.backLink}>
-                Back to Commercial
+              <Link href="/" className={styles.backLink}>
+                Back to Procurity
               </Link>
             </div>
           </div>
@@ -394,7 +394,7 @@ export function QuoteWizard({ initialStyle }: Props) {
                 <button
                   type="button"
                   className={styles.btnBack}
-                  onClick={() => router.push("/commercial")}
+                  onClick={() => router.push("/")}
                 >
                   Back
                 </button>

@@ -1,11 +1,11 @@
 {
-  "name": "Procurity",
-  "short_name": "Procurity",
+  "name": "Procurity IQ",
+  "short_name": "Procurity IQ",
   "description": "Find signage jobs before they need you.",
-  "start_url": "/",
+  "start_url": "/iq",
   "display": "standalone",
-  "background_color": "#0B1220",
-  "theme_color": "#0B0F19",
+  "background_color": "#0B0D0E",
+  "theme_color": "#0B0D0E",
   "orientation": "portrait",
   "icons": [
     {

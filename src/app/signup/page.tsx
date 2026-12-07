@@ -89,7 +89,7 @@ export default async function SignUpPage({ searchParams }: Props) {
           </div>
           <p className="mt-6 text-center text-sm text-slate">{trialSentence()}</p>
           <p className="mt-8 text-center text-sm text-slate">
-            <Link href={city ? `/teaser/${city}` : "/"} className="font-semibold text-purple">
+            <Link href={city ? `/teaser/${city}` : "/iq"} className="font-semibold text-purple">
               Back
             </Link>
           </p>

@@ -15,7 +15,7 @@ const OUT =
     : path.join(process.cwd(), "artifacts"));
 fs.mkdirSync(OUT, { recursive: true });
 
-const ROUTES = ["/", "/commercial", "/commercial/quote", "/pricing", "/login"];
+const ROUTES = ["/", "/iq", "/get-quote", "/pricing", "/login"];
 
 const results = [];
 function ok(name, detail = "") {

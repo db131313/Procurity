@@ -7,8 +7,14 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.loca.lt", "*.trycloudflare.com", "*.ngrok-free.app"],
   async redirects() {
     return [
-      { source: "/demo", destination: "/", permanent: false },
-      { source: "/demo/:path*", destination: "/", permanent: false },
+      { source: "/demo", destination: "/iq", permanent: false },
+      { source: "/demo/:path*", destination: "/iq", permanent: false },
+      { source: "/commercial", destination: "/", permanent: true },
+      {
+        source: "/commercial/quote",
+        destination: "/get-quote",
+        permanent: true,
+      },
     ];
   },
   async headers() {
@@ -19,6 +25,16 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/",
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/iq",
         headers: [
           {
             key: "Cache-Control",

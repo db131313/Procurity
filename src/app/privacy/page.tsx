@@ -33,9 +33,9 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy policy">
       <LegalSection id="summary" title="Summary">
         <p>
-          {company.legalName} runs Procurity and Procurity Commercial. This
-          policy explains what we collect, why, and your choices. We do not sell
-          personal information.
+          {company.legalName} runs Procurity (signage) and Procurity IQ
+          (construction-lead intelligence). This policy explains what we
+          collect, why, and your choices. We do not sell personal information.
         </p>
       </LegalSection>
 

@@ -13,19 +13,19 @@ import {
 export const metadata: Metadata = {
   title: "Terms of service | Procurity",
   description:
-    "Terms for the Procurity software service and Procurity Commercial signage services.",
+    "Terms for the Procurity IQ software service and Procurity signage services.",
   alternates: { canonical: `${SITE_URL}/terms` },
   openGraph: {
     title: "Terms of service | Procurity",
     description:
-      "Terms for the Procurity software service and Procurity Commercial signage services.",
+      "Terms for the Procurity IQ software service and Procurity signage services.",
     url: `${SITE_URL}/terms`,
   },
   twitter: {
     card: "summary",
     title: "Terms of service | Procurity",
     description:
-      "Terms for the Procurity software service and Procurity Commercial signage services.",
+      "Terms for the Procurity IQ software service and Procurity signage services.",
   },
 };
 
@@ -34,9 +34,9 @@ export default function TermsPage() {
     <LegalPage title="Terms of service">
       <LegalSection id="who-we-are" title="Who we are">
         <p>
-          These terms apply to your use of the Procurity software service and to
-          Procurity Commercial signage services (together, the services),
-          provided by {company.legalName}, a {company.entityType} formed in{" "}
+          These terms apply to your use of the Procurity IQ software service and
+          to Procurity signage services (together, the services), provided by{" "}
+          {company.legalName}, a {company.entityType} formed in{" "}
           {company.stateOfFormation} (&apos;Procurity&apos;, &apos;we&apos;,
           &apos;us&apos;). By creating an account or requesting a quote, you
           agree to these terms.
@@ -79,7 +79,7 @@ export default function TermsPage() {
         title="What the software provides"
       >
         <p>
-          Procurity shows information about commercial construction projects,
+          Procurity IQ shows information about commercial construction projects,
           compiled from {company.dataSourcesLine}, and a Buy Score that
           estimates how soon a project may buy signage. Information and scores
           are estimates. We do not guarantee that they are complete, current or
@@ -106,7 +106,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="commercial-projects" title="Procurity Commercial">
+      <LegalSection id="commercial-projects" title="Procurity signage">
         <p>
           Commercial projects are provided under a written quote that refers to
           these terms. Deposits, cancellation, changes, permits, schedule and

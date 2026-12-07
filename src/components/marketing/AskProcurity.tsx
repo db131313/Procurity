@@ -119,14 +119,14 @@ export function AskProcurity({ onApply, className, compact = false }: Props) {
           strokeWidth={1.75}
         />
         <label htmlFor="ask-procurity" className="sr-only">
-          Ask Procurity
+          Ask Procurity IQ
         </label>
         <input
           id="ask-procurity"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ask Procurity…"
+          placeholder="Ask Procurity IQ…"
           className={cn(
             "min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-slate",
             compact ? "text-xs" : "text-sm",

@@ -26,7 +26,7 @@ export function CoverageSelector() {
         City & county coverage
       </p>
       <p className="mt-1 text-sm text-slate">
-        Choose where Procurity pulls permit intelligence. Stub regions return
+        Choose where Procurity IQ pulls permit intelligence. Stub regions return
         no fabricated data until an open feed is wired.
       </p>
       <ul className="mt-4 space-y-2">

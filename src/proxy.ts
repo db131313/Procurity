@@ -4,15 +4,15 @@ import type { NextRequest } from "next/server";
 const SESSION_COOKIE = "pc_session";
 
 /**
- * Auth gate for the authenticated app + cheap logged-in redirect from marketing home.
+ * Auth gate for the authenticated app + cheap logged-in redirect from IQ home.
  * No database calls — cookie presence only.
  */
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
-  // Logged-in visitors skip the public teaser home.
-  if (path === "/" && hasSession) {
+  // Logged-in visitors skip the public IQ teaser.
+  if (path === "/iq" && hasSession) {
     return NextResponse.redirect(new URL("/app/map", request.nextUrl.origin));
   }
 
@@ -36,5 +36,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/app/:path*"],
+  matcher: ["/iq", "/app/:path*"],
 };

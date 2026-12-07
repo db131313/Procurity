@@ -116,7 +116,7 @@ export function CommercialPage() {
           />
           <div className={styles.w}>
             <p className={cn(styles.brandMark, styles.rise, styles.riseTitle)}>
-              Procurity Commercial
+              Procurity
             </p>
             <h1 className={cn(styles.heroTitle, styles.rise, styles.riseLede)}>
               Signs, designed, built and installed.
@@ -127,7 +127,7 @@ export function CommercialPage() {
             <div className={cn(styles.heroCta, styles.rise, styles.riseHs)}>
               <Link
                 className={cn(styles.b, "pc-press")}
-                href="/commercial/quote"
+                href="/get-quote"
               >
                 Get quote
               </Link>
@@ -194,7 +194,7 @@ export function CommercialPage() {
           </div>
         </section>
 
-        <section className={cn(styles.bgs, styles.section)} id="sign-types">
+        <section className={cn(styles.bgs, styles.section)} id="signs">
           <PhotoBack
             src="/commercial/acrylic-panels.jpg"
             pos="30% 50%"
@@ -210,7 +210,7 @@ export function CommercialPage() {
               {SIGN_TYPES.map(({ title, caption, slug, Icon }) => (
                 <li key={slug}>
                   <Link
-                    href={`/commercial/quote?type=${slug}`}
+                    href={`/get-quote?type=${slug}`}
                     className={styles.tpLink}
                   >
                     <span className={styles.ti}>
@@ -290,7 +290,7 @@ export function CommercialPage() {
             <div className={styles.cta}>
               <Link
                 className={cn(styles.b, "pc-press")}
-                href="/commercial/quote"
+                href="/get-quote"
               >
                 Get quote
               </Link>
@@ -314,7 +314,7 @@ export function CommercialPage() {
         </section>
       </main>
 
-      <SiteFooter onCommercial />
+      <SiteFooter onHome />
     </div>
   );
 }
