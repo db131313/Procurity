@@ -41,7 +41,8 @@ export class MiamiDadeSource implements DataSource {
     let features = await fetchArcGisFeatures(
       this.layerUrl(),
       {
-        where: `ISSUDATE >= ${since}`,
+        // Confirmed live: RESCOMM ∈ {C, R}
+        where: `ISSUDATE >= ${since} AND RESCOMM = 'C'`,
         orderByFields: "ISSUDATE DESC",
       },
       { limit: 1000 },
@@ -50,7 +51,7 @@ export class MiamiDadeSource implements DataSource {
       features = await fetchArcGisFeatures(
         this.layerUrl(),
         {
-          where: `ISSUDATE >= ${since} AND TYPE = 'BLDG'`,
+          where: `ISSUDATE >= ${since} AND TYPE = 'BLDG' AND RESCOMM = 'C'`,
         },
         { limit: 1000 },
       );
@@ -58,7 +59,7 @@ export class MiamiDadeSource implements DataSource {
     if (features.length === 0) {
       features = await fetchArcGisFeatures(
         this.layerUrl(),
-        { where: `ISSUDATE >= ${since}` },
+        { where: `ISSUDATE >= ${since} AND RESCOMM = 'C'` },
         { limit: 800 },
       );
     }

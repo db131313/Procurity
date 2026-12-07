@@ -36,7 +36,8 @@ export class SeattleSource implements DataSource {
       this.resourceUrl(),
       {
         $order: "issueddate DESC",
-        $where: `latitude IS NOT NULL AND longitude IS NOT NULL AND issueddate >= '${since}'`,
+        // Confirmed live: permitclassmapped ∈ {Residential, Non-Residential, N/A}
+        $where: `latitude IS NOT NULL AND longitude IS NOT NULL AND issueddate >= '${since}' AND permitclassmapped = 'Non-Residential'`,
       },
       { limit: 1000 },
     );
@@ -47,7 +48,8 @@ export class SeattleSource implements DataSource {
             this.resourceUrl(),
             {
               $order: "issueddate DESC",
-              $where: "latitude IS NOT NULL AND longitude IS NOT NULL",
+              $where:
+                "latitude IS NOT NULL AND longitude IS NOT NULL AND permitclassmapped = 'Non-Residential'",
             },
             { limit: 800 },
           );

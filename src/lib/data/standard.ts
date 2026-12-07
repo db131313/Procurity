@@ -7,6 +7,7 @@ import type { CityCode } from "@/lib/db/types";
 import { PICKER_CITIES } from "@/lib/cities/picker";
 import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import type { RawCityPermit } from "@/lib/cities/score-permits";
+import { classifyUse } from "@/lib/data/commercial-use";
 
 export const STANDARD_OCCUPANCY = [
   "commercial",
@@ -67,7 +68,9 @@ export type DropReason =
   | "missing_address"
   | "invalid_coordinates"
   | "out_of_bounds"
-  | "missing_id";
+  | "missing_id"
+  | "residential"
+  | "unknown_use";
 
 export type DropCounts = Partial<Record<DropReason, number>>;
 
@@ -355,9 +358,27 @@ export function normalizeProjects(
     const currency: StandardCurrency =
       catalog?.currency ??
       (/CAD/i.test(p.description || "") ? "CAD" : "USD");
-    const occupancy = normalizeOccupancy(
-      p.occupancy ?? p.buildingType ?? p.permitType,
-    );
+    const classified = classifyUse({
+      occupancy: p.occupancy,
+      buildingType: p.buildingType,
+      permitType: p.permitType,
+      workType: p.workType,
+      description: p.description,
+      useGroup: p.occupancy,
+      cost: p.estimatedJobCost ?? null,
+    });
+    if (!classified.keep) {
+      bump(
+        dropped,
+        classified.use === "residential" ? "residential" : "unknown_use",
+      );
+      continue;
+    }
+
+    const occupancy =
+      classified.use === "unknown"
+        ? normalizeOccupancy(p.occupancy ?? p.buildingType ?? p.permitType)
+        : (classified.use as StandardOccupancy);
     const permitType = normalizePermitType(
       [p.permitType, p.workType, p.description].filter(Boolean).join(" "),
     );
@@ -400,7 +421,9 @@ export function normalizeProjects(
       longitude: lng,
       filingDate,
       estimatedJobCost: cost,
-      occupancy: p.occupancy ?? occupancy,
+      // Prefer classified use so read-time listProjects filter stays consistent
+      occupancy: occupancy,
+      buildingType: p.buildingType ?? p.occupancy ?? occupancy,
       // Carry standard metadata for scoring → Project mapping
       sourceName,
       sourceUrl,

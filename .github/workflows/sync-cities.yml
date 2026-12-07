@@ -39,3 +39,15 @@ jobs:
           else
             npm run sync:cities -- --city="$CITY"
           fi
+
+      - name: Commercial-use audit
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NJ_SOCRATA_APP_TOKEN: ${{ secrets.NJ_SOCRATA_APP_TOKEN }}
+          SOCRATA_APP_TOKEN: ${{ secrets.NJ_SOCRATA_APP_TOKEN }}
+        run: |
+          set -euo pipefail
+          npm run sync:cities -- --commercial-audit
+          if [ -f docs/commercial-audit.md ]; then
+            cat docs/commercial-audit.md >> "$GITHUB_STEP_SUMMARY"
+          fi

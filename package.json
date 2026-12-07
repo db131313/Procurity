@@ -18,7 +18,7 @@
     "test:street-view": "tsx --test src/lib/geo/street-view.test.ts",
     "test:tristate": "tsx --test src/lib/sources/tristate-research.test.ts",
     "test:mappers": "tsx --test src/lib/cities/mappers.test.ts",
-    "test:standard": "tsx --test src/lib/data/standard.test.ts src/lib/data/standard-contract.test.ts",
+    "test:standard": "tsx --test src/lib/data/standard.test.ts src/lib/data/standard-contract.test.ts src/lib/data/commercial-use.test.ts",
     "test:nj": "tsx --test src/lib/sources/nj-parcels.test.ts",
     "test:dashboard": "tsx --test src/lib/dashboard/home-stats.test.ts",
     "test:fresh": "tsx --test src/lib/map/ensure-fresh.test.ts",

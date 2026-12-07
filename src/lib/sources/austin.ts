@@ -36,7 +36,8 @@ export class AustinSource implements DataSource {
       this.resourceUrl(),
       {
         $order: "issue_date DESC",
-        $where: `latitude IS NOT NULL AND longitude IS NOT NULL AND issue_date >= '${since}'`,
+        // Confirmed live: permit_class_mapped ∈ {Commercial, Residential}
+        $where: `latitude IS NOT NULL AND longitude IS NOT NULL AND issue_date >= '${since}' AND permit_class_mapped = 'Commercial'`,
       },
       { limit: 1200 },
     );

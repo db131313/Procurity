@@ -11,7 +11,9 @@ export type DiscardReason =
   | "failed_address_parse"
   | "duplicate_id"
   | "missing_job_key"
-  | "invalid_coords";
+  | "invalid_coords"
+  | "residential"
+  | "unknown_use";
 
 export type DiscardRecord = {
   at: string;

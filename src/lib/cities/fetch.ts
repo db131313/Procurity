@@ -201,6 +201,12 @@ export function mapChicagoRow(row: SocrataRow): RawCityPermit | null {
     status: str(row.permit_status) || str(row.permit_milestone),
     estimatedJobCost: parseMoney(row.reported_cost),
     filingDate: str(row.issue_date) || str(row.application_start_date),
+    // Chicago feed: permit_type / work_description carry use signals
+    occupancy:
+      str(row.permit_type) ||
+      str(row.review_type) ||
+      str(row.work_type),
+    buildingType: str(row.work_type) || str(row.permit_type),
     ownerName: str(row.contact_1_name),
     applicantName: str(row.contact_2_name),
     sourceDataset: "chicago-building-permits",
@@ -313,7 +319,15 @@ export function mapSanFranciscoRow(row: SocrataRow): RawCityPermit | null {
     zip: str(row.zipcode),
     borough:
       str(row.neighborhoods_analysis_boundaries) || "San Francisco",
-    description: str(row.description),
+    description: [
+      str(row.description),
+      str(row.proposed_use) ? `Use: ${str(row.proposed_use)}` : null,
+      str(row.proposed_occupancy)
+        ? `Occupancy: ${str(row.proposed_occupancy)}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" — "),
     permitType:
       str(row.permit_type_definition) || str(row.permit_type),
     workType: str(row.permit_type_definition),
@@ -323,6 +337,7 @@ export function mapSanFranciscoRow(row: SocrataRow): RawCityPermit | null {
       str(row.filed_date) ||
       str(row.issued_date) ||
       str(row.permit_creation_date),
+    // Confirmed live: proposed_occupancy (B, M, R-2, R-2,B, …) + proposed_use
     occupancy: str(row.proposed_occupancy) || str(row.existing_occupancy),
     buildingType:
       str(row.proposed_use) ||
