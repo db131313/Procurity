@@ -1,0 +1,84 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c9cccf;
+}
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  color: #edebe6;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dropOn {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: #8b9096;
+  line-height: 1.4;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  color: #c9cccf;
+}
+
+.chip strong {
+  display: block;
+  color: #f2f4f5;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.clear {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #f2f4f5;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.err {
+  margin: 0;
+  font-size: 12px;
+  color: #fca5a5;
+}

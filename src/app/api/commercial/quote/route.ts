@@ -7,6 +7,12 @@ import {
   storeQuoteUpload,
   type QuoteFileMeta,
 } from "@/lib/commercial/quote-store";
+import {
+  logoExtMatchesBytes,
+  mimeForKind,
+  LOGO_MAX_BYTES,
+} from "@/lib/commercial/logo-magic";
+import { sanitizeSvgBuffer } from "@/lib/commercial/sanitize-svg";
 import { clientIp, rateLimitOk } from "@/lib/teaser/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +28,41 @@ const ALLOWED = new Set([
   "image/heif",
 ]);
 
-const EXT_OK = /\.(pdf|ai|svg|png|jpe?g|heic|heif)$/i;
+const EXT_OK = /\.(pdf|ai|svg|png|jpe?g|heic|heif|eps)$/i;
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
+
+async function ingestLogoFile(
+  item: File,
+  reference: string,
+): Promise<
+  | { ok: true; meta: QuoteFileMeta; bytes: Buffer }
+  | { ok: false; error: string; fileName: string }
+> {
+  if (item.size > LOGO_MAX_BYTES) {
+    return { ok: false, error: "file_too_large", fileName: item.name };
+  }
+  let bytes: Buffer = Buffer.from(await item.arrayBuffer());
+  const match = logoExtMatchesBytes(item.name, bytes);
+  if (!match.ok) {
+    return { ok: false, error: "logo_rejected", fileName: item.name };
+  }
+  if (match.kind === "svg") {
+    const cleaned = sanitizeSvgBuffer(bytes);
+    if (!cleaned.ok) {
+      return { ok: false, error: "logo_rejected", fileName: item.name };
+    }
+    bytes = Buffer.from(cleaned.bytes);
+  }
+  const mime = mimeForKind(match.kind);
+  const meta = await storeQuoteUpload({
+    reference,
+    fileName: item.name,
+    mimeType: mime,
+    bytes,
+  });
+  return { ok: true, meta, bytes };
+}
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
@@ -111,11 +149,44 @@ export async function POST(request: Request) {
     );
   }
 
+  // Per-sign logos: logo_0, logo_1, …
+  const signs = draft.signs.map((s) => ({ ...s }));
+  for (let i = 0; i < signs.length; i++) {
+    const item = form.get(`logo_${i}`);
+    if (!(item instanceof File) || item.size === 0) continue;
+    const ingested = await ingestLogoFile(item, reference);
+    if (!ingested.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: ingested.error,
+          fileName: ingested.fileName,
+        },
+        { status: 400 },
+      );
+    }
+    files.push(ingested.meta);
+    signs[i] = {
+      ...signs[i]!,
+      logoFileName: ingested.meta.fileName,
+      logoMime: ingested.meta.mimeType,
+      logoSize: ingested.meta.size,
+      logoStorageId: ingested.meta.id,
+      logoFileId: "",
+    };
+  }
+  const draftWithLogos = { ...draft, signs };
+
   try {
-    const record = await createQuoteRequest(draft, files, ip, reference);
+    const record = await createQuoteRequest(
+      draftWithLogos,
+      files,
+      ip,
+      reference,
+    );
     // Emails must not fail the submission
     try {
-      await sendQuoteRequestEmails({ draft, record });
+      await sendQuoteRequestEmails({ draft: draftWithLogos, record });
     } catch (err) {
       console.warn("[commercial/quote] email failed", err);
     }

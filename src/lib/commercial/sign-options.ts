@@ -12,8 +12,17 @@ export const FONT_STYLES = [
   "sans",
   "serif",
   "script",
-  "block",
+  "condensed",
+  "match_logo",
 ] as const;
+
+export const FONT_STYLE_LABELS: Record<(typeof FONT_STYLES)[number], string> = {
+  sans: "Bold sans",
+  serif: "Classic serif",
+  script: "Script",
+  condensed: "Condensed",
+  match_logo: "Match our logo",
+};
 
 export const FACE_MATERIALS = [
   "acrylic",
@@ -113,12 +122,7 @@ const BY_TYPE: Record<SignTypeSlug, CustomizeField[]> = {
       kind: "tiles",
       key: "fontStyle",
       label: "Font style",
-      options: opts(FONT_STYLES, {
-        sans: "Sans",
-        serif: "Serif",
-        script: "Script",
-        block: "Block",
-      }),
+      options: opts(FONT_STYLES, FONT_STYLE_LABELS),
     },
     {
       kind: "tiles",

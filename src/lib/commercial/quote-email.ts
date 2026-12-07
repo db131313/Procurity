@@ -53,6 +53,11 @@ function summaryText(
   const signs = draft.signs
     .map((s, i) => {
       const extras = [
+        s.copy ? `copy “${s.copy.replace(/\n/g, " / ")}”` : "",
+        s.fontStyle ? `font ${s.fontStyle}` : "",
+        s.logoFileName
+          ? `logo ${s.logoFileName}${s.logoStorageId ? ` (id ${s.logoStorageId})` : ""}`
+          : "",
         s.lighting && s.lighting !== "none" ? `lighting ${s.lighting}` : "",
         s.faceMaterial,
         s.letterMount ? `mount ${s.letterMount}` : "",
@@ -65,6 +70,14 @@ function summaryText(
       return `  ${i + 1}. ${SIGN_STYLE_LABELS[s.style]} · ${s.place} · ${s.width || "?"}×${s.height || "?"} ${s.unit} · qty ${s.quantity}${extras ? ` · ${extras}` : ""}`;
     })
     .join("\n");
+  const logoLinks = draft.signs
+    .filter((s) => s.logoStorageId && s.logoFileName)
+    .map((s) => {
+      const file = files.find((f) => f.id === s.logoStorageId);
+      const key = file?.storageKey || "";
+      return `  - ${s.logoFileName}: /api/admin/quotes/files?key=${encodeURIComponent(key)}`;
+    })
+    .join("\n");
   return [
     `Reference: ${reference}`,
     `Name: ${draft.name}`,
@@ -73,6 +86,7 @@ function summaryText(
     `Phone: ${draft.phone}`,
     `Address: ${draft.address}`,
     `Signs:\n${signs}`,
+    logoLinks ? `Logo files (private):\n${logoLinks}` : "Logo files: none",
     `Materials: ${draft.materials.join(", ") || "—"}`,
     `Colors: ${draft.colors.join(", ") || "—"}${draft.colorNotes ? ` (${draft.colorNotes})` : ""}`,
     `Conditions: ${draft.conditions.join(", ") || "—"}`,

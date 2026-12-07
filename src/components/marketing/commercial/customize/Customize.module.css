@@ -255,3 +255,19 @@
     display: none;
   }
 }
+
+.field textarea {
+  min-height: 88px;
+  border: 1px solid #34393d;
+  background: #131517;
+  color: #fff;
+  border-radius: 2px;
+  padding: 10px 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.fieldHint {
+  font-size: 11px;
+  color: #8b9096;
+}

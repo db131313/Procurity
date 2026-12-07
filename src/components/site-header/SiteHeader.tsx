@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/app/actions/session";
 import { cn } from "@/lib/cn";
+import { showSiteHeader } from "./visibility";
 import styles from "./SiteHeader.module.css";
 
 export type SiteHeaderMode = "public" | "app";
@@ -101,6 +102,7 @@ export function SiteHeader({ mode }: Props) {
   const downRunRef = useRef(0);
   const stateRef = useRef<HeaderScrollState>("top");
   const rafRef = useRef(0);
+  const ignoreUntilRef = useRef(0);
 
   const isHome = pathname === "/";
   const isQuote =
@@ -162,6 +164,12 @@ export function SiteHeader({ mode }: Props) {
       const dy = y - last;
       lastYRef.current = y;
 
+      // Programmatic scrolls (quote wizard, etc.) should not hide the bar.
+      if (Date.now() < ignoreUntilRef.current) {
+        downRunRef.current = 0;
+        return;
+      }
+
       const locked =
         menuOpenRef.current || headerFocusRef.current || modalOpen();
 
@@ -211,6 +219,7 @@ export function SiteHeader({ mode }: Props) {
     if (pathRef.current === pathname) return;
     pathRef.current = pathname;
     queueMicrotask(() => {
+      showSiteHeader();
       setMenu(false);
       setAccountOpen(false);
       lastYRef.current = clampScrollY();
@@ -218,6 +227,18 @@ export function SiteHeader({ mode }: Props) {
       applyState(clampScrollY() < TOP_EPS ? "top" : "shown");
     });
   }, [pathname, setMenu, applyState]);
+
+  useEffect(() => {
+    const onShow = () => {
+      showSiteHeader();
+      ignoreUntilRef.current = Date.now() + 600;
+      downRunRef.current = 0;
+      lastYRef.current = clampScrollY();
+      applyState(clampScrollY() < TOP_EPS ? "top" : "shown");
+    };
+    document.addEventListener("site-header:show", onShow);
+    return () => document.removeEventListener("site-header:show", onShow);
+  }, [applyState]);
 
   useEffect(() => {
     if (!menuOpen) return;
