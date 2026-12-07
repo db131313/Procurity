@@ -39,7 +39,7 @@ export default async function SignUpPage({ searchParams }: Props) {
   await redirectIfAuthenticated(checkout ? afterAuth : next || "/app/home");
 
   return (
-    <main className="grid min-h-[100dvh] lg:grid-cols-2">
+    <main className="light-canvas grid min-h-[100dvh] with-site-header lg:grid-cols-2">
       <section className="relative hidden overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div
           className="absolute inset-0"
@@ -69,10 +69,7 @@ export default async function SignUpPage({ searchParams }: Props) {
 
       <section className="flex flex-col justify-center bg-white px-5 py-10 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-md">
-          <div className="lg:hidden">
-            <Logo variant="dark" size={32} />
-          </div>
-          <h2 className="mt-6 text-3xl font-bold tracking-tight text-ink lg:mt-0">
+          <h2 className="text-3xl font-bold tracking-tight text-ink">
             Create your account
           </h2>
           <p className="mt-2 text-sm text-slate">

@@ -11,7 +11,7 @@
   background: var(--q-bg);
   color: var(--q-ink);
   font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
-  padding: 0 0 48px;
+  padding: var(--site-header-h, 64px) 0 48px;
 }
 
 .shell {
@@ -22,7 +22,7 @@
 
 .sticky {
   position: sticky;
-  top: 0;
+  top: var(--site-header-h, 64px);
   z-index: 40;
   background: var(--q-bg);
   padding: 12px 0 10px;

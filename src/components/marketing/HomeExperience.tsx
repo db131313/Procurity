@@ -11,9 +11,12 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { FeatureCarousel } from "./FeatureCarousel";
-import { HomeChrome } from "./HomeChrome";
 import { cn } from "@/lib/cn";
 import { SLIDES } from "@/content/carousel";
+import {
+  hideSiteHeader,
+  showSiteHeader,
+} from "@/components/site-header/visibility";
 import shell from "./HomeShell.module.css";
 
 type Props = {
@@ -116,6 +119,7 @@ export function HomeExperience({ initialCityId }: Props) {
       if (opts?.cityId) setMapCityId(opts.cityId);
       setFocusProjectId(opts?.projectId ?? null);
       setMapOpen(true);
+      hideSiteHeader();
     },
     [],
   );
@@ -123,6 +127,11 @@ export function HomeExperience({ initialCityId }: Props) {
   const closeMap = useCallback(() => {
     setMapOpen(false);
     setFocusProjectId(null);
+    showSiteHeader();
+  }, []);
+
+  useEffect(() => {
+    return () => showSiteHeader();
   }, []);
 
   // Resolve visitor city after static HTML paint (cookie / geo edge route).
@@ -272,8 +281,6 @@ export function HomeExperience({ initialCityId }: Props) {
     >
       {!mapOpen && (
         <>
-          <HomeChrome current="home" />
-
           {showIntro && !introDone ? (
             <div
               className={cn(shell.intro, introDone && shell.introDone)}

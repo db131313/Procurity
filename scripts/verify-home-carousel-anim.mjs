@@ -50,7 +50,7 @@ async function main() {
         return {
           capOpacity: cap ? getComputedStyle(cap).opacity : null,
           hhOpacity: hh ? getComputedStyle(hh).opacity : null,
-          hasLogo: !!document.querySelector('[data-testid="home-header"]'),
+          hasLogo: !!document.querySelector('[data-testid="site-header"]'),
           hasPoster: !!document.querySelector('[data-testid="home-lcp-poster"]'),
         };
       });
@@ -389,7 +389,7 @@ async function main() {
         waitUntil: "domcontentloaded",
         timeout: 90000,
       });
-      await page.waitForSelector('[data-testid="home-burger"]');
+      await page.waitForSelector('[data-testid="site-burger"]');
       await shot(page, "anim-first-paint-390.png");
       ok("burger-visible-on-mobile");
 
@@ -406,7 +406,7 @@ async function main() {
       await shot(page, "anim-reveal-390.png");
 
       await shot(page, "anim-menu-closed-390.png");
-      await page.locator('[data-testid="home-burger"]').click();
+      await page.locator('[data-testid="site-burger"]').click();
       await page.waitForTimeout(200);
       await shot(page, "anim-menu-mid-390.png");
       await page.waitForTimeout(500);
@@ -414,12 +414,12 @@ async function main() {
       const open = await page.evaluate(
         () =>
           document
-            .querySelector("[data-testid=home-menu]")
+            .querySelector("[data-testid=site-menu]")
             ?.getAttribute("aria-hidden") === "false",
       );
       if (open) ok("hamburger-menu-open");
       else fail("hamburger-menu-open");
-      await page.locator('[data-testid="home-burger"]').click();
+      await page.locator('[data-testid="site-burger"]').click();
       await page.waitForTimeout(400);
 
       const overflow = await page.evaluate(() => ({

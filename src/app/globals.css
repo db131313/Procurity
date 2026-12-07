@@ -41,9 +41,14 @@
   --pc-gradient: linear-gradient(135deg, #7c6cf6 0%, #4f9cf8 48%, #38d9c9 100%);
   --pc-shadow: 0 12px 40px rgba(11, 15, 25, 0.08);
   --pc-shadow-lg: 0 20px 50px rgba(124, 108, 246, 0.18);
-  --background: #f7f8fa;
-  --foreground: #0b0f19;
+  /* Canvas for light pages — applied on wrappers, NOT html/body (Safari chrome). */
+  --background: #0b0d0e;
+  --foreground: #f7f8fa;
+  --light-canvas: #f7f8fa;
+  --light-ink: #0b0f19;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --site-header-h: calc(64px + env(safe-area-inset-top, 0px));
   --font-satoshi: "Satoshi", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-geist-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-instrument: var(--font-instrument), ui-serif, Georgia, serif;
@@ -72,21 +77,41 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  background: #0b0d0e;
+  color-scheme: dark;
 }
 
 html,
 body {
   min-height: 100%;
   overflow-x: hidden;
+  background: #0b0d0e;
 }
 
 body {
   margin: 0;
   color: var(--foreground);
-  background: var(--background);
+  background: #0b0d0e;
   font-family: var(--font-satoshi);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Light page canvas — use on public/auth wrappers that need a white/offwhite surface */
+.light-canvas {
+  min-height: 100dvh;
+  background: var(--light-canvas);
+  color: var(--light-ink);
+}
+
+html[data-hide-site-header] [data-testid="site-header"],
+html[data-hide-site-header] [data-testid="site-menu"] {
+  display: none !important;
+}
+
+/* Default content offset under the fixed header (heroes opt out) */
+.with-site-header {
+  padding-top: var(--site-header-h);
 }
 
 a {
