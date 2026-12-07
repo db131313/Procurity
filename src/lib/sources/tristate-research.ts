@@ -38,7 +38,7 @@ export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
     hasCoordinates: true,
     newestRow: "2026-12-05",
     sampleNote:
-      "Live: premises address + georeference Point. ~1.6k Nassau / ~2.0k Suffolk / ~1.2k Westchester with coords in last 12 months (originalissuedate). Used as new-business signals, not permits. Suffolk/Westchester filtered to commercial NYS tax parcels (PROP_CLASS 4xx–8xx). Nassau absent from public NYS parcel extract.",
+      "Live: premises address + georeference Point. Window widened to 24 months (originalissuedate). Used as new-business signals, not permits. Suffolk/Westchester filtered to commercial NYS tax parcels (PROP_CLASS 4xx–8xx, 30 m nearest). Nassau absent from public NYS parcel extract — licence-class gate only.",
     decision: "signals",
   },
   {
@@ -49,7 +49,7 @@ export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
     hasCoordinates: false,
     newestRow: "2026-12",
     sampleNote:
-      "Live ACTIVE Stamford rows (~387) with permit_address. Geocoded via US Census Geocoder (cached). New-business signals only.",
+      "Verified live ACTIVE Stamford rows with permit_address / permit_city / credential. Geocoded via US Census Geocoder (cached). New-business signals only — not building permits. eLicense.ct.gov is the official roster export (not open API).",
     decision: "signals",
   },
   {
@@ -60,7 +60,7 @@ export const TRISTATE_FEED_FINDINGS: TristateFeedFinding[] = [
     hasAddresses: true,
     hasCoordinates: false,
     sampleNote:
-      "Layer metadata lists PROPERTY_ADDRESS / DateIssued / Total_Construction_Cost, but public query returns Unable to complete operation (utility proxy). Viewer: gis1.hartford.gov BuildingPermitViewer. Verdict: waitlist until unauthenticated query works.",
+      "Layer metadata lists PROPERTY_ADDRESS / DateIssued / Total_Construction_Cost, but public query fails (utility proxy / timeout from sync runner). Viewer: gis1.hartford.gov BuildingPermitViewer. Verdict: waitlist — not shipped.",
     decision: "waitlist",
   },
   {

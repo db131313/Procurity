@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminEmail } from "@/lib/auth/admin";
 import { getSession } from "@/lib/auth/session";
-import { PICKER_CITIES } from "@/lib/cities/picker";
 import { isDatabaseConfigured } from "@/lib/db/prisma";
 import { listProjects } from "@/lib/db/store";
 import type { Project } from "@/lib/db/types";
@@ -161,7 +160,17 @@ export default async function AdminCoveragePage() {
     }
   }
 
-  const rows = PICKER_CITIES.filter((c) => c.served).map((c) => {
+  const { resolvePickerCities, DYNAMIC_SERVED_CITIES } = await import(
+    "@/lib/cities/live-served"
+  );
+  const picker = await resolvePickerCities();
+  const rows = picker
+    .filter(
+      (c) =>
+        c.served ||
+        (c.cityCode && DYNAMIC_SERVED_CITIES.has(c.cityCode)),
+    )
+    .map((c) => {
     const code = c.cityCode!;
     const projects = byCity.get(code) ?? [];
     // Prefer full DB count when available via sync status count / sample length
@@ -186,11 +195,18 @@ export default async function AdminCoveragePage() {
       newest,
       fills,
       dropped: sync?.dropped ?? null,
-      flag: lowFill || stale,
+      flag: lowFill || stale || Boolean(sync?.error),
       stale,
       lowFill,
       lastSyncAt: sync?.at ?? null,
       syncedOnce: Boolean(sync?.at),
+      served: c.served,
+      reason: c.comingSoonReason ?? sync?.error ?? sync?.reason ?? null,
+      fetched: sync?.fetched ?? null,
+      parcelKept: sync?.parcelKept ?? null,
+      parcelDropped: sync?.parcelDropped ?? null,
+      durationMs: sync?.durationMs ?? null,
+      lastError: sync?.error ?? null,
     };
   });
 
@@ -213,6 +229,7 @@ export default async function AdminCoveragePage() {
           <thead>
             <tr className="border-b border-line text-[11px] font-bold uppercase tracking-wide text-slate">
               <th className="py-2 pr-3">Area</th>
+              <th className="py-2 pr-3">Served</th>
               <th className="py-2 pr-3">Rows</th>
               <th className="py-2 pr-3">Newest permit</th>
               {CORE.map((f) => (
@@ -220,6 +237,7 @@ export default async function AdminCoveragePage() {
                   {f}
                 </th>
               ))}
+              <th className="py-2 pr-3">Last sync</th>
               <th className="py-2 pr-3">Drops</th>
               <th className="py-2">Flag</th>
             </tr>
@@ -236,9 +254,30 @@ export default async function AdminCoveragePage() {
               >
                 <td className="py-2.5 pr-3 font-semibold text-ink">
                   {r.label}
+                  {r.reason && !r.served ? (
+                    <div className="mt-0.5 text-[11px] font-normal text-amber-800">
+                      {r.reason}
+                    </div>
+                  ) : null}
+                  {r.lastError ? (
+                    <div className="mt-0.5 text-[11px] font-normal text-red-700">
+                      {r.lastError}
+                    </div>
+                  ) : null}
+                </td>
+                <td className="py-2.5 pr-3 text-slate">
+                  {r.served ? "yes" : "soon"}
                 </td>
                 <td className="py-2.5 pr-3 text-slate">
                   {r.rowCount.toLocaleString()}
+                  {r.fetched != null ? (
+                    <div className="text-[10px] text-slate">
+                      fetched {r.fetched}
+                      {r.parcelKept != null
+                        ? ` · parcel ${r.parcelKept}/${(r.parcelKept ?? 0) + (r.parcelDropped ?? 0)}`
+                        : ""}
+                    </div>
+                  ) : null}
                 </td>
                 <td className="py-2.5 pr-3 text-slate">
                   {r.newest ? r.newest.slice(0, 10) : "—"}
@@ -255,6 +294,12 @@ export default async function AdminCoveragePage() {
                     {r.rowCount ? `${r.fills[f]}%` : "—"}
                   </td>
                 ))}
+                <td className="py-2.5 pr-3 text-xs text-slate">
+                  {r.lastSyncAt ? r.lastSyncAt.slice(0, 19) : "—"}
+                  {r.durationMs != null ? (
+                    <div className="text-[10px]">{r.durationMs}ms</div>
+                  ) : null}
+                </td>
                 <td className="py-2.5 pr-3 text-xs text-slate">
                   {r.dropped
                     ? Object.entries(r.dropped)

@@ -7,9 +7,38 @@ on:
   workflow_dispatch:
     inputs:
       city:
-        description: "City code (bergen, hudson, …) or 'all'"
+        description: "City code (bergen, hudson, nassau, suffolk, westchester, fairfield_ct, …) or 'all'"
         required: true
         default: "all"
+        type: choice
+        options:
+          - all
+          - nyc
+          - nassau
+          - suffolk
+          - westchester
+          - fairfield_ct
+          - bergen
+          - hudson
+          - essex_nj
+          - passaic
+          - union_nj
+          - middlesex_nj
+          - morris
+          - monmouth
+          - somerset
+          - chicago
+          - los_angeles
+          - san_francisco
+          - seattle
+          - boston
+          - austin
+          - miami_dade
+          - philadelphia
+          - portland
+          - vancouver
+          - new_orleans
+          - fort_worth
 
 jobs:
   sync:
@@ -39,6 +68,16 @@ jobs:
           else
             npm run sync:cities -- --city="$CITY"
           fi
+
+      - name: Diagnose signals
+        if: ${{ github.event.inputs.city == 'nassau' || github.event.inputs.city == 'suffolk' || github.event.inputs.city == 'westchester' || github.event.inputs.city == 'fairfield_ct' || github.event.inputs.city == 'all' || github.event.inputs.city == '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NJ_SOCRATA_APP_TOKEN: ${{ secrets.NJ_SOCRATA_APP_TOKEN }}
+          SOCRATA_APP_TOKEN: ${{ secrets.NJ_SOCRATA_APP_TOKEN }}
+        run: |
+          set -euo pipefail
+          npm run sync:cities -- --diagnose-signals | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Commercial-use audit
         env:

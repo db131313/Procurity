@@ -1,14 +1,14 @@
 /**
- * Nassau County (Long Island) — new-business signals from NY SLA licenses.
- * Town Accela/Citizen Access portals are not scraped (see docs/tristate-portals.md).
- * NYS public tax-parcel extract currently has 0 Nassau rows — commercial gate
- * uses licence class + classifyUse instead of parcel join.
+ * Nassau County (Long Island) — NY SLA new-business signals.
+ * Town Accela portals are not scraped. No NYS parcel coverage for Nassau —
+ * commercial licence-class gate only (see isNassauCommercialLicense).
  */
 
 import type { Project } from "@/lib/db/types";
 import type { DataSource, DataSourceFetchOptions } from "./types";
 import { fetchNySlaSignals } from "./business-signals";
 import { replaceProjects } from "@/lib/db/store";
+import { recordCitySync } from "@/lib/map/sync-status";
 
 export class NassauSource implements DataSource {
   meta = {
@@ -18,21 +18,61 @@ export class NassauSource implements DataSource {
     state: "NY",
     status: "live" as const,
     description:
-      "New-business signals from NY State Liquor Authority licenses (last 12 months). Not building permits — town portals are Accela/HTML.",
+      "New-business signals from NY SLA licenses (commercial licence types). Not building permits.",
   };
 
   async fetchProjects(_opts: DataSourceFetchOptions = {}): Promise<Project[]> {
-    const { projects, stats } = await fetchNySlaSignals("nassau", {
-      limit: 800,
-      months: 12,
-    });
-    console.log(
-      `[nassau] sla signals fetched=${stats.fetched} kept=${stats.kept} geocoded=${stats.geocoded} miss=${stats.geocodeMiss}`,
-    );
-    if (projects.length > 0) {
+    const started = Date.now();
+    try {
+      const { projects, stats } = await fetchNySlaSignals("nassau", {
+        limit: 800,
+        months: 24,
+      });
+      const durationMs = Date.now() - started;
+      if (projects.length === 0) {
+        console.warn(
+          `WARN: NOT replacing nassau: 0 rows (fetched=${stats.fetched} geocodeMiss=${stats.geocodeMiss} classifyDropped=${stats.classifyDropped})`,
+        );
+        await recordCitySync("nassau", {
+          ok: false,
+          count: 0,
+          error: "0 projects after filters",
+          fetched: stats.fetched,
+          geocoded: stats.geocoded,
+          geocodeMiss: stats.geocodeMiss,
+          parcelKept: stats.parcelKept,
+          parcelDropped: stats.parcelDropped,
+          durationMs,
+          reason: "zero_after_filters",
+        });
+        return [];
+      }
       await replaceProjects(projects, [], { cities: ["nassau"] });
+      await recordCitySync("nassau", {
+        ok: true,
+        count: projects.length,
+        error: null,
+        fetched: stats.fetched,
+        geocoded: stats.geocoded,
+        geocodeMiss: stats.geocodeMiss,
+        parcelKept: stats.parcelKept,
+        parcelDropped: stats.parcelDropped,
+        durationMs,
+      });
+      console.log(
+        `[nassau] sla signals fetched=${stats.fetched} kept=${stats.kept} ${durationMs}ms`,
+      );
+      return projects;
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      await recordCitySync("nassau", {
+        ok: false,
+        count: 0,
+        error,
+        durationMs: Date.now() - started,
+      });
+      throw err;
     }
-    return projects;
   }
 }
 

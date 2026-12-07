@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  isNassauCommercialLicense,
   mapCtLiquorRowToRaw,
   mapNySlaRowToRaw,
 } from "./business-signals";
@@ -72,6 +73,13 @@ describe("signal → raw project mapping", () => {
       }).keep,
       true,
     );
+  });
+
+  it("Nassau licence-class gate keeps restaurants and drops farm/home", () => {
+    assert.equal(isNassauCommercialLicense("Restaurant"), true);
+    assert.equal(isNassauCommercialLicense("Liquor Store"), true);
+    assert.equal(isNassauCommercialLicense("Grocery Store"), true);
+    assert.equal(isNassauCommercialLicense("Farm winery home"), false);
   });
 
   it("maps CT liquor fixture", () => {

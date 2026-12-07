@@ -13,6 +13,7 @@ import {
   type GeocodeInput,
 } from "@/lib/geo/census-geocode";
 import {
+  assertNyParcelService,
   flushParcelCache,
   lookupNyParcel,
 } from "@/lib/sources/ny-parcels";
@@ -29,11 +30,42 @@ export type SignalStats = {
   parcelKept: number;
   parcelDropped: number;
   parcelSkipped: number;
+  classifyDropped: number;
   kept: number;
+  monthsWindow: number;
+  where: string;
+  url: string;
+  sampleRaw: SocrataRow[];
+  expectedFields: string[];
+  missingFields: string[];
 };
 
-const NY_SLA_URL = "https://data.ny.gov/resource/9s3h-dpkz.json";
-const CT_LIQUOR_URL = "https://data.ct.gov/resource/gwv2-eswx.json";
+export const NY_SLA_URL = "https://data.ny.gov/resource/9s3h-dpkz.json";
+export const CT_LIQUOR_URL = "https://data.ct.gov/resource/gwv2-eswx.json";
+
+export const NY_SLA_EXPECTED_FIELDS = [
+  "licensepermitid",
+  "premisescounty",
+  "actualaddressofpremises",
+  "originalissuedate",
+  "zipcode",
+  "georeference",
+  "description",
+] as const;
+
+export const CT_LIQUOR_EXPECTED_FIELDS = [
+  "credential",
+  "permit_address",
+  "permit_city",
+  "status",
+  "effective_date",
+] as const;
+
+/** Commercial-by-nature SLA premise types (Nassau licence-class gate). */
+const NASSAU_COMMERCIAL_TYPES =
+  /restaurant|bar\b|hotel|motel|liquor\s*store|wine\s*store|grocery|food\s*&\s*beverage|club\b|catering|drugstore|drug\s*store|wholesale|importer|tavern|brewery|winery|distiller|cabaret|night\s*club|stadium|arena|bowling|retail|deli|market/i;
+
+const NASSAU_DROP_TYPES = /\bhome\b|\bfarm\b|residential|unknown/i;
 
 function monthsAgoIso(months: number): string {
   const d = new Date();
@@ -44,7 +76,15 @@ function monthsAgoIso(months: number): string {
 function formatMonYear(iso: string | null | undefined): string {
   if (!iso) return "unknown date";
   const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return "unknown date";
+  if (!Number.isFinite(d.getTime())) {
+    const m = String(iso).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) {
+      return formatMonYear(
+        `${m[3]}-${m[1]!.padStart(2, "0")}-${m[2]!.padStart(2, "0")}`,
+      );
+    }
+    return "unknown date";
+  }
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     year: "numeric",
@@ -62,9 +102,26 @@ function coordsFromGeoreference(row: SocrataRow): { lat: number; lng: number } |
   return { lat, lng };
 }
 
+function missingFields(
+  rows: SocrataRow[],
+  expected: readonly string[],
+): string[] {
+  if (!rows.length) return [...expected];
+  const keys = new Set(Object.keys(rows[0]!));
+  return expected.filter((f) => !keys.has(f));
+}
+
+export function isNassauCommercialLicense(description: string | null | undefined): boolean {
+  const d = String(description || "");
+  if (!d.trim()) return false;
+  // Home / farm / residential always lose — even if "winery" etc. also matches.
+  if (NASSAU_DROP_TYPES.test(d)) return false;
+  return NASSAU_COMMERCIAL_TYPES.test(d);
+}
+
 export function mapNySlaRowToRaw(
   row: SocrataRow,
-  city: CityCode,
+  _city: CityCode,
   coords: { lat: number; lng: number },
 ): RawCityPermit | null {
   const id = str(row.licensepermitid) || str(row.legacyserialnumber);
@@ -77,7 +134,7 @@ export function mapNySlaRowToRaw(
   const desc = [
     str(row.dba) || str(row.legalname),
     str(row.description),
-    `Signal: NY State Liquor Authority license, issued ${formatMonYear(issued)}. Not a building permit.`,
+    `Signal: NY State Liquor Authority license, licensed ${formatMonYear(issued)}. Not a building permit.`,
   ]
     .filter(Boolean)
     .join(" — ");
@@ -109,7 +166,6 @@ export function mapCtLiquorRowToRaw(
   const address = str(row.permit_address) || str(row.backer_address);
   if (!id || !address) return null;
   const issued = str(row.effective_date);
-  // CT dates are often MM/DD/YYYY
   let iso = issued;
   const m = issued?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (m) {
@@ -118,7 +174,7 @@ export function mapCtLiquorRowToRaw(
   const desc = [
     str(row.dba) || str(row.backer),
     str(row.credential),
-    `Signal: CT liquor permit, issued ${formatMonYear(iso)}. Not a building permit.`,
+    `Signal: CT liquor permit, licensed ${formatMonYear(iso)}. Not a building permit.`,
   ]
     .filter(Boolean)
     .join(" — ");
@@ -160,21 +216,8 @@ async function resolveCoords(
   return { lat: hit.lat, lng: hit.lng };
 }
 
-/**
- * NY SLA active licenses for one county → scored signal projects.
- * Parcel join applied when the public NYS layer covers the county.
- * Nassau is absent from that extract — commercial licence class + classifyUse gate.
- */
-export async function fetchNySlaSignals(
-  city: "nassau" | "suffolk" | "westchester",
-  opts?: { limit?: number; months?: number; skipNetworkParcel?: boolean },
-): Promise<{ projects: Project[]; stats: SignalStats }> {
-  const county =
-    city === "nassau" ? "Nassau" : city === "suffolk" ? "Suffolk" : "Westchester";
-  const months = opts?.months ?? 12;
-  const since = monthsAgoIso(months);
-  const limit = opts?.limit ?? 800;
-  const stats: SignalStats = {
+function emptyStats(url: string, where: string, months: number): SignalStats {
+  return {
     fetched: 0,
     withCoords: 0,
     geocoded: 0,
@@ -182,23 +225,83 @@ export async function fetchNySlaSignals(
     parcelKept: 0,
     parcelDropped: 0,
     parcelSkipped: 0,
+    classifyDropped: 0,
     kept: 0,
+    monthsWindow: months,
+    where,
+    url,
+    sampleRaw: [],
+    expectedFields: [],
+    missingFields: [],
   };
+}
 
-  const rows = await fetchSocrataRows(
+/**
+ * NY SLA active licenses for one county → scored signal projects.
+ */
+export async function fetchNySlaSignals(
+  city: "nassau" | "suffolk" | "westchester",
+  opts?: {
+    limit?: number;
+    months?: number;
+    skipNetworkParcel?: boolean;
+    diagnose?: boolean;
+  },
+): Promise<{ projects: Project[]; stats: SignalStats }> {
+  const county =
+    city === "nassau" ? "Nassau" : city === "suffolk" ? "Suffolk" : "Westchester";
+  let months = opts?.months ?? 24;
+  let since = monthsAgoIso(months);
+  let where = `premisescounty='${county}' AND originalissuedate >= '${since}'`;
+  const limit = opts?.limit ?? 800;
+  const stats = emptyStats(NY_SLA_URL, where, months);
+  stats.expectedFields = [...NY_SLA_EXPECTED_FIELDS];
+
+  let rows = await fetchSocrataRows(
     NY_SLA_URL,
-    {
-      $order: "originalissuedate DESC",
-      $where: `premisescounty='${county}' AND originalissuedate >= '${since}'`,
-    },
-    { limit },
+    { $order: "originalissuedate DESC", $where: where },
+    { limit, throwOnError: true },
   );
-  stats.fetched = rows.length;
 
-  // Resolve coords first (mostly already present on SLA rows)
+  // If 12-month default was used and too thin, callers may widen; we default 24.
+  if (rows.length < 25 && months < 24) {
+    months = 24;
+    since = monthsAgoIso(months);
+    where = `premisescounty='${county}' AND originalissuedate >= '${since}'`;
+    stats.monthsWindow = months;
+    stats.where = where;
+    rows = await fetchSocrataRows(
+      NY_SLA_URL,
+      { $order: "originalissuedate DESC", $where: where },
+      { limit, throwOnError: true },
+    );
+  }
+
+  stats.fetched = rows.length;
+  stats.sampleRaw = rows.slice(0, 3);
+  stats.missingFields = missingFields(rows, NY_SLA_EXPECTED_FIELDS);
+  if (rows.length === 0) {
+    throw new Error(
+      `NY SLA returned 0 rows for ${county} where=${where} url=${NY_SLA_URL}`,
+    );
+  }
+  if (stats.missingFields.length) {
+    throw new Error(
+      `NY SLA missing expected fields: ${stats.missingFields.join(", ")}`,
+    );
+  }
+
+  if (city !== "nassau" && !opts?.skipNetworkParcel) {
+    await assertNyParcelService();
+  }
+
   type Located = { row: SocrataRow; coords: { lat: number; lng: number } };
   const located: Located[] = [];
   for (const row of rows) {
+    if (city === "nassau" && !isNassauCommercialLicense(str(row.description))) {
+      stats.classifyDropped += 1;
+      continue;
+    }
     const existing = coordsFromGeoreference(row);
     const coords = await resolveCoords(
       existing,
@@ -214,7 +317,6 @@ export async function fetchNySlaSignals(
     located.push({ row, coords });
   }
 
-  // Parcel commercial filter when layer covers the county (concurrent)
   const raw: RawCityPermit[] = [];
   const concurrency = 6;
   for (let i = 0; i < located.length; i += concurrency) {
@@ -227,6 +329,7 @@ export async function fetchNySlaSignals(
         }
         const parcel = await lookupNyParcel(coords.lat, coords.lng, {
           skipNetwork: opts?.skipNetworkParcel,
+          distanceMeters: 30,
         });
         if (!parcel || !parcel.commercial) {
           stats.parcelDropped += 1;
@@ -247,7 +350,10 @@ export async function fetchNySlaSignals(
         permitType: mapped.permitType,
         workType: mapped.workType,
       });
-      if (!use.keep) continue;
+      if (!use.keep) {
+        stats.classifyDropped += 1;
+        continue;
+      }
       raw.push(mapped);
     }
   }
@@ -256,12 +362,11 @@ export async function fetchNySlaSignals(
   await flushParcelCache();
 
   const { projects } = buildScoredProjects(city, raw);
-  // Force honest signal labeling on scored projects
   const labeled = projects.map((p) => ({
     ...p,
     jobType: "New business signal",
     scoreReasons: [
-      `New liquor license issued at this commercial address on ${formatMonYear(p.filingDate)}`,
+      `New liquor license licensed at this commercial address on ${formatMonYear(p.filingDate)}`,
       "Signal: NY State Liquor Authority — not a building permit",
       ...p.scoreReasons.filter((r) => !/permit/i.test(r)).slice(0, 3),
     ],
@@ -277,34 +382,51 @@ export async function fetchCtLiquorSignals(
 ): Promise<{ projects: Project[]; stats: SignalStats }> {
   const cityName = opts?.city ?? "Stamford";
   const limit = opts?.limit ?? 500;
-  const stats: SignalStats = {
-    fetched: 0,
-    withCoords: 0,
-    geocoded: 0,
-    geocodeMiss: 0,
-    parcelKept: 0,
-    parcelDropped: 0,
-    parcelSkipped: 0,
-    kept: 0,
-  };
+  const where = `upper(status)='ACTIVE' AND upper(permit_city) like '%${cityName.toUpperCase()}%'`;
+  const stats = emptyStats(CT_LIQUOR_URL, where, 0);
+  stats.expectedFields = [...CT_LIQUOR_EXPECTED_FIELDS];
 
   const rows = await fetchSocrataRows(
     CT_LIQUOR_URL,
-    {
-      $where: `upper(status)='ACTIVE' AND upper(permit_city) like '%${cityName.toUpperCase()}%'`,
-    },
-    { limit },
+    { $where: where },
+    { limit, throwOnError: true },
   );
   stats.fetched = rows.length;
-  stats.parcelSkipped = rows.length; // CT parcel join not wired yet — geocode + commercial gate only
+  stats.sampleRaw = rows.slice(0, 3);
+  stats.missingFields = missingFields(rows, CT_LIQUOR_EXPECTED_FIELDS);
+  stats.parcelSkipped = rows.length;
+
+  if (rows.length === 0) {
+    throw new Error(
+      `CT liquor returned 0 ACTIVE rows for ${cityName} where=${where}`,
+    );
+  }
+  if (stats.missingFields.length) {
+    throw new Error(
+      `CT liquor missing expected fields: ${stats.missingFields.join(", ")}`,
+    );
+  }
 
   const raw: RawCityPermit[] = [];
+  const seen = new Set<string>();
   for (const row of rows) {
     const street = str(row.permit_address) || str(row.backer_address) || "";
-    // Skip obvious residential apartment mailing patterns when address is only unit
-    if (/apt\b|unit\b|#\s*\d/i.test(street) && !/rd|ave|st|blvd|dr|way/i.test(street)) {
+    // Drop PO boxes / pure residential unit strings / registered-agent-looking lines
+    if (!street || /\bpo\s*box\b|\bp\.?\s*o\.?\s*box\b/i.test(street)) {
+      stats.classifyDropped += 1;
       continue;
     }
+    if (
+      /apt\b|unit\b|#\s*\d/i.test(street) &&
+      !/rd|ave|st|blvd|dr|way|pl\b|ln\b/i.test(street)
+    ) {
+      stats.classifyDropped += 1;
+      continue;
+    }
+    const cred = str(row.credential) || "";
+    const dedupeKey = `${cred}|${street.toUpperCase()}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
     const coords = await resolveCoords(
       null,
       {
@@ -324,7 +446,10 @@ export async function fetchCtLiquorSignals(
       description: mapped.description,
       permitType: mapped.permitType,
     });
-    if (!use.keep) continue;
+    if (!use.keep) {
+      stats.classifyDropped += 1;
+      continue;
+    }
     raw.push(mapped);
   }
 
@@ -334,7 +459,7 @@ export async function fetchCtLiquorSignals(
     ...p,
     jobType: "New business signal",
     scoreReasons: [
-      `New CT liquor permit at this address (${formatMonYear(p.filingDate)})`,
+      `CT liquor permit at this address (${formatMonYear(p.filingDate)})`,
       "Signal: CT liquor permit — not a building permit",
       ...p.scoreReasons.filter((r) => !/permit/i.test(r)).slice(0, 3),
     ],

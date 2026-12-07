@@ -1,6 +1,6 @@
 # Commercial-use audit
 
-Generated 2026-12-07T08:28:22.127Z
+Generated 2026-12-07T09:05:17.110Z
 
 | city | fetched | kept | residential | unknown | kept % |
 |---|---:|---:|---:|---:|---:|
@@ -10,8 +10,12 @@ Generated 2026-12-07T08:28:22.127Z
 | seattle | 200 | 59 | 141 | 0 | 29.5% |
 | los_angeles | 2 | 1 | 1 | 0 | 50% |
 | san_francisco | 200 | 92 | 107 | 1 | 46% |
-| miami_dade | 200 | 75 | 125 | 0 | 37.5% |
+| miami_dade | 200 | 80 | 120 | 0 | 40% |
 | bergen | 3 | 1 | 1 | 1 | 33.3% |
+| nassau | 199 | 199 | 0 | 0 | 100% |
+| suffolk | 197 | 197 | 0 | 0 | 100% |
+| westchester | 198 | 198 | 0 | 0 | 100% |
+| fairfield_ct | 200 | 200 | 0 | 0 | 100% |
 
 ## nyc
 
@@ -132,23 +136,23 @@ Top unknown reasons/descriptions:
 ## miami_dade
 
 Kept samples:
-- 8353 SW 124 ST — Commercial · BLDG · BLDG · FENCE — ALUM FENCE (commercial keyword)
-- 9555 SW 162 AVE — Commercial · ELEC · ELEC · FIRE ALARM SPECLT — FIRE ALARMS (commercial keyword)
-- 729 NW 113 ST — Commercial · MECH · MECH · A/C - UNLTD — HEATING — AC CHANGE OUT 3 TON (commercial keyword)
-- 13940 NE 4 AVE — Commercial · BLDG · BLDG · TILE ROOF — RE-ROOF (commercial keyword)
+- 9003 SW 138 ST 27 — Commercial · BLDG · BLDG · WINDOWS — WINDOWS/DOORS (commercial keyword)
+- 11801 SW 144 CT — Commercial · BLDG · BLDG · GRAVEL, SBS, SINGLE PLY, ETC. — RE-ROOF (commercial keyword)
 - 3200 NW 37 ST — Commercial · ELEC · ELEC · ELECTRICAL SIGN — ILLUM SIGN N. ELEV. (sign keyword)
+- 1761 NW 64 ST — Commercial · PLUM · PLUM · PLUMBING — ELE WH28GAL CHANGE (commercial keyword)
+- 8888 SW 136 ST — Commercial · BLDG · BLDG · SIGN (NON ELEC) — PROJECTING SIGN (sign keyword)
 
 Top residential reasons/descriptions:
-- 80× residential keyword
-- 45× homeowner work on dwelling
-- 5× desc:GRAVEL, SBS, SINGLE PLY, ETC. — ASPHALT (FIBERGLASS) SHINGLE
-- 4× desc:TILE ROOF — REROOF
-- 4× desc:METAL, WOOD SHINGLES & SHAKES — REROOF
+- 78× residential keyword
+- 42× homeowner work on dwelling
+- 6× desc:GRAVEL, SBS, SINGLE PLY, ETC. — ASPHALT (FIBERGLASS) SHINGLE
+- 3× desc:TILE ROOF — REROOF
+- 3× desc:METAL, WOOD SHINGLES & SHAKES — REROOF
+- 2× desc:ELECTRICAL — EV CHARGER
 - 2× desc:GRAVEL, SBS, SINGLE PLY, ETC. — METAL, WOOD SHINGLES & SHAKE
 - 2× desc:FENCE — LEGALIZATION
-- 2× desc:POOL PIPING — NEW POOL
 - 2× desc:METAL, WOOD SHINGLES & SHAKES — METAL REROOF
-- 2× desc:ELECTRICAL — EV CHARGER
+- 1× desc:BUILDING (COUNTY) — DEMO STRUC 3 SHED
 
 Top unknown reasons/descriptions:
 
@@ -166,3 +170,55 @@ Top unknown reasons/descriptions:
 - 1× desc:Alteration
 
 > **Flag:** kept 1 (33.3%) — check field mapping / server-side filter.
+
+## nassau
+
+Kept samples:
+- 20 22 E PARK AVE — Commercial · Restaurant · New business signal · SHORE HOUSE — Restaurant — Signal: NY State Liquor Authority license, li (sign keyword)
+- 507 Guy Lombardo Ave — Commercial · Temporary retail · New business signal · Ensenada Bay — Temporary retail — Signal: NY State Liquor Authorit (sign keyword)
+- 179 181 MAIN ST — Commercial · Restaurant · New business signal · TOSCANNI — Restaurant — Signal: NY State Liquor Authority license, licen (sign keyword)
+- 130 Wheatley Plz — Commercial · Grocery Store · New business signal · Uncle Giuseppe's Greenvale LLC — Grocery Store — Signal: NY State Liq (sign keyword)
+- 3231 SUNRISE HWY — Commercial · Food & Beverage Business · New business signal · RIDGEWOOD STATION TAVERN — Food & Beverage Business — Sign (sign keyword)
+
+Top residential reasons/descriptions:
+
+Top unknown reasons/descriptions:
+
+## suffolk
+
+Kept samples:
+- 761 SUNRISE HGWY — Commercial · Restaurant · New business signal · CAFE GIO — Restaurant — Signal: NY State Liquor Authority license, licen (sign keyword)
+- 336 W Montauk Hwy — Commercial · Temporary retail · New business signal · Casa Restaurant — Temporary retail — Signal: NY State Liquor Autho (sign keyword)
+- 325 FT SALONGA RD — Commercial · Restaurant · New business signal · SHOW WIN JAPANESE FINE CUISINE — Restaurant — Signal: NY State Liquor Au (sign keyword)
+- 32 MONTAUK HWY — Commercial · Restaurant · New business signal · LUNCH LOBSTER ROLL — Restaurant — Signal: NY State Liquor Authority lice (sign keyword)
+- 244 Main St — Commercial · Grocery Store · New business signal · Convenience & Smoke — Grocery Store — Signal: NY State Liquor Authori (sign keyword)
+
+Top residential reasons/descriptions:
+
+Top unknown reasons/descriptions:
+
+## westchester
+
+Kept samples:
+- 433 KNOLLWOOD RD — Commercial · Grocery Store · New business signal · KNOLLWOOD SERVICE CENTER INC — Grocery Store — Signal: NY State Liquo (sign keyword)
+- 751 WHITE PLAINS RD — Commercial · Grocery Store · New business signal · SAL'S MARKET — Grocery Store — Signal: NY State Liquor Authority lice (sign keyword)
+- 107 5TH AVENUE — Commercial · Liquor Store · New business signal · VILLAGE WINE — Liquor Store — Signal: NY State Liquor Authority licens (sign keyword)
+- 59 Fitzgerald St — Commercial · Temporary retail · New business signal · HLE TARGETCO LLC — Temporary retail — Signal: NY State Liquor Auth (sign keyword)
+- 660 Columbus Ave — Commercial · Temporary retail · New business signal · Rosehill Wines & Liquors — Temporary retail — Signal: NY State Liq (sign keyword)
+
+Top residential reasons/descriptions:
+
+Top unknown reasons/descriptions:
+
+## fairfield_ct
+
+Kept samples:
+- 1 BARRY PL — Commercial · Commercial · New business signal · ABIGAIL KIRSCH CONNECTICUT — LCT.0000550 — Signal: CT liquor permit, lic (sign keyword)
+- 1 BARRY PL — Commercial · Commercial · New business signal · ABIGAIL KIRSCH CONNECTICUT — LCT.0000550 — Signal: CT liquor permit, lic (sign keyword)
+- 29 SUNNYSIDE AVE — Commercial · Commercial · New business signal · FOODCART & MOBILE KITCHEN SERVIES — LCT.0000051 — Signal: CT liquor perm (sign keyword)
+- 88 GATEHOUSE RD — Commercial · Commercial · New business signal · FLIK INTERNATIONAL CORP — LCT.0000055 — Signal: CT liquor permit, licens (sign keyword)
+- 65 RESEARCH DR — Commercial · Commercial · New business signal · MARCIA SELDEN CUSTOM CATERING LLC — LCT.0000147 — Signal: CT liquor perm (sign keyword)
+
+Top residential reasons/descriptions:
+
+Top unknown reasons/descriptions:
