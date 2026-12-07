@@ -146,6 +146,14 @@ export const SOURCE_CATALOG: Record<
     name: "NYC Department of Buildings",
     url: "https://data.cityofnewyork.us",
   },
+  "ny-sla-licenses": {
+    name: "NY State Liquor Authority Active Licenses (signal)",
+    url: "https://data.ny.gov/resource/9s3h-dpkz",
+  },
+  "ct-liquor-permits": {
+    name: "Connecticut Liquor Permits (signal)",
+    url: "https://data.ct.gov/resource/gwv2-eswx",
+  },
 };
 
 export function sourceLabel(sourceDataset: string | null | undefined): string {

@@ -29,8 +29,20 @@ describe("tri-state feed honesty", () => {
     assert.ok(metro.some((c) => c.id === "nyc" && c.served));
     assert.ok(metro.some((c) => c.id === "bergen" && c.served));
     assert.ok(metro.some((c) => c.id === "middlesex_nj" && c.served));
-    assert.ok(metro.some((c) => c.id === "westchester" && !c.served));
+    assert.ok(metro.some((c) => c.id === "westchester" && c.served));
+    assert.ok(metro.some((c) => c.id === "nassau" && c.served));
+    assert.ok(metro.some((c) => c.id === "suffolk" && c.served));
+    assert.ok(metro.some((c) => c.id === "fairfield_ct" && c.served));
     assert.ok(metro.every((c) => c.regionLabel === "NY / NJ / CT metro"));
+  });
+
+  it("documents signal feeds with addresses", () => {
+    const signals = TRISTATE_FEED_FINDINGS.filter((f) => f.decision === "signals");
+    assert.ok(signals.length >= 2);
+    for (const f of signals) {
+      assert.equal(f.hasAddresses, true);
+      assert.ok(f.feedUrl);
+    }
   });
 });
 

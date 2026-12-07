@@ -16,7 +16,7 @@
     "report:fastsigns": "tsx scripts/fastsigns-coverage.ts",
     "check:company": "node scripts/check-company.mjs",
     "test:street-view": "tsx --test src/lib/geo/street-view.test.ts",
-    "test:tristate": "tsx --test src/lib/sources/tristate-research.test.ts",
+    "test:tristate": "tsx --test src/lib/sources/tristate-research.test.ts src/lib/sources/business-signals.test.ts",
     "test:mappers": "tsx --test src/lib/cities/mappers.test.ts",
     "test:standard": "tsx --test src/lib/data/standard.test.ts src/lib/data/standard-contract.test.ts src/lib/data/commercial-use.test.ts",
     "test:nj": "tsx --test src/lib/sources/nj-parcels.test.ts",

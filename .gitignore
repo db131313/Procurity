@@ -29,6 +29,8 @@
 /data/jobs-store.json
 /data/quote-requests.json
 /data/nj-parcel-cache.json
+/data/census-geocode-cache.json
+/data/ny-parcel-cache.json
 /data/city-sync-status.json
 /data/uploads/
 

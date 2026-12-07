@@ -1,0 +1,33 @@
+# Tri-state town permit portals (no scrape)
+
+Building permits in Nassau, Suffolk, Westchester and Stamford are issued by
+individual towns/cities, mostly behind Accela / Citizen Access / OpenGov.
+We do **not** scrape those portals. Request an export or API from the town clerk.
+
+| Area | Portal | Notes / terms |
+|---|---|---|
+| Town of Hempstead (Nassau) | https://hempsteadny.gov/ | HTML / application portal |
+| Town of North Hempstead | https://www.northhempsteadny.gov/ | No open JSON feed found |
+| Town of Oyster Bay | https://oysterbaytown.com/buildingportal | Building Division portal |
+| City of Glen Cove | https://glencove.civicplus.com/ | CivicPlus site |
+| City of Long Beach | https://www.longbeachny.gov/ | City site |
+| Town of Babylon (Suffolk) | https://www.townofbabylon.com/ | Town site |
+| Town of Brookhaven | https://www.brookhavenny.gov/ | Town site |
+| Town of Huntington | https://www.huntingtonny.gov/ | Town site |
+| Town of Islip | https://www.islipny.gov/ | Town site |
+| Town of Smithtown | https://www.smithtownny.gov/ | Town site |
+| Town of Riverhead | https://www.townofriverheadny.gov/ | Town site |
+| Town of Southampton | https://www.southamptontownny.gov/ | Town site |
+| Town of East Hampton | https://ehamptonny.gov/ | Town site |
+| City of Yonkers | https://www.yonkersny.gov/ | Accela-style; do not scrape |
+| City of White Plains | https://www.cityofwhiteplains.com/ | No open permit JSON |
+| City of New Rochelle | https://www.newrochelleny.com/ | No open permit JSON |
+| City of Mount Vernon | https://www.cmvny.com/ | No open permit JSON |
+| City of Stamford | https://www.stamfordct.gov/ | No per-permit open feed |
+| Hartford CT (bonus candidate) | https://gis1.hartford.gov/Html5Viewer/index.html?viewer=BuildingPermitViewer | Feature service discovered but public query failed (utility proxy / auth) |
+
+## What we ship instead
+
+- **Nassau / Suffolk / Westchester:** NY State Liquor Authority active licenses (`9s3h-dpkz`) as **new-business signals** (last 12 months). Suffolk & Westchester also filter to commercial NYS tax parcels. Nassau is missing from the public NYS parcel extract — commercial licence class + `classifyUse` only.
+- **Stamford:** CT ACTIVE liquor permits (`gwv2-eswx`), Census-geocoded.
+- Signals are never labeled as building permits in the UI copy or `jobType`.
