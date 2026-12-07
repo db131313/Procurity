@@ -281,8 +281,8 @@
   width: 150vmax;
   height: 150vmax;
   margin: -75vmax 0 0 -75vmax;
-  /* Fast brand wipe — ≤700ms wall clock for first visit */
-  animation: grow 0.7s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+  /* Brand wipe — fills the screen over the 2s first-visit intro */
+  animation: grow 2s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
 }
 
 @keyframes grow {

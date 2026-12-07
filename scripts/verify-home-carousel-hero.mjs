@@ -75,7 +75,7 @@ async function main() {
         fail("first-paint-poster-headline", JSON.stringify(firstPaint));
       }
 
-      // (2) ready within ~1.2s (no 4.6s intro hold)
+      // (2) first-visit blob ~2s (hard-cap 2.6s); no 4.6s hold
       const t0 = Date.now();
       await page.waitForFunction(
         () =>
@@ -84,13 +84,13 @@ async function main() {
             ?.className.includes("ready") ||
           !document.querySelector("[data-testid=home-intro]"),
         null,
-        { timeout: 4000 },
+        { timeout: 5000 },
       );
       const readyMs = Date.now() - t0;
       await page.waitForTimeout(400);
       await shot(page, "hero-reveal-slide1-1440.png");
-      if (readyMs <= 2500) ok("ready-under-2.5s", `${readyMs}ms`);
-      else fail("ready-under-2.5s", `${readyMs}ms`);
+      if (readyMs <= 3000) ok("ready-under-3s", `${readyMs}ms`);
+      else fail("ready-under-3s", `${readyMs}ms`);
       ok("reveal-slide-1");
 
       // Five slides — tabs are visually hidden; activate via DOM click
@@ -157,7 +157,7 @@ async function main() {
             ?.className.includes("ready") ||
           !document.querySelector("[data-testid=home-intro]"),
         null,
-        { timeout: 4000 },
+        { timeout: 5000 },
       );
       await page.waitForTimeout(400);
       await shot(page, "hero-reveal-390.png");

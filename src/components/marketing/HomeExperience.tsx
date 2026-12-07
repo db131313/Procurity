@@ -61,18 +61,6 @@ function SwarmPlaceholder() {
   );
 }
 
-function connectionIsSlow() {
-  if (typeof navigator === "undefined") return false;
-  const c = (
-    navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-    }
-  ).connection;
-  if (!c) return false;
-  if (c.saveData) return true;
-  return c.effectiveType === "2g" || c.effectiveType === "3g";
-}
-
 function shouldSkipIntro() {
   if (typeof window === "undefined") return false;
   try {
@@ -81,7 +69,14 @@ function shouldSkipIntro() {
     /* ignore */
   }
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
-  return connectionIsSlow();
+  const c = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean };
+    }
+  ).connection;
+  // saveData still skips; 2g/3g no longer skips — blob is CSS-only and cheap.
+  if (c?.saveData) return true;
+  return false;
 }
 
 function subscribeSkipIntro(onStoreChange: () => void) {
@@ -93,7 +88,7 @@ function subscribeSkipIntro(onStoreChange: () => void) {
 /**
  * Public home:
  * 1. Fixed header
- * 2. Fast intro (≤700ms, skippable) → FeatureCarousel hero
+ * 2. First-visit blob intro (2s, skippable) → FeatureCarousel hero
  * 3. Lazy swarm map (idle / near viewport)
  * 4. Steps / pricing (lazy)
  */
@@ -155,7 +150,8 @@ export function HomeExperience({ initialCityId }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on mount
   }, []);
 
-  // Fast intro: poster first; blob ≤700ms; skip on return / saveData / slow net.
+  // First-visit blob: always plays ~2s; hard-cap 2.6s if poster/video lag.
+  // Skip on return visit / reduced-motion / saveData. Does not delay SSR poster.
   useEffect(() => {
     const t0 = performance.now();
     let done = false;
@@ -167,7 +163,8 @@ export function HomeExperience({ initialCityId }: Props) {
       done = true;
       setIntroDone(true);
       setReady(true);
-      setShowIntro(false);
+      // Keep node for the 0.45s CSS fade, then unmount.
+      window.setTimeout(() => setShowIntro(false), 450);
       try {
         sessionStorage.setItem("pc_home_intro_seen", "1");
       } catch {
@@ -191,12 +188,23 @@ export function HomeExperience({ initialCityId }: Props) {
     poster.src = SLIDES[0]!.video.poster;
     if (poster.complete) posterReady = true;
 
+    // Kick first clip under the blob immediately (crossfade clock waits for ready).
+    const kickVideo = () => {
+      const v = firstVideoRef.current;
+      if (!v) return;
+      v.muted = true;
+      const p = v.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    };
+    kickVideo();
+    const kickTimer = window.setInterval(kickVideo, 200);
+
     function tryFinish() {
       const elapsed = performance.now() - t0;
       const v = firstVideoRef.current;
       const videoReady = !v || v.readyState >= 2 || v.currentTime > 0;
-      const introCap = 700;
-      const hardCap = 1200;
+      const introCap = 2000;
+      const hardCap = 2600;
 
       if (elapsed >= hardCap) {
         finish();
@@ -212,6 +220,7 @@ export function HomeExperience({ initialCityId }: Props) {
     tryFinish();
     return () => {
       if (timer) clearTimeout(timer);
+      clearInterval(kickTimer);
     };
   }, [skipIntro]);
 
@@ -281,7 +290,7 @@ export function HomeExperience({ initialCityId }: Props) {
     >
       {!mapOpen && (
         <>
-          {showIntro && !introDone ? (
+          {showIntro ? (
             <div
               className={cn(shell.intro, introDone && shell.introDone)}
               id="intro"
