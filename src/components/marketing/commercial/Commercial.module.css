@@ -204,25 +204,25 @@
 
 /* hero */
 .hero {
-  min-height: 100svh;
-  padding: 132px 0 56px;
+  min-height: 72svh;
+  padding: 0 0 28px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   border-top: 0;
 }
 
 .heroInner {
   position: relative;
   z-index: 1;
+  /* Upper-middle ~38% down the viewport, still clearing the header */
+  margin-top: max(calc(var(--site-header-h, 64px) + 20px), 34svh);
 }
 
-.brandMark {
-  font-size: clamp(34px, 5vw, 56px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  margin: 0 0 14px;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+.signsSection {
+  margin-top: -72px;
+  padding-top: 8px;
+  border-top: 0;
 }
 
 .heroTitle {
@@ -694,7 +694,17 @@
   }
 
   .hero {
-    padding: 112px 0 40px;
+    min-height: 68svh;
+    padding: 0 0 20px;
+  }
+
+  .heroInner {
+    margin-top: max(calc(var(--site-header-h, 64px) + 16px), 30svh);
+  }
+
+  .signsSection {
+    margin-top: -64px;
+    padding-top: 4px;
   }
 
   .fl li {
