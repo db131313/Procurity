@@ -27,7 +27,8 @@ const TABS = [
 
 /**
  * Bottom / side nav: navigate immediately via router.push in a transition.
- * Raised z-index so map BottomSheet / filter backdrops never swallow taps.
+ * Global SiteHeader overlays on mobile; map stays full-height under the bar.
+ * Bottom tab bar sits on a black safe-area strip so Safari chrome stays dark.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -36,8 +37,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isMap = pathname.startsWith("/app/map");
 
   function go(href: string) {
-    // Always navigate — even when "active" — so Home isn't a dead control.
-    // loading.tsx provides instant feedback while RSC data loads after arrival.
     startTransition(() => {
       router.push(href);
     });
@@ -48,10 +47,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       className={
         isMap
           ? "flex h-[100dvh] overflow-hidden bg-offwhite md:flex-row"
-          : "min-h-[100dvh] bg-offwhite md:flex"
+          : "light-canvas min-h-[100dvh] md:flex"
       }
     >
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-white px-4 pt-[calc(var(--site-header-h)+12px)] pb-6 md:flex">
         <Logo variant="dark" size={32} />
         <nav className="mt-8 flex flex-col gap-1">
           {TABS.map((tab) => {
@@ -82,42 +81,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={
           isMap
             ? "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(64px+var(--safe-bottom))] md:pb-0"
-            : "flex min-h-[100dvh] flex-1 flex-col pb-[calc(64px+var(--safe-bottom))] md:pb-0"
+            : "with-site-header flex min-h-[100dvh] flex-1 flex-col pb-[calc(64px+var(--safe-bottom))] md:pb-0"
         }
       >
         {children}
       </div>
 
-      {/* z-[60]: above map BottomSheet (z-50) and filter scrim (z-40) */}
+      {/* Black safe-area strip under tabs keeps Safari bottom chrome dark */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-white/95 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-[60] bg-[#0B0D0E] md:hidden"
         style={{ paddingBottom: "var(--safe-bottom)" }}
         aria-label="Primary"
+        data-testid="app-bottom-nav"
       >
-        <div className="mx-auto flex max-w-lg items-stretch justify-between px-1 pt-1">
-          {TABS.map((tab) => {
-            const active = pathname.startsWith(tab.href);
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.href}
-                type="button"
-                onClick={() => go(tab.href)}
-                className={cn(
-                  "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[9px] font-bold",
-                  active ? "text-purple" : "text-slate",
-                  pending && !active && "opacity-60",
-                )}
-              >
-                <Icon className="h-5 w-5" />
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="border-t border-line bg-white">
+          <div className="mx-auto flex max-w-lg items-stretch justify-between px-1 pt-1">
+            {TABS.map((tab) => {
+              const active = pathname.startsWith(tab.href);
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.href}
+                  type="button"
+                  onClick={() => go(tab.href)}
+                  className={cn(
+                    "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[9px] font-bold",
+                    active ? "text-purple" : "text-slate",
+                    pending && !active && "opacity-60",
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
 
-      {/* Prefetch targets so the first tap is warm */}
       <div className="hidden" aria-hidden>
         {TABS.map((tab) => (
           <Link key={tab.href} href={tab.href} prefetch />

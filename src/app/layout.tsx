@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { SiteProviders } from "@/components/SiteProviders";
+import { SiteHeaderHost } from "@/components/site-header/SiteHeaderHost";
 import "./globals.css";
 
 const instrument = Instrument_Serif({
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Procurity",
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
   },
 };
 
@@ -53,7 +54,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#0B0D0E",
+  themeColor: [
+    { color: "#0B0D0E" },
+    { color: "#0B0D0E", media: "(prefers-color-scheme: dark)" },
+    { color: "#0B0D0E", media: "(prefers-color-scheme: light)" },
+  ],
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -76,7 +82,10 @@ export default function RootLayout({
           } as React.CSSProperties
         }
       >
-        <SiteProviders>{children}</SiteProviders>
+        <SiteProviders>
+          <SiteHeaderHost />
+          {children}
+        </SiteProviders>
       </body>
     </html>
   );

@@ -52,7 +52,7 @@ async function main() {
         timeout: 15000,
       });
       const firstPaint = await page.evaluate(() => {
-        const logo = document.querySelector('[data-testid="home-header"]');
+        const logo = document.querySelector('[data-testid="site-header"]');
         const hh = document.querySelector('[data-testid="car-header"]');
         const poster = document.querySelector('[data-testid="home-lcp-poster"]');
         const intro = document.querySelector('[data-testid="home-intro"]');
@@ -146,7 +146,7 @@ async function main() {
       await shot(page, "hero-first-paint-390.png");
 
       // Burger visible on first paint
-      const burger = page.locator('[data-testid="home-burger"]');
+      const burger = page.locator('[data-testid="site-burger"]');
       await burger.waitFor({ state: "visible" });
       ok("burger-visible-on-mobile");
 
@@ -172,10 +172,7 @@ async function main() {
       const menuOpen = await page.evaluate(
         () =>
           document
-            .querySelector("[data-testid=home-menu]")
-            ?.className.includes("menuOpen") ||
-          document
-            .querySelector("[data-testid=home-menu]")
+            .querySelector("[data-testid=site-menu]")
             ?.getAttribute("aria-hidden") === "false",
       );
       if (menuOpen) ok("hamburger-menu-open");

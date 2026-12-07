@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { company } from "@/lib/company";
 import { cn } from "@/lib/cn";
-import { HomeChrome } from "../HomeChrome";
 import { SiteFooter } from "../SiteFooter";
 import shell from "../HomeShell.module.css";
 import { CommercialReveal } from "./CommercialReveal";
@@ -104,8 +103,6 @@ export function CommercialPage() {
       className={cn("marketing-bw", styles.page, shell.ready)}
       data-testid="commercial-page"
     >
-      <HomeChrome commercialLogo current="commercial" quoteCta />
-
       <main id="top">
         <section className={cn(styles.bgs, styles.fadeBottom, styles.hero)}>
           <PhotoBack

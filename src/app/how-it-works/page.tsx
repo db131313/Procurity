@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { Logo } from "@/components/brand/Logo";
 
 const STEPS = [
@@ -19,10 +18,9 @@ const STEPS = [
 
 export default function HowItWorksPage() {
   return (
-    <div className="bg-white">
-      <section className="relative border-b border-line bg-offwhite pb-16 pt-28">
-        <MarketingNav variant="light" />
-        <div className="relative z-10 mx-auto max-w-3xl px-5 text-center md:px-8">
+    <div className="light-canvas">
+      <section className="relative border-b border-line bg-offwhite pb-16 with-site-header">
+        <div className="relative z-10 mx-auto max-w-3xl px-5 pt-12 text-center md:px-8">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2563EB]">
             How it works
           </p>

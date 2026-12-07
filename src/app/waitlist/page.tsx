@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { MarketingNav } from "@/components/marketing/MarketingNav";
 
 type Props = {
   searchParams: Promise<{ zip?: string }>;
@@ -10,8 +9,8 @@ export default async function WaitlistPage({ searchParams }: Props) {
   const zip = typeof sp.zip === "string" ? sp.zip.trim() : "";
 
   return (
-    <div className="min-h-full bg-offwhite">
-      <section className="relative overflow-hidden bg-ink pb-16 pt-28 text-white">
+    <div className="min-h-full bg-[#0B0D0E]">
+      <section className="relative overflow-hidden bg-ink pb-16 with-site-header text-white">
         <div
           className="absolute inset-0"
           aria-hidden
@@ -20,8 +19,7 @@ export default async function WaitlistPage({ searchParams }: Props) {
               "radial-gradient(ellipse at 70% 0%, rgba(124,108,246,0.35), transparent 50%), linear-gradient(180deg,#0B0F19,#121826)",
           }}
         />
-        <MarketingNav />
-        <div className="relative z-10 mx-auto max-w-xl px-5 md:px-8">
+        <div className="relative z-10 mx-auto max-w-xl px-5 pt-12 md:px-8">
           <p className="text-sm font-bold uppercase tracking-wide text-white/60">
             Coverage
           </p>

@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { PricingCards } from "@/components/marketing/PricingCards";
 import { Logo } from "@/components/brand/Logo";
 
 export default function PricingPage() {
   return (
-    <div className="bg-white">
-      <section className="relative border-b border-line bg-offwhite pb-16 pt-28">
-        <MarketingNav variant="light" />
-        <div className="relative z-10 mx-auto max-w-3xl px-5 text-center md:px-8">
+    <div className="light-canvas">
+      <section className="relative border-b border-line bg-offwhite pb-16 with-site-header">
+        <div className="relative z-10 mx-auto max-w-3xl px-5 pb-0 pt-12 text-center md:px-8">
           <h1 className="text-4xl font-bold tracking-tight text-ink md:text-5xl">
             Simple pricing
           </h1>

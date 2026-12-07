@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { HomeChrome } from "./HomeChrome";
 import { SiteFooter } from "./SiteFooter";
 import styles from "./LegalPage.module.css";
 import shell from "./HomeShell.module.css";
@@ -16,7 +15,6 @@ const LAST_UPDATED = "November 30, 2026";
 export function LegalPage({ title, children }: Props) {
   return (
     <div className={cn("marketing-bw", styles.page, shell.ready)}>
-      <HomeChrome />
       <main className={styles.main}>
         <h1 className={styles.h1}>{title}</h1>
         <p className={styles.updated}>Last updated: {LAST_UPDATED}</p>
