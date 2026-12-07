@@ -3,6 +3,7 @@
  */
 
 import {
+  DYNAMIC_SERVED_CITY_CODES,
   PICKER_CITIES,
   getPickerCity,
   type PickerCity,
@@ -33,40 +34,91 @@ export const STATE_NAMES: Record<string, string> = {
   WA: "Washington",
 };
 
-export type ServedPickerCity = PickerCity & { cityCode: NonNullable<PickerCity["cityCode"]> };
+export type ServedPickerCity = PickerCity & {
+  cityCode: NonNullable<PickerCity["cityCode"]>;
+};
 
-export function servedPickerCities(): ServedPickerCity[] {
+/** City row in the picker list (live or Coming soon signal area). */
+export type PickerListCity = ServedPickerCity & {
+  live: boolean;
+  comingSoonReason?: string;
+};
+
+function defaultServedIds(): Set<string> {
+  return new Set(PICKER_CITIES.filter((c) => c.served).map((c) => c.id));
+}
+
+export function servedPickerCities(
+  servedIds?: Set<string>,
+): ServedPickerCity[] {
+  const allow = servedIds ?? defaultServedIds();
   return PICKER_CITIES.filter(
-    (c): c is ServedPickerCity => Boolean(c.served && c.cityCode),
+    (c): c is ServedPickerCity => Boolean(c.cityCode && allow.has(c.id)),
   );
 }
 
 export type StateGroup = {
   state: string;
   stateName: string;
-  cities: ServedPickerCity[];
+  cities: PickerListCity[];
 };
 
-/** Served areas grouped by state, states ordered A–Z by full name. */
-export function servedCitiesByState(): StateGroup[] {
-  const map = new Map<string, ServedPickerCity[]>();
-  for (const c of servedPickerCities()) {
-    const list = map.get(c.state) ?? [];
-    list.push(c);
-    map.set(c.state, list);
+/**
+ * Areas shown in the selector: every live city, plus signal areas
+ * (Nassau / Suffolk / Westchester / Stamford) even when Coming soon.
+ */
+export function pickerCitiesByState(
+  servedIds?: Set<string>,
+  reasonById?: Map<string, string | null>,
+): StateGroup[] {
+  const allow = servedIds ?? defaultServedIds();
+  const list: PickerListCity[] = [];
+  for (const c of PICKER_CITIES) {
+    if (!c.cityCode) continue;
+    const live = allow.has(c.id);
+    const signal = DYNAMIC_SERVED_CITY_CODES.has(c.cityCode);
+    if (!live && !signal) continue;
+    const reason =
+      reasonById?.get(c.id) ?? c.comingSoonReason ?? "Coming soon";
+    list.push({
+      ...c,
+      cityCode: c.cityCode,
+      live,
+      comingSoonReason: live ? undefined : reason,
+    });
+  }
+  const map = new Map<string, PickerListCity[]>();
+  for (const c of list) {
+    const group = map.get(c.state) ?? [];
+    group.push(c);
+    map.set(c.state, group);
   }
   return [...map.entries()]
     .map(([state, cities]) => ({
       state,
       stateName: STATE_NAMES[state] || state,
-      cities: cities.slice().sort((a, b) => a.shortLabel.localeCompare(b.shortLabel)),
+      cities: cities
+        .slice()
+        .sort((a, b) => a.shortLabel.localeCompare(b.shortLabel)),
     }))
     .sort((a, b) => a.stateName.localeCompare(b.stateName));
 }
 
+/** @deprecated Prefer pickerCitiesByState — kept for callers that only need live rows. */
+export function servedCitiesByState(servedIds?: Set<string>): StateGroup[] {
+  return pickerCitiesByState(servedIds).map((g) => ({
+    ...g,
+    cities: g.cities.filter((c) => c.live),
+  }));
+}
+
 /** Read cookie / query: supports legacy single id and comma-separated lists. */
-export function parseCitySelection(raw: string | null | undefined): string[] {
+export function parseCitySelection(
+  raw: string | null | undefined,
+  servedIds?: Set<string>,
+): string[] {
   if (!raw) return [];
+  const allow = servedIds ?? defaultServedIds();
   const parts = raw
     .split(",")
     .map((p) => decodeURIComponent(p.trim()).toLowerCase())
@@ -75,7 +127,7 @@ export function parseCitySelection(raw: string | null | undefined): string[] {
   const seen = new Set<string>();
   for (const part of parts) {
     const city = getPickerCity(part);
-    if (!city?.served || !city.cityCode) continue;
+    if (!city?.cityCode || !allow.has(city.id)) continue;
     if (seen.has(city.id)) continue;
     seen.add(city.id);
     ids.push(city.id);

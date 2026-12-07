@@ -6,9 +6,10 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { cn } from "@/lib/cn";
 import {
   locationTriggerLabel,
-  servedCitiesByState,
+  pickerCitiesByState,
   type StateGroup,
 } from "@/lib/cities/location-picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
 
 export type AreaCount = {
   /** "12", "Loading", "Not loaded yet", "No data yet" */
@@ -44,11 +45,13 @@ function Checkbox({
   indeterminate,
   onChange,
   id,
+  disabled,
 }: {
   checked: boolean;
   indeterminate?: boolean;
   onChange: () => void;
   id?: string;
+  disabled?: boolean;
 }) {
   const ref = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -62,13 +65,21 @@ function Checkbox({
         id={id}
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={onChange}
-        className="peer absolute inset-0 z-10 cursor-pointer opacity-0"
+        className={cn(
+          "peer absolute inset-0 z-10 opacity-0",
+          disabled ? "cursor-not-allowed" : "cursor-pointer",
+        )}
       />
       <span
         className={cn(
-          "pointer-events-none flex h-5 w-5 items-center justify-center rounded border-2 border-ink",
-          checked || indeterminate ? "bg-[#0B0D0E]" : "bg-surface",
+          "pointer-events-none flex h-5 w-5 items-center justify-center rounded border-2",
+          disabled
+            ? "border-line bg-offwhite"
+            : checked || indeterminate
+              ? "border-ink bg-[#0B0D0E]"
+              : "border-ink bg-surface",
         )}
         aria-hidden
       >
@@ -110,10 +121,15 @@ function PanelBody({
   return (
     <div className="flex max-h-[min(70vh,28rem)] flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-1 py-1" role="list">
+        {groups.length === 0 ? (
+          <p className="px-3 py-4 text-sm text-slate">Loading areas…</p>
+        ) : null}
         {groups.map((group) => {
+          const liveCities = group.cities.filter((c) => c.live);
           const multi = group.cities.length > 1;
-          const selectedIn = group.cities.filter((c) => draft.has(c.id));
-          const allOn = selectedIn.length === group.cities.length;
+          const selectedIn = liveCities.filter((c) => draft.has(c.id));
+          const allOn =
+            liveCities.length > 0 && selectedIn.length === liveCities.length;
           const someOn = selectedIn.length > 0 && !allOn;
           const isOpen = !multi || expanded.has(group.state);
 
@@ -158,7 +174,7 @@ function PanelBody({
 
               {isOpen && (
                 <div className="pb-1">
-                  {multi && (
+                  {multi && liveCities.length > 0 && (
                     <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm font-semibold text-ink hover:bg-offwhite">
                       <Checkbox
                         checked={allOn}
@@ -171,6 +187,35 @@ function PanelBody({
                   {group.cities.map((city) => {
                     const on = draft.has(city.id);
                     const count = counts?.[city.id];
+                    if (!city.live) {
+                      return (
+                        <div
+                          key={city.id}
+                          className="flex items-start gap-2.5 px-3 py-2.5 text-sm"
+                          title={city.comingSoonReason}
+                          data-testid={`coming-soon-${city.id}`}
+                        >
+                          <Checkbox
+                            checked={false}
+                            disabled
+                            onChange={() => {}}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="font-semibold text-slate">
+                              {city.shortLabel}
+                            </span>
+                            <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                              Coming soon
+                            </span>
+                            {city.comingSoonReason ? (
+                              <span className="mt-0.5 block text-[11px] font-medium leading-snug text-slate/80">
+                                {city.comingSoonReason}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    }
                     return (
                       <label
                         key={city.id}
@@ -232,7 +277,11 @@ export function LocationPicker({
   className,
   label = "Select areas",
 }: Props) {
-  const groups = useMemo(() => servedCitiesByState(), []);
+  const { servedIds, reasonById } = useServedCities();
+  const groups = useMemo(
+    () => pickerCitiesByState(servedIds, reasonById),
+    [servedIds, reasonById],
+  );
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Set<string>>(() => new Set(value));
@@ -286,8 +335,9 @@ export function LocationPicker({
   function toggleState(group: StateGroup) {
     setDraft((prev) => {
       const next = new Set(prev);
-      const allOn = group.cities.every((c) => next.has(c.id));
-      for (const c of group.cities) {
+      const live = group.cities.filter((c) => c.live);
+      const allOn = live.length > 0 && live.every((c) => next.has(c.id));
+      for (const c of live) {
         if (allOn) next.delete(c.id);
         else next.add(c.id);
       }
@@ -300,7 +350,10 @@ export function LocationPicker({
   }
 
   function apply() {
-    const ids = [...draft];
+    // Only commit live ids (Coming soon rows are never in draft)
+    const ids = [...draft].filter((id) =>
+      groups.some((g) => g.cities.some((c) => c.id === id && c.live)),
+    );
     if (ids.length === 0) return;
     onApply(ids);
     setOpen(false);

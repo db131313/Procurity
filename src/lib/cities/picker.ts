@@ -155,7 +155,7 @@ export const PICKER_CITIES: PickerCity[] = [
     cityCode: "westchester",
     served: false,
     comingSoonReason:
-      "Permit data is published by individual towns; showing NY SLA new-business signals after sync (≥25 commercial locations).",
+      "Permit data is published by individual towns; showing NY SLA new-business signals after sync (≥10 commercial locations).",
     center: [-73.8, 41.1],
     zoom: 10.5,
     region: NY_METRO_REGION,
@@ -169,7 +169,7 @@ export const PICKER_CITIES: PickerCity[] = [
     cityCode: "nassau",
     served: false,
     comingSoonReason:
-      "Permit data for Nassau County is published by individual towns; showing new-business signals only after sync (≥25 locations).",
+      "Permit data for Nassau County is published by individual towns; showing new-business signals only after sync (≥10 locations).",
     center: [-73.59, 40.73],
     zoom: 10.5,
     region: NY_METRO_REGION,
@@ -183,7 +183,7 @@ export const PICKER_CITIES: PickerCity[] = [
     cityCode: "suffolk",
     served: false,
     comingSoonReason:
-      "Permit data for Suffolk County is published by individual towns; showing new-business signals only after sync (≥25 locations).",
+      "Permit data for Suffolk County is published by individual towns; showing new-business signals only after sync (≥10 locations).",
     center: [-73.2, 40.8],
     zoom: 9.5,
     region: NY_METRO_REGION,
@@ -233,7 +233,7 @@ export const PICKER_CITIES: PickerCity[] = [
     cityCode: "fairfield_ct",
     served: false,
     comingSoonReason:
-      "Stamford building permits stay on the town portal; CT open liquor signals (gwv2-eswx) show after sync (≥25 commercial locations).",
+      "Stamford building permits stay on the town portal; CT open liquor signals (gwv2-eswx) show after sync (≥10 commercial locations).",
     center: [-73.54, 41.05],
     zoom: 11,
     region: NY_METRO_REGION,
@@ -433,7 +433,7 @@ export const PICKER_CITIES: PickerCity[] = [
 
 export const DEFAULT_CITY_ID = "nyc";
 
-/** Signal areas: static served=false until live counts clear the ≥25 bar. */
+/** Signal areas: static served=false until live counts clear the ≥10 bar. */
 export const DYNAMIC_SERVED_CITY_CODES = new Set<CityCode>([
   "nassau",
   "suffolk",

@@ -12,6 +12,7 @@ import { geoAlbersUsa, geoPath, type GeoProjection } from "d3-geo";
 import { feature } from "topojson-client";
 import type { FeatureCollection, Geometry } from "geojson";
 import { PICKER_CITIES } from "@/lib/cities/picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
 import { ThinkingBlob } from "@/components/ui/ThinkingBlob";
 import { cn } from "@/lib/cn";
 
@@ -34,8 +35,6 @@ type Props = {
   /** When true, fetch commercial-only pins and label the counter accordingly. */
   commercialOnly?: boolean;
 };
-
-const SERVED = PICKER_CITIES.filter((c) => c.served);
 
 type SwarmDot = {
   id: string;
@@ -82,6 +81,11 @@ export function HomeSwarmMap({
   className,
   commercialOnly = false,
 }: Props) {
+  const { servedIds } = useServedCities();
+  const servedCities = useMemo(
+    () => PICKER_CITIES.filter((c) => servedIds.has(c.id)),
+    [servedIds],
+  );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [pins, setPins] = useState<SwarmPin[] | null>(null);
@@ -338,7 +342,7 @@ export function HomeSwarmMap({
       }
       dotsRef.current = dots;
 
-      labelsRef.current = SERVED.map((c) => {
+      labelsRef.current = servedCities.map((c) => {
         const xy = projection(c.center);
         if (!xy) return null;
         const count = byCity[c.id]?.totalCount ?? byCity[c.id]?.pinCount ?? 0;
@@ -375,7 +379,7 @@ export function HomeSwarmMap({
     return () => {
       cancelled = true;
     };
-  }, [filteredPins, byCity, measure, layoutTick, nation]);
+  }, [filteredPins, byCity, measure, layoutTick, nation, servedCities]);
 
   // Draw loop — first painted frame bumps progress to 1
   useEffect(() => {

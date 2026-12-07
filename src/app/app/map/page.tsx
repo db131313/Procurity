@@ -10,6 +10,7 @@ import {
   formatCitySelection,
   parseCitySelection,
 } from "@/lib/cities/location-picker";
+import { resolvePickerCities } from "@/lib/cities/live-served";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -40,7 +41,9 @@ export default async function MapPage({ searchParams }: Props) {
     (typeof sp.city === "string" && sp.city.trim()) ||
     jar.get(CITY_COOKIE)?.value ||
     DEFAULT_CITY_ID;
-  const selected = parseCitySelection(rawCity);
+  const picker = await resolvePickerCities();
+  const servedIds = new Set(picker.filter((c) => c.served).map((c) => c.id));
+  const selected = parseCitySelection(rawCity, servedIds);
   const cityParam = formatCitySelection(
     selected.length ? selected : [DEFAULT_CITY_ID],
   );

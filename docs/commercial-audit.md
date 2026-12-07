@@ -1,16 +1,16 @@
 # Commercial-use audit
 
-Generated 2026-12-07T09:05:17.110Z
+Generated 2026-12-07T09:31:15.418Z
 
 | city | fetched | kept | residential | unknown | kept % |
 |---|---:|---:|---:|---:|---:|
-| nyc | 4 | 2 | 1 | 1 | 50% |
+| nyc | 200 | 127 | 65 | 8 | 63.5% |
 | chicago | 3 | 2 | 1 | 0 | 66.7% |
 | austin | 200 | 27 | 173 | 0 | 13.5% |
 | seattle | 200 | 59 | 141 | 0 | 29.5% |
 | los_angeles | 2 | 1 | 1 | 0 | 50% |
 | san_francisco | 200 | 92 | 107 | 1 | 46% |
-| miami_dade | 200 | 80 | 120 | 0 | 40% |
+| miami_dade | 200 | 83 | 117 | 0 | 41.5% |
 | bergen | 3 | 1 | 1 | 1 | 33.3% |
 | nassau | 199 | 199 | 0 | 0 | 100% |
 | suffolk | 197 | 197 | 0 | 0 | 100% |
@@ -20,18 +20,32 @@ Generated 2026-12-07T09:05:17.110Z
 ## nyc
 
 Kept samples:
-- 100 Broadway — Other · Other · Commercial alteration (NYC Other building type)
-- 500 Home Depot Blvd — Other · Other · Home Depot warehouse fit-out (NYC Other building type)
+- 156 TOMPKINS AVENUE — Other · Other · ALT-CO - New Building with Existing Elements to Remain · VERTICAL AND HORIZONTAL ENLARGEMENT OF BUILDING (NYC Other building type)
+- 1071 FULTON STREET — Other · Other · Alteration · Renovation (NYC Other building type)
+- 322 3 AVENUE — Other · Other · Alteration · INSTALLATION OF PIPE SCAFFOLDING  AS PER PLANS.   PIPE SCAFFOLD SHALL COMPLY WITH CHAPTER # (NYC Other building type)
+- 180 POWELL STREET — Other · Other · Alteration · This proposed project is limited to the removal and replacement of existing building entran (NYC Other building type)
+- 217 BUTLER STREET — 2 Family · 2 Family · Alteration CO · APPLICATION FILED HEREWITH TO CONVERT A NON-CONFORMING COMMERCIAL BUILDING INTO A  (mixed residential+commercial)
 
 Top residential reasons/descriptions:
-- 1× homeowner work on dwelling
-- 1× desc:Roof replacement
+- 53× residential keyword
+- 8× homeowner work on dwelling
+- 4× multifamily / apartment-only
+- 4× desc:Proposed one family two story+attic, and one car off-street 
+- 2× desc:NEW 3-STORY 2-FAMILY HOUSE
+- 2× desc:ESTABLISH  4 STORY 10 FAMILY RESIDENTIAL BUILDING W/ CELLAR.
+- 2× desc:INSTALLATION OF SPRINKLER SYSTEM FOR MULTI-FAMILY RESIDENTIA
+- 2× desc:NEW BUILDING - 2 FAMILIES
+- 1× desc:Minor Structural and Foundation work for Horizontal Enlargem
+- 1× desc:alteration and enlargement to existing structure..
 
 Top unknown reasons/descriptions:
-- 1× no use data
-- 1× desc:General construction
-
-> **Flag:** kept 2 (50%) — check field mapping / server-side filter.
+- 8× no use data
+- 3× desc:Alteration
+- 1× desc:Obtaining permit for existing fence, repairs.
+- 1× desc:No Work
+- 1× desc:New Building
+- 1× desc:HEREBY FILING FOR 25 PLUMBING FIXTURES AND ASSOCIATED PIPING
+- 1× desc:Propose plumbing work in conjunction with Alteration 01 (321
 
 ## chicago
 
@@ -136,23 +150,23 @@ Top unknown reasons/descriptions:
 ## miami_dade
 
 Kept samples:
-- 9003 SW 138 ST 27 — Commercial · BLDG · BLDG · WINDOWS — WINDOWS/DOORS (commercial keyword)
-- 11801 SW 144 CT — Commercial · BLDG · BLDG · GRAVEL, SBS, SINGLE PLY, ETC. — RE-ROOF (commercial keyword)
-- 3200 NW 37 ST — Commercial · ELEC · ELEC · ELECTRICAL SIGN — ILLUM SIGN N. ELEV. (sign keyword)
-- 1761 NW 64 ST — Commercial · PLUM · PLUM · PLUMBING — ELE WH28GAL CHANGE (commercial keyword)
-- 8888 SW 136 ST — Commercial · BLDG · BLDG · SIGN (NON ELEC) — PROJECTING SIGN (sign keyword)
+- 8900 NW KENDALL DR — Commercial · ELEC · ELEC · ELECTRICAL — ELEC. AS PER PLANS (commercial keyword)
+- 9555 SW 162 AVE — Commercial · ELEC · ELEC · FIRE ALARM SPECLT — FIRE ALARMS (commercial keyword)
+- 9555 SW 162 AVE — Commercial · ELEC · ELEC · FIRE ALARM SPECLT — FA UPGRADE (commercial keyword)
+- 11757 SW 18 ST BLDG 34 — Commercial · BLDG · BLDG · GENERAL (COUNTY) — REPAIR EXT WALL (commercial keyword)
+- 13711 SW 51 TER — Commercial · MECH · MECH · A/C - UNLTD — HEATING — AC CHANGE OUT 2.5 T (commercial keyword)
 
 Top residential reasons/descriptions:
-- 78× residential keyword
+- 75× residential keyword
 - 42× homeowner work on dwelling
-- 6× desc:GRAVEL, SBS, SINGLE PLY, ETC. — ASPHALT (FIBERGLASS) SHINGLE
+- 5× desc:GRAVEL, SBS, SINGLE PLY, ETC. — ASPHALT (FIBERGLASS) SHINGLE
 - 3× desc:TILE ROOF — REROOF
-- 3× desc:METAL, WOOD SHINGLES & SHAKES — REROOF
-- 2× desc:ELECTRICAL — EV CHARGER
-- 2× desc:GRAVEL, SBS, SINGLE PLY, ETC. — METAL, WOOD SHINGLES & SHAKE
 - 2× desc:FENCE — LEGALIZATION
-- 2× desc:METAL, WOOD SHINGLES & SHAKES — METAL REROOF
+- 2× desc:METAL, WOOD SHINGLES & SHAKES — REROOF
+- 2× desc:POOL PIPING — NEW POOL
+- 2× desc:WINDOWS — IMPACT WINDOWS/DOOR
 - 1× desc:BUILDING (COUNTY) — DEMO STRUC 3 SHED
+- 1× desc:PLUMBING — ADDITION
 
 Top unknown reasons/descriptions:
 
