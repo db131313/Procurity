@@ -11,74 +11,14 @@ import {
   CheckIcon,
   FactoryIcon,
   LiftIcon,
-  LightningIcon,
   PencilGridIcon,
   RulerIcon,
 } from "./icons";
 import { InstallationDrawing } from "./InstallationDrawing";
 import { PhotoBack } from "./PhotoBack";
-import {
-  BladeIcon,
-  CabinetIcon,
-  ChannelLettersIcon,
-  DimensionalIcon,
-  HaloLitIcon,
-  MonumentIcon,
-  PylonIcon,
-  WayfindingIcon,
-} from "./SignTypeIcons";
+import { SignageHeroMedia } from "./SignageHeroMedia";
+import { SignsScroller } from "./SignsScroller";
 import styles from "./Commercial.module.css";
-
-const SIGN_TYPES = [
-  {
-    title: "Channel letters",
-    caption: "Lit wall letters",
-    slug: "channel_letters",
-    Icon: ChannelLettersIcon,
-  },
-  {
-    title: "Halo-lit letters",
-    caption: "Soft back glow",
-    slug: "halo_lit",
-    Icon: HaloLitIcon,
-  },
-  {
-    title: "Monument",
-    caption: "Ground-mounted mark",
-    slug: "monument",
-    Icon: MonumentIcon,
-  },
-  {
-    title: "Pylon",
-    caption: "Tall roadside sign",
-    slug: "pylon",
-    Icon: PylonIcon,
-  },
-  {
-    title: "Blade",
-    caption: "Sidewalk projection",
-    slug: "blade",
-    Icon: BladeIcon,
-  },
-  {
-    title: "Cabinet",
-    caption: "Lit face panel",
-    slug: "cabinet",
-    Icon: CabinetIcon,
-  },
-  {
-    title: "Dimensional",
-    caption: "Raised solid letters",
-    slug: "dimensional",
-    Icon: DimensionalIcon,
-  },
-  {
-    title: "Wayfinding",
-    caption: "Interior directories",
-    slug: "wayfinding",
-    Icon: WayfindingIcon,
-  },
-] as const;
 
 const STEPS = [
   { label: "Site survey", Icon: RulerIcon },
@@ -88,14 +28,14 @@ const STEPS = [
   { label: "Care", Icon: CheckIcon },
 ] as const;
 
-const HERO_CHIPS = [
-  { href: "#design", title: "Design", Icon: PencilGridIcon },
-  { href: "#fabrication", title: "Fabrication", Icon: FactoryIcon },
-  { href: "#installation", title: "Installation", Icon: LightningIcon },
+const HERO_LINKS = [
+  { href: "#design", title: "Design" },
+  { href: "#fabrication", title: "Fabrication" },
+  { href: "#installation", title: "Installation" },
 ] as const;
 
 /**
- * Public /commercial marketing page — shorter copy, one visual per section.
+ * Procurity signage homepage — hero, signs scroller, services, map, process.
  */
 export function CommercialPage() {
   return (
@@ -105,46 +45,40 @@ export function CommercialPage() {
     >
       <main id="top">
         <section className={cn(styles.bgs, styles.fadeBottom, styles.hero)}>
-          <PhotoBack
-            src="/commercial/install-letters.jpg"
-            pos="50% 28%"
-            w1={0.3}
-            w2={0.72}
-            sideWash
-            priority
-            kenBurns
-          />
-          <div className={styles.w}>
+          <SignageHeroMedia />
+          <div className={cn(styles.w, styles.heroInner)}>
             <p className={cn(styles.brandMark, styles.rise, styles.riseTitle)}>
               Procurity
             </p>
             <h1 className={cn(styles.heroTitle, styles.rise, styles.riseLede)}>
-              Signs, designed, built and installed.
+              Signage done right, the first time.
             </h1>
-            <p className={cn(styles.heroLede, styles.rise, styles.riseCta)}>
-              One team from first measurement to final switch-on.
+            <p
+              className={cn(styles.heroLinks, styles.rise, styles.riseCta)}
+              aria-label="Jump to services"
+            >
+              {HERO_LINKS.map(({ href, title }, i) => (
+                <span key={href}>
+                  {i > 0 ? (
+                    <span className={styles.heroDot} aria-hidden>
+                      ·
+                    </span>
+                  ) : null}
+                  <a href={href}>{title}</a>
+                </span>
+              ))}
             </p>
             <div className={cn(styles.heroCta, styles.rise, styles.riseHs)}>
-              <Link
-                className={cn(styles.b, "pc-press")}
-                href="/get-quote"
-              >
+              <Link className={cn(styles.b, "pc-press")} href="/get-quote">
                 Get quote
               </Link>
-              <a className={cn(styles.kText, "pc-press")} href="#design">
-                See how it works
-              </a>
             </div>
-            <ul className={cn(styles.heroChips, styles.rise, styles.riseHs)}>
-              {HERO_CHIPS.map(({ href, title, Icon }) => (
-                <li key={href}>
-                  <a href={href}>
-                    <Icon />
-                    <span>{title}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+          </div>
+        </section>
+
+        <section className={cn(styles.bgs, styles.section)} id="signs">
+          <div className={styles.w}>
+            <SignsScroller />
           </div>
         </section>
 
@@ -156,10 +90,7 @@ export function CommercialPage() {
             w2={0.74}
           />
           <div className={styles.w}>
-            <CommercialReveal
-              className={styles.svc}
-              as="div"
-            >
+            <CommercialReveal className={styles.svc} as="div">
               <div className={styles.svcTx} id="design">
                 <h2 className={styles.h3}>We design it on your building.</h2>
                 <p>Site survey, permit drawings, day and night mockups.</p>
@@ -191,37 +122,6 @@ export function CommercialPage() {
                 <InstallationDrawing />
               </div>
             </CommercialReveal>
-          </div>
-        </section>
-
-        <section className={cn(styles.bgs, styles.section)} id="signs">
-          <PhotoBack
-            src="/commercial/acrylic-panels.jpg"
-            pos="30% 50%"
-            w1={0.5}
-            w2={0.68}
-          />
-          <div className={styles.w}>
-            <h2 className={styles.h2}>Every kind of building sign.</h2>
-            <p className={styles.lede}>
-              From one blade sign to a full package.
-            </p>
-            <ul className={styles.tp}>
-              {SIGN_TYPES.map(({ title, caption, slug, Icon }) => (
-                <li key={slug}>
-                  <Link
-                    href={`/get-quote?type=${slug}`}
-                    className={styles.tpLink}
-                  >
-                    <span className={styles.ti}>
-                      <Icon />
-                    </span>
-                    <h3>{title}</h3>
-                    <p>{caption}</p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 
@@ -288,10 +188,7 @@ export function CommercialPage() {
               Tell us about the building. Quotes are free.
             </p>
             <div className={styles.cta}>
-              <Link
-                className={cn(styles.b, "pc-press")}
-                href="/get-quote"
-              >
+              <Link className={cn(styles.b, "pc-press")} href="/get-quote">
                 Get quote
               </Link>
               <a
@@ -312,6 +209,11 @@ export function CommercialPage() {
             </p>
           </div>
         </section>
+
+        <p className={styles.iqNudge}>
+          Looking for construction leads?{" "}
+          <Link href="/iq">See Procurity IQ</Link>
+        </p>
       </main>
 
       <SiteFooter onHome />
