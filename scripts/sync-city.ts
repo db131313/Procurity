@@ -151,14 +151,455 @@ async function funnelAll(): Promise<void> {
   }
 }
 
+async function commercialAudit() {
+  const { auditPermits, formatAuditMarkdown } = await import(
+    "@/lib/data/commercial-audit"
+  );
+  const { writeFile, mkdir } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  type Raw = import("@/lib/cities/score-permits").RawCityPermit;
+
+  const cityFilter = argValue("--city");
+
+  // Fixture samples mirror confirmed live field shapes (offline-safe fallback).
+  const fixtures: Record<string, Raw[]> = {
+    nyc: [
+      {
+        id: "n1",
+        address: "100 Broadway",
+        latitude: 40.7,
+        longitude: -74.0,
+        occupancy: "Other",
+        buildingType: "Other",
+        description: "Commercial alteration",
+        workType: "ALT",
+        sourceDataset: "w9ak-ipjd",
+      },
+      {
+        id: "n2",
+        address: "12 Oak St",
+        latitude: 40.7,
+        longitude: -74.0,
+        occupancy: "1 Family",
+        buildingType: "1 Family",
+        description: "Roof replacement",
+        workType: "ALT",
+        sourceDataset: "w9ak-ipjd",
+      },
+      {
+        id: "n3",
+        address: "9 Mystery Rd",
+        latitude: 40.7,
+        longitude: -74.0,
+        description: "General construction",
+        workType: "ALT",
+        sourceDataset: "w9ak-ipjd",
+      },
+      {
+        id: "n4",
+        address: "500 Home Depot Blvd",
+        latitude: 40.7,
+        longitude: -74.0,
+        occupancy: "Other",
+        buildingType: "Other",
+        description: "Home Depot warehouse fit-out",
+        workType: "NB",
+        sourceDataset: "w9ak-ipjd",
+      },
+    ],
+    chicago: [
+      {
+        id: "c1",
+        address: "200 N Michigan",
+        latitude: 41.88,
+        longitude: -87.62,
+        occupancy: "COMMERCIAL",
+        buildingType: "COMMERCIAL",
+        permitType: "PERMIT - RENOVATION/ALTERATION",
+        workType: "COMMERCIAL",
+        description: "Office renovation",
+        sourceDataset: "chicago-building-permits",
+      },
+      {
+        id: "c2",
+        address: "12 Oak",
+        latitude: 41.88,
+        longitude: -87.62,
+        occupancy: "RESIDENTIAL",
+        buildingType: "RESIDENTIAL",
+        permitType: "PERMIT - RENOVATION/ALTERATION",
+        workType: "RESIDENTIAL",
+        description: "Single family remodel",
+        sourceDataset: "chicago-building-permits",
+      },
+      {
+        id: "c3",
+        address: "88 State",
+        latitude: 41.88,
+        longitude: -87.62,
+        permitType: "PERMIT - SIGNS",
+        description: "Sign installation",
+        sourceDataset: "chicago-building-permits",
+      },
+    ],
+    austin: [
+      {
+        id: "a1",
+        address: "400 Congress",
+        latitude: 30.27,
+        longitude: -97.74,
+        occupancy: "Commercial",
+        buildingType: "Commercial",
+        permitType: "Building Permit",
+        description: "Shell building",
+        sourceDataset: "austin-issued-construction-permits",
+      },
+      {
+        id: "a2",
+        address: "12 Oak",
+        latitude: 30.27,
+        longitude: -97.74,
+        occupancy: "Residential",
+        buildingType: "Residential",
+        permitType: "Building Permit",
+        description: "New single family",
+        sourceDataset: "austin-issued-construction-permits",
+      },
+      {
+        id: "a3",
+        address: "9 Mystery",
+        latitude: 30.27,
+        longitude: -97.74,
+        permitType: "Building Permit",
+        description: "Interior remodel",
+        sourceDataset: "austin-issued-construction-permits",
+      },
+    ],
+    seattle: [
+      {
+        id: "s1",
+        address: "500 Pike",
+        latitude: 47.61,
+        longitude: -122.33,
+        occupancy: "Non-Residential",
+        buildingType: "Commercial",
+        description: "Retail TI",
+        sourceDataset: "seattle-building-permits",
+      },
+      {
+        id: "s2",
+        address: "12 Oak",
+        latitude: 47.61,
+        longitude: -122.33,
+        occupancy: "Residential",
+        buildingType: "Single Family/Duplex",
+        description: "Addition",
+        sourceDataset: "seattle-building-permits",
+      },
+      {
+        id: "s3",
+        address: "9 Mystery",
+        latitude: 47.61,
+        longitude: -122.33,
+        description: "Mechanical",
+        sourceDataset: "seattle-building-permits",
+      },
+    ],
+    los_angeles: [
+      {
+        id: "l1",
+        address: "100 S Spring",
+        latitude: 34.05,
+        longitude: -118.24,
+        occupancy: "Commercial",
+        buildingType: "Commercial",
+        permitType: "Bldg-Alter/Repair",
+        description: "Tenant improvement",
+        sourceDataset: "la-building-permits",
+      },
+      {
+        id: "l2",
+        address: "12 Oak",
+        latitude: 34.05,
+        longitude: -118.24,
+        occupancy: "1 or 2 Family Dwelling",
+        buildingType: "1 or 2 Family Dwelling",
+        description: "ADU",
+        sourceDataset: "la-building-permits",
+      },
+    ],
+    san_francisco: [
+      {
+        id: "sf1",
+        address: "1 Market",
+        latitude: 37.79,
+        longitude: -122.39,
+        occupancy: "B",
+        buildingType: "office",
+        description: "Office TI",
+        sourceDataset: "sf-building-permits",
+      },
+      {
+        id: "sf2",
+        address: "2 Mission",
+        latitude: 37.79,
+        longitude: -122.39,
+        occupancy: "R-2,B",
+        buildingType: "apartments",
+        description: "Mixed use alteration",
+        sourceDataset: "sf-building-permits",
+      },
+      {
+        id: "sf3",
+        address: "12 Oak",
+        latitude: 37.79,
+        longitude: -122.39,
+        occupancy: "R-3",
+        buildingType: "1 family dwelling",
+        description: "Deck",
+        sourceDataset: "sf-building-permits",
+      },
+    ],
+    miami_dade: [
+      {
+        id: "m1",
+        address: "100 Biscayne",
+        latitude: 25.78,
+        longitude: -80.19,
+        occupancy: "Commercial",
+        description: "COMMERCIAL HOODS",
+        sourceDataset: "miami-dade-county-building-permits",
+      },
+      {
+        id: "m2",
+        address: "12 Oak",
+        latitude: 25.78,
+        longitude: -80.19,
+        occupancy: "Residential",
+        description: "SWIMMING POOLS",
+        sourceDataset: "miami-dade-county-building-permits",
+      },
+    ],
+    bergen: [
+      {
+        id: "b1",
+        address: "200 Broad",
+        latitude: 40.89,
+        longitude: -74.07,
+        occupancy: "Business",
+        description: "Tenant fit-out",
+        sourceDataset: "nj-dca-w9se-dmra",
+      },
+      {
+        id: "b2",
+        address: "12 Oak",
+        latitude: 40.89,
+        longitude: -74.07,
+        occupancy: "1&2 Family",
+        description: "Kitchen remodel",
+        sourceDataset: "nj-dca-w9se-dmra",
+      },
+      {
+        id: "b3",
+        address: "9 Mystery",
+        latitude: 40.89,
+        longitude: -74.07,
+        description: "Alteration",
+        sourceDataset: "nj-dca-w9se-dmra",
+      },
+    ],
+  };
+
+  const cities = cityFilter
+    ? [cityFilter]
+    : Object.keys(fixtures);
+
+  const {
+    fetchSocrataRows,
+    fetchArcGisFeatures,
+    mapAustinRow,
+    mapLaRow,
+    mapSeattleRow,
+    mapSanFranciscoRow,
+    mapMiamiDadeFeature,
+    mapChicagoRow,
+    arcGisDateLiteral,
+  } = await import("@/lib/cities/fetch");
+
+  async function liveRaw(city: string): Promise<Raw[] | null> {
+    const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    try {
+      if (city === "seattle") {
+        const rows = await fetchSocrataRows(
+          "https://data.seattle.gov/resource/76t5-zqzr.json",
+          {
+            $order: "issueddate DESC",
+            $where: "latitude IS NOT NULL AND longitude IS NOT NULL",
+          },
+          { limit: 200 },
+        );
+        return rows
+          .map(mapSeattleRow)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "austin") {
+        const rows = await fetchSocrataRows(
+          "https://data.austintexas.gov/resource/3syk-w9eu.json",
+          {
+            $order: "issue_date DESC",
+            $where: `latitude IS NOT NULL AND longitude IS NOT NULL AND issue_date >= '${since}'`,
+          },
+          { limit: 200 },
+        );
+        return rows
+          .map(mapAustinRow)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "los_angeles") {
+        const rows = await fetchSocrataRows(
+          "https://data.lacity.org/resource/xnhu-aczu.json",
+          {
+            $order: "issue_date DESC",
+            $where: `location_1 IS NOT NULL AND issue_date >= '${since}'`,
+          },
+          { limit: 200 },
+        );
+        return rows
+          .map(mapLaRow)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "san_francisco") {
+        const rows = await fetchSocrataRows(
+          "https://data.sf.gov/resource/p4e4-a5a7.json",
+          {
+            $order: "filed_date DESC",
+            $where: `location IS NOT NULL AND filed_date >= '${since}'`,
+          },
+          { limit: 200 },
+        );
+        return rows
+          .map(mapSanFranciscoRow)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "chicago") {
+        const rows = await fetchSocrataRows(
+          "https://data.cityofchicago.org/resource/ydr8-5enu.json",
+          {
+            $order: "issue_date DESC",
+            $where: `latitude IS NOT NULL AND longitude IS NOT NULL AND issue_date >= '${since}'`,
+          },
+          { limit: 200 },
+        );
+        return rows
+          .map(mapChicagoRow)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "miami_dade") {
+        const features = await fetchArcGisFeatures(
+          "https://gisweb.miamidade.gov/arcgis/rest/services/MD_LandInformation/MapServer/1",
+          {
+            where: `ISSUDATE >= ${arcGisDateLiteral(90)}`,
+            orderByFields: "ISSUDATE DESC",
+          },
+          { limit: 200 },
+        );
+        return features
+          .map(mapMiamiDadeFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "nyc") {
+        const rows = await fetchSocrataRows(
+          "https://data.cityofnewyork.us/resource/w9ak-ipjd.json",
+          {
+            $order: "filing_date DESC",
+            $where: "latitude IS NOT NULL AND longitude IS NOT NULL",
+            $select:
+              "job_filing_number,building_type,job_type,job_description,house_no,street_name,latitude,longitude,borough,postcode,filing_date,initial_cost",
+          },
+          { limit: 200 },
+        );
+        const out: Raw[] = [];
+        for (const row of rows) {
+          const id = String(row.job_filing_number ?? "");
+          const lat = Number(row.latitude);
+          const lng = Number(row.longitude);
+          const address = [row.house_no, row.street_name]
+            .filter(Boolean)
+            .join(" ");
+          if (
+            !id ||
+            !address ||
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng)
+          ) {
+            continue;
+          }
+          out.push({
+            id,
+            address,
+            latitude: lat,
+            longitude: lng,
+            occupancy: String(row.building_type ?? "") || null,
+            buildingType: String(row.building_type ?? "") || null,
+            description: String(row.job_description ?? "") || null,
+            permitType: String(row.job_type ?? "") || null,
+            workType: String(row.job_type ?? "") || null,
+            sourceDataset: "w9ak-ipjd",
+          });
+        }
+        return out;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[sync-city] commercial-audit ${city} live failed: ${msg}`);
+    }
+    return null;
+  }
+
+  const reports = [];
+  for (const city of cities) {
+    let rows = fixtures[city] ?? [];
+    const live = await liveRaw(city);
+    if (live && live.length > 0) {
+      rows = live;
+      console.log(
+        `[sync-city] commercial-audit ${city}: live raw sample n=${rows.length}`,
+      );
+    } else if (fixtures[city]) {
+      console.log(
+        `[sync-city] commercial-audit ${city}: fixture sample n=${rows.length}`,
+      );
+    }
+    if (!rows.length) {
+      console.warn(`[sync-city] commercial-audit ${city}: no rows, skipping`);
+      continue;
+    }
+    reports.push(auditPermits(city, rows));
+  }
+
+  const md = formatAuditMarkdown(reports);
+  const docsDir = join(process.cwd(), "docs");
+  await mkdir(docsDir, { recursive: true });
+  const outPath = join(docsDir, "commercial-audit.md");
+  await writeFile(outPath, md, "utf8");
+  console.log(md);
+  console.log(`[sync-city] wrote ${outPath}`);
+
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (summaryPath) {
+    await writeFile(summaryPath, md, { flag: "a" });
+  }
+}
+
 async function main() {
   if (
     !isDatabaseConfigured() &&
     !hasFlag("--diagnose") &&
-    !hasFlag("--funnel")
+    !hasFlag("--funnel") &&
+    !hasFlag("--commercial-audit")
   ) {
     console.error(
-      "[sync-city] DATABASE_URL is required (except --diagnose / --funnel).",
+      "[sync-city] DATABASE_URL is required (except --diagnose / --funnel / --commercial-audit).",
     );
     process.exit(1);
   }
@@ -173,12 +614,17 @@ async function main() {
     return;
   }
 
+  if (hasFlag("--commercial-audit")) {
+    await commercialAudit();
+    return;
+  }
+
   const city = argValue("--city");
   const all = hasFlag("--all");
 
   if (!city && !all) {
     console.error(
-      "Usage: npm run sync:cities -- --city=<code> | --all | --diagnose | --funnel",
+      "Usage: npm run sync:cities -- --city=<code> | --all | --diagnose | --funnel | --commercial-audit",
     );
     process.exit(1);
   }

@@ -180,7 +180,18 @@ export async function listProjects(opts?: {
     const week = Date.now() - 7 * 86400000;
     items = items.filter((p) => new Date(p.updatedAt).getTime() >= week);
   }
-  return items.sort((a, b) => b.score - a.score);
+  const { classifyUse } = await import("@/lib/data/commercial-use");
+  return items
+    .filter((p) =>
+      classifyUse({
+        occupancy: p.occupancy,
+        buildingType: p.buildingType,
+        jobType: p.jobType,
+        description: p.description,
+        permitType: p.jobType,
+      }).keep,
+    )
+    .sort((a, b) => b.score - a.score);
 }
 
 export async function getProject(id: string) {

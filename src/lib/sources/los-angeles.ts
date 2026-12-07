@@ -35,7 +35,8 @@ export class LosAngelesSource implements DataSource {
       this.resourceUrl(),
       {
         $order: "issue_date DESC",
-        $where: `location_1 IS NOT NULL AND issue_date >= '${since}'`,
+        // Confirmed live: permit_sub_type ∈ {Commercial, Apartment, 1 or 2 Family Dwelling}
+        $where: `location_1 IS NOT NULL AND issue_date >= '${since}' AND permit_sub_type = 'Commercial'`,
       },
       { limit: 1000 },
     );
@@ -47,7 +48,7 @@ export class LosAngelesSource implements DataSource {
             this.resourceUrl(),
             {
               $order: "issue_date DESC",
-              $where: "location_1 IS NOT NULL",
+              $where: "location_1 IS NOT NULL AND permit_sub_type = 'Commercial'",
             },
             { limit: 800 },
           );

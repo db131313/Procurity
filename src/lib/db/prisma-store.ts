@@ -233,7 +233,16 @@ export async function listProjects(opts?: {
     where,
     orderBy: { score: "desc" },
   });
-  return rows.map(mapProject);
+  const { classifyUse } = await import("@/lib/data/commercial-use");
+  return rows.map(mapProject).filter((p) =>
+    classifyUse({
+      occupancy: p.occupancy,
+      buildingType: p.buildingType,
+      jobType: p.jobType,
+      description: p.description,
+      permitType: p.jobType,
+    }).keep,
+  );
 }
 
 export async function getProject(id: string) {

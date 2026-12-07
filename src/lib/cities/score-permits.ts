@@ -200,7 +200,7 @@ export function buildScoredProjects(
       estValueLow: scored.estValueLow,
       estValueHigh: scored.estValueHigh,
       buyingWindowEstimate: scored.buyingWindowEstimate,
-      occupancy: primary.occupancy ?? null,
+      occupancy: primary.standardOccupancy ?? primary.occupancy ?? null,
       buildingType: primary.buildingType ?? null,
       jobType: primary.permitType ?? primary.workType ?? null,
       ownerName: primary.ownerName ?? null,

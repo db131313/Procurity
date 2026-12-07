@@ -100,4 +100,40 @@ describe("normalizeProjects", () => {
     assertStandardProject(standards[0]!);
     assert.equal(standards[0]!.dataAsOf, "2026-11-01");
   });
+
+  it("drops residential and unknown use", () => {
+    const permits: RawCityPermit[] = [
+      {
+        id: "retail",
+        address: "200 BROAD STREET",
+        latitude: 40.89,
+        longitude: -74.07,
+        occupancy: "Commercial",
+        description: "Retail fit-out",
+        sourceDataset: "nj-dca-w9se-dmra",
+      },
+      {
+        id: "sfh",
+        address: "12 OAK LANE",
+        latitude: 40.89,
+        longitude: -74.07,
+        occupancy: "1-family",
+        description: "Deck",
+        sourceDataset: "nj-dca-w9se-dmra",
+      },
+      {
+        id: "unk",
+        address: "9 MYSTERY RD",
+        latitude: 40.89,
+        longitude: -74.07,
+        description: "General work",
+        sourceDataset: "nj-dca-w9se-dmra",
+      },
+    ];
+    const { permits: out, dropped } = normalizeProjects("bergen", permits);
+    assert.equal(out.length, 1);
+    assert.equal(out[0]!.id, "retail");
+    assert.equal(dropped.residential, 1);
+    assert.equal(dropped.unknown_use, 1);
+  });
 });

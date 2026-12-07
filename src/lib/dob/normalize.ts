@@ -9,6 +9,7 @@ import type {
   LegacyFiling,
 } from "./client";
 import { appendDiscards, type DiscardRecord } from "./discards";
+import { classifyUse } from "@/lib/data/commercial-use";
 
 function num(value?: string | null) {
   if (!value) return null;
@@ -192,6 +193,25 @@ export async function normalizeProjects(
     phaseConfidence: number;
     phaseReasons: string[];
   }) => {
+    const use = classifyUse({
+      occupancy: partial.occupancy,
+      buildingType: partial.buildingType,
+      jobType: partial.jobType,
+      description: partial.description,
+      permitType: partial.jobType,
+    });
+    if (!use.keep) {
+      discards.push({
+        at: now,
+        dataset: partial.sourceDataset || "nyc-dob",
+        reason:
+          use.use === "residential" ? "residential" : "unknown_use",
+        jobKey: partial.jobNumber,
+        bin: partial.bin,
+        address: partial.address,
+      });
+      return;
+    }
     const scoringInput = {
       phase: partial.phase,
       lastActivityAt: partial.lastActivityAt,
