@@ -58,7 +58,7 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 const STYLE_PRIMARY =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL ||
-  "https://tiles.openfreemap.org/styles/liberty";
+  "https://tiles.openfreemap.org/styles/dark";
 const STYLE_FALLBACK = "https://demotiles.maplibre.org/style.json";
 const STYLE_LOAD_TIMEOUT_MS = 6000;
 
@@ -366,7 +366,7 @@ export function HomeMapHero({
         "circle-radius": ["step", ["get", "point_count"], 16, 25, 22, 100, 28],
         "circle-opacity": 0.9,
         "circle-stroke-width": 2,
-        "circle-stroke-color": "#FBF7F0",
+        "circle-stroke-color": "#14171A",
       },
     });
     map.addLayer({
@@ -378,7 +378,7 @@ export function HomeMapHero({
         "text-field": ["get", "point_count_abbreviated"],
         "text-size": 12,
       },
-      paint: { "text-color": "#FBF7F0" },
+      paint: { "text-color": "#14171A" },
     });
     map.addLayer({
       id: "project-pins-halo",
@@ -400,7 +400,7 @@ export function HomeMapHero({
         "circle-radius": 8,
         "circle-color": ["get", "color"],
         "circle-stroke-width": 2,
-        "circle-stroke-color": "#FBF7F0",
+        "circle-stroke-color": "#14171A",
       },
     });
     map.addLayer({
@@ -416,7 +416,7 @@ export function HomeMapHero({
         "text-ignore-placement": true,
       },
       paint: {
-        "text-color": "#FBF7F0",
+        "text-color": "#14171A",
         "text-halo-color": "rgba(20,33,61,0.35)",
         "text-halo-width": 0.5,
       },
@@ -862,14 +862,14 @@ export function HomeMapHero({
           }}
         >
           <div
-            className="pointer-events-auto flex h-16 items-center justify-between border-b border-[#E7DFD0]/80 bg-[#FBF7F0]/92 pl-5 pr-3 md:pl-6 md:pr-5"
+            className="pointer-events-auto flex h-16 items-center justify-between border-b border-line/80 bg-surface/92 pl-5 pr-3 md:pl-6 md:pr-5"
             data-testid="home-topbar"
           >
             {panel && onBack ? (
               <button
                 type="button"
                 onClick={onBack}
-                className="pc-press inline-flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-[#14213D]"
+                className="pc-press inline-flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-fg"
                 data-testid="map-back"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -888,7 +888,7 @@ export function HomeMapHero({
               {!panel && (
                 <Link
                   href="#pricing"
-                  className="inline-flex h-10 items-center px-2.5 text-sm font-medium text-[#14213D] hover:opacity-80 sm:px-3"
+                  className="inline-flex h-10 items-center px-2.5 text-sm font-medium text-fg hover:opacity-80 sm:px-3"
                 >
                   Pricing
                 </Link>
@@ -913,13 +913,13 @@ export function HomeMapHero({
         {!panel && (
           <div className="pointer-events-none absolute inset-x-0 bottom-14 top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 flex flex-col justify-end px-4 md:bottom-8 md:left-0 md:right-auto md:top-[calc(4rem+env(safe-area-inset-top,0px)+1rem)] md:justify-start md:px-8">
             <div
-              className="pointer-events-auto w-full max-w-md rounded-xl border border-[#E7DFD0] bg-[#FBF7F0]/92 p-4 sm:p-5 md:max-w-lg md:p-6"
+              className="pointer-events-auto w-full max-w-md rounded-xl border border-line bg-surface/92 p-4 sm:p-5 md:max-w-lg md:p-6"
               data-testid="value-prop"
             >
-              <h1 className="font-display text-[1.65rem] leading-[1.12] tracking-tight text-[#14213D] sm:text-3xl md:text-[2.35rem]">
+              <h1 className="font-display text-[1.65rem] leading-[1.12] tracking-tight text-fg sm:text-3xl md:text-[2.35rem]">
                 Know which projects are about to need you.
               </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#5B6475] md:text-[15px]">
+              <p className="mt-2.5 text-sm leading-relaxed text-slate md:text-[15px]">
                 Procurity shows you new commercial construction near you, scored
                 by how ready it is to buy, with who to contact and when. Then
                 measure, quote, and get paid in one place.
@@ -933,23 +933,23 @@ export function HomeMapHero({
                 </Link>
                 <Link
                   href="#pricing"
-                  className="mkt-btn-ghost inline-flex h-11 items-center rounded-lg border border-[#E7DFD0] px-4 text-sm font-medium"
+                  className="mkt-btn-ghost inline-flex h-11 items-center rounded-lg border border-line px-4 text-sm font-medium"
                 >
                   See pricing
                 </Link>
               </div>
               {proofLine && (
                 <p
-                  className="mt-3 text-xs font-medium text-[#5B6475]"
+                  className="mt-3 text-xs font-medium text-slate"
                   data-testid="proof-line"
                 >
                   {proofLine}
                 </p>
               )}
-              <div className="mt-4 border-t border-[#E7DFD0] pt-3">
+              <div className="mt-4 border-t border-line pt-3">
                 <AskProcurity onApply={applyAskIntent} compact />
               </div>
-              <p className="mt-2 text-[11px] font-medium text-[#5B6475]">
+              <p className="mt-2 text-[11px] font-medium text-slate">
                 {remaining} free view{remaining === 1 ? "" : "s"} left
               </p>
             </div>
@@ -958,9 +958,9 @@ export function HomeMapHero({
 
         {panel && (
           <div className="pointer-events-none absolute bottom-4 left-4 z-20 md:bottom-6 md:left-6">
-            <div className="pointer-events-auto max-w-sm rounded-xl border border-[#E7DFD0] bg-[#FBF7F0]/92 p-3">
+            <div className="pointer-events-auto max-w-sm rounded-xl border border-line bg-surface/92 p-3">
               <AskProcurity onApply={applyAskIntent} compact />
-              <p className="mt-2 text-[11px] font-medium text-[#5B6475]">
+              <p className="mt-2 text-[11px] font-medium text-slate">
                 {remaining} free view{remaining === 1 ? "" : "s"} left
               </p>
             </div>
@@ -991,7 +991,7 @@ export function HomeMapHero({
         {!panel && (
           <a
             href="#how-it-works"
-            className="pointer-events-auto absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-0.5 text-[11px] font-medium text-[#14213D]/80"
+            className="pointer-events-auto absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-0.5 text-[11px] font-medium text-fg/80"
             data-testid="scroll-cue"
           >
             <span>Scroll</span>
@@ -1001,7 +1001,7 @@ export function HomeMapHero({
 
         {loading && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <div className="rounded-2xl border border-[#E7DFD0] bg-[#FBF7F0]/95 p-6 shadow-lg">
+            <div className="rounded-2xl border border-line bg-surface/95 p-6 shadow-lg">
               <ThinkingBlob size="panel" label="Loading projects" />
             </div>
           </div>
@@ -1009,8 +1009,8 @@ export function HomeMapHero({
 
         {mapFailed && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#EDE6DA] px-4">
-            <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl border border-[#E7DFD0] bg-[#FBF7F0] px-5 py-6 text-center">
-              <p className="text-sm font-medium text-[#14213D]">
+            <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl border border-line bg-surface px-5 py-6 text-center">
+              <p className="text-sm font-medium text-fg">
                 The map didn&apos;t load. Retry
               </p>
               <button
@@ -1063,7 +1063,7 @@ export function HomeMapHero({
               <motion.button
                 type="button"
                 aria-label="Dismiss"
-                className="absolute inset-0 z-40 bg-[#14213D]/40"
+                className="absolute inset-0 z-40 bg-[#F2F4F5]/40"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -1074,19 +1074,19 @@ export function HomeMapHero({
                 role="dialog"
                 aria-modal
                 data-pc-sheet="pricing"
-                className="absolute inset-x-0 bottom-0 z-50 mx-auto max-h-[min(85dvh,720px)] w-full max-w-4xl overflow-y-auto rounded-t-2xl border border-[#E7DFD0] bg-[#FBF7F0] p-5 sm:p-8"
+                className="absolute inset-x-0 bottom-0 z-50 mx-auto max-h-[min(85dvh,720px)] w-full max-w-4xl overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 sm:p-8"
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#E7DFD0]" />
-                <h2 className="font-display text-center text-2xl tracking-tight text-[#14213D] sm:text-3xl">
+                <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#24282C]" />
+                <h2 className="font-display text-center text-2xl tracking-tight text-fg sm:text-3xl">
                   {paywallMessage.includes("Start a job")
                     ? "Start a job with a plan"
                     : "You've explored 3 projects. Pick a plan to keep going."}
                 </h2>
-                <p className="mx-auto mt-2 max-w-md text-center text-sm text-[#5B6475]">
+                <p className="mx-auto mt-2 max-w-md text-center text-sm text-slate">
                   Your city ({city.shortLabel}) carries into signup and checkout.
                 </p>
                 <div className="mt-6">
@@ -1098,7 +1098,7 @@ export function HomeMapHero({
                     )}
                   />
                 </div>
-                <p className="mt-6 text-center text-sm text-[#5B6475]">
+                <p className="mt-6 text-center text-sm text-slate">
                   Already have an account?{" "}
                   <Link
                     href="/login"
@@ -1138,19 +1138,19 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
     <div className="relative">
       <section
         id="what-you-get"
-        className="border-t border-[#E7DFD0] px-5 py-14 md:px-10 md:py-20"
+        className="border-t border-line px-5 py-14 md:px-10 md:py-20"
       >
         <div className="mx-auto max-w-3xl">
-          <h2 className="font-display text-3xl tracking-tight text-[#14213D] md:text-4xl">
+          <h2 className="font-display text-3xl tracking-tight text-fg md:text-4xl">
             What you get
           </h2>
           <ul className="mt-10 space-y-10">
             {WHAT_YOU_GET.map((item) => (
               <li key={item.title}>
-                <h3 className="text-lg font-medium text-[#14213D] md:text-xl">
+                <h3 className="text-lg font-medium text-fg md:text-xl">
                   {item.title}
                 </h3>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5B6475] md:text-base">
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate md:text-base">
                   {item.body}
                 </p>
               </li>
@@ -1161,7 +1161,7 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
 
       {media.heroPhoto && (
         <section className="px-5 pb-14 md:px-10 md:pb-20">
-          <div className="mx-auto max-w-5xl overflow-hidden rounded-xl border border-[#E7DFD0]">
+          <div className="mx-auto max-w-5xl overflow-hidden rounded-xl border border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/home/hero-photo.jpg"
@@ -1173,12 +1173,12 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
       )}
 
       {shots.length > 0 && (
-        <section className="border-t border-[#E7DFD0] px-5 py-14 md:px-10 md:py-20">
+        <section className="border-t border-line px-5 py-14 md:px-10 md:py-20">
           <div className="mx-auto max-w-5xl">
-            <h2 className="font-display text-3xl tracking-tight text-[#14213D] md:text-4xl">
+            <h2 className="font-display text-3xl tracking-tight text-fg md:text-4xl">
               How it works
             </h2>
-            <p className="mt-2 max-w-lg text-[#5B6475]">
+            <p className="mt-2 max-w-lg text-slate">
               Real screens from the product — not mockups.
             </p>
             <ol className="mt-12 space-y-14">
@@ -1194,12 +1194,12 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
                     <p className="text-sm font-medium tabular-nums text-[#2563EB]">
                       {String(i + 1).padStart(2, "0")}
                     </p>
-                    <h3 className="mt-2 font-display text-2xl tracking-tight text-[#14213D]">
+                    <h3 className="mt-2 font-display text-2xl tracking-tight text-fg">
                       {shot.caption}
                     </h3>
                   </div>
                   <div className="md:col-span-7">
-                    <div className="overflow-hidden rounded-xl border border-[#E7DFD0] bg-[#FBF7F0]">
+                    <div className="overflow-hidden rounded-xl border border-line bg-surface">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={shot.src}
@@ -1216,7 +1216,7 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
       )}
 
       {media.showIphoneApp && (
-        <section className="border-t border-[#E7DFD0] px-5 py-14 md:px-10 md:py-20">
+        <section className="border-t border-line px-5 py-14 md:px-10 md:py-20">
           <div className="mx-auto max-w-5xl">
             <IphoneAppSection embedded />
           </div>
@@ -1225,13 +1225,13 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
 
       <section
         id="pricing"
-        className="border-t border-[#E7DFD0] px-5 py-14 md:px-10 md:py-20"
+        className="border-t border-line px-5 py-14 md:px-10 md:py-20"
       >
         <div className="mx-auto max-w-5xl">
-          <h2 className="font-display text-3xl tracking-tight text-[#14213D] md:text-4xl">
+          <h2 className="font-display text-3xl tracking-tight text-fg md:text-4xl">
             Simple pricing
           </h2>
-          <p className="mt-2 max-w-md text-[#5B6475]">
+          <p className="mt-2 max-w-md text-slate">
             Start free. Upgrade when your coverage grows.
           </p>
           <div className="mt-10">
@@ -1240,9 +1240,9 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
         </div>
       </section>
 
-      <section className="border-t border-[#E7DFD0] px-5 py-14 md:px-10">
+      <section className="border-t border-line px-5 py-14 md:px-10">
         <div className="mx-auto max-w-5xl">
-          <p className="font-display text-2xl tracking-tight text-[#14213D] md:text-3xl">
+          <p className="font-display text-2xl tracking-tight text-fg md:text-3xl">
             Your next job is already on the map.
           </p>
           <Link
@@ -1254,24 +1254,24 @@ export function HomeBelowFold({ media }: { media: HomeMediaAvailability }) {
         </div>
       </section>
 
-      <footer className="border-t border-[#E7DFD0] px-5 py-8 md:px-10">
+      <footer className="border-t border-line px-5 py-8 md:px-10">
         <div className="mx-auto flex max-w-5xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Logo variant="dark" size={24} />
-          <div className="flex flex-wrap gap-4 text-sm font-medium text-[#5B6475]">
-            <Link href="/how-it-works" className="hover:text-[#14213D]">
+          <div className="flex flex-wrap gap-4 text-sm font-medium text-slate">
+            <Link href="/how-it-works" className="hover:text-fg">
               How it works
             </Link>
-            <Link href="/pricing" className="hover:text-[#14213D]">
+            <Link href="/pricing" className="hover:text-fg">
               Pricing
             </Link>
-            <Link href="/login" className="hover:text-[#14213D]">
+            <Link href="/login" className="hover:text-fg">
               Log in
             </Link>
-            <Link href="/signup" className="hover:text-[#14213D]">
+            <Link href="/signup" className="hover:text-fg">
               Create account
             </Link>
           </div>
-          <p className="text-xs text-[#5B6475]">
+          <p className="text-xs text-slate">
             © {new Date().getFullYear()} Procurity · Find your next job.
           </p>
         </div>

@@ -12,7 +12,7 @@ import {
 import type { ScoredSite } from "@/lib/types";
 
 /** Free OpenFreeMap style — no API key, no credit card. */
-const FREE_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const FREE_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
 // MapLibre v6 needs an explicit worker URL under Next/Turbopack bundling,
 // otherwise the map canvas mounts but never fetches vector tiles.

@@ -155,8 +155,8 @@ export function PricingCards({
                 "relative h-8 w-14 rounded-full transition",
                 annual
                   ? isBw
-                    ? "bg-white"
-                    : "bg-[#2563EB]"
+                    ? "bg-surface"
+                    : "bg-accent"
                   : isBw
                     ? "bg-neutral-700"
                     : "bg-line",
@@ -168,10 +168,10 @@ export function PricingCards({
                   annual
                     ? isBw
                       ? "left-7 bg-black"
-                      : "left-7 bg-white"
+                      : "left-7 bg-surface"
                     : isBw
-                      ? "left-1 bg-white"
-                      : "left-1 bg-white",
+                      ? "left-1 bg-surface"
+                      : "left-1 bg-surface",
                 )}
               />
             </button>
@@ -207,7 +207,7 @@ export function PricingCards({
         className={cn(
           "grid gap-4 md:grid-cols-3",
           isMarketing &&
-            "gap-0 overflow-hidden rounded-xl border border-[#E7DFD0] md:gap-0",
+            "gap-0 overflow-hidden rounded-xl border border-line md:gap-0",
           isBw && "gap-3",
         )}
       >
@@ -223,20 +223,20 @@ export function PricingCards({
               className={cn(
                 isBw
                   ? cn(
-                      "rounded-2xl border border-white/15 bg-white/[0.03] p-6 text-white",
-                      featured && "border-white/40 bg-white/[0.06]",
+                      "rounded-2xl border border-white/15 bg-surface/[0.03] p-6 text-white",
+                      featured && "border-white/40 bg-surface/[0.06]",
                     )
                   : isMarketing
                     ? cn(
-                        "border-[#E7DFD0] bg-[#FBF7F0] p-6 text-[#14213D]",
+                        "border-line bg-surface p-6 text-fg",
                         idx > 0 && "border-t md:border-t-0 md:border-l",
-                        featured && "bg-[#F8F1E6]",
+                        featured && "bg-surface-2",
                       )
                     : cn(
                         "rounded-[22px] border p-6 transition",
                         featured
-                          ? "border-[#2563EB] bg-[#2563EB] text-white shadow-sm"
-                          : "border-line bg-white text-ink",
+                          ? "border-[#2563EB] bg-accent text-[#0B0D0E] shadow-sm"
+                          : "border-line bg-surface text-ink",
                       ),
               )}
             >
@@ -247,7 +247,7 @@ export function PricingCards({
                     isBw
                       ? "text-neutral-400"
                       : isMarketing
-                        ? "text-[#5B6475]"
+                        ? "text-slate"
                         : featured
                           ? "font-bold uppercase tracking-wider text-white/80"
                           : "font-bold uppercase tracking-wider text-slate",
@@ -273,7 +273,7 @@ export function PricingCards({
                     isBw
                       ? "font-semibold text-white"
                       : isMarketing
-                        ? "font-semibold text-[#14213D]"
+                        ? "font-semibold text-fg"
                         : "font-bold",
                   )}
                 >
@@ -284,7 +284,7 @@ export function PricingCards({
                     isBw
                       ? "text-neutral-400"
                       : isMarketing
-                        ? "text-[#5B6475]"
+                        ? "text-slate"
                         : featured
                           ? "text-white/75"
                           : "text-slate"
@@ -310,7 +310,7 @@ export function PricingCards({
                   isBw
                     ? "text-neutral-400"
                     : isMarketing
-                      ? "text-[#5B6475]"
+                      ? "text-slate"
                       : featured
                         ? "text-white/80"
                         : "text-slate",
@@ -348,13 +348,13 @@ export function PricingCards({
                         : "bw-btn-ghost rounded-full"
                       : isMarketing
                         ? featured
-                          ? "rounded-lg bg-[#2563EB] font-medium text-[#FBF7F0] hover:bg-[#1d4ed8]"
-                          : "rounded-lg border border-[#E7DFD0] bg-transparent font-medium text-[#14213D] hover:bg-[#F8F1E6]"
+                          ? "rounded-lg bg-accent font-medium text-[#0B0D0E] hover:bg-white"
+                          : "rounded-lg border border-line bg-transparent font-medium text-fg hover:bg-surface-2"
                         : cn(
                             "rounded-full font-bold",
                             featured
-                              ? "bg-white text-ink"
-                              : "bg-[#2563EB] text-white",
+                              ? "bg-surface text-ink"
+                              : "bg-accent text-[#0B0D0E]",
                           ),
                   )}
                 >
@@ -373,13 +373,13 @@ export function PricingCards({
                         : "bw-btn-ghost rounded-full"
                       : isMarketing
                         ? featured
-                          ? "rounded-lg bg-[#2563EB] font-medium text-[#FBF7F0] hover:bg-[#1d4ed8]"
-                          : "rounded-lg border border-[#E7DFD0] bg-transparent font-medium text-[#14213D] hover:bg-[#F8F1E6]"
+                          ? "rounded-lg bg-accent font-medium text-[#0B0D0E] hover:bg-white"
+                          : "rounded-lg border border-line bg-transparent font-medium text-fg hover:bg-surface-2"
                         : cn(
                             "rounded-full font-bold",
                             featured
-                              ? "bg-white text-ink"
-                              : "bg-[#2563EB] text-white",
+                              ? "bg-surface text-ink"
+                              : "bg-accent text-[#0B0D0E]",
                           ),
                   )}
                   aria-busy={loading === tier || undefined}

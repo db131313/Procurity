@@ -63,7 +63,7 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 const STYLE_URL =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL ||
-  "https://tiles.openfreemap.org/styles/liberty";
+  "https://tiles.openfreemap.org/styles/dark";
 
 export type MapProject = {
   id: string;
@@ -641,7 +641,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         "circle-radius": 8,
         "circle-color": ["get", "color"],
         "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff",
+        "circle-stroke-color": "#0B0D0E",
       },
     });
 
@@ -807,7 +807,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
           "circle-radius": 11,
           "circle-color": "#111827",
           "circle-stroke-width": 2,
-          "circle-stroke-color": "#ffffff",
+          "circle-stroke-color": "#0B0D0E",
         },
       });
       map.addLayer({
@@ -908,13 +908,13 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     <div className="relative h-full min-h-0 w-full flex-1">
       <div
         ref={containerRef}
-        className="absolute inset-0 h-full w-full bg-[#dfe7ef]"
+        className="absolute inset-0 h-full w-full bg-[#0B0D0E]"
         aria-label="Construction opportunities map"
         role="application"
       />
 
       <div className="pointer-events-none absolute left-3 top-3 z-30 md:left-5 md:top-4">
-        <p className="rounded-full border border-line bg-white/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
+        <p className="rounded-full border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
           {cityBadgeLabel}
           {pinCount != null ? ` · ${pinCount.toLocaleString()} in view` : ""}
           {pinsTruncated ? " · top scores" : ""}

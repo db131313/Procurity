@@ -116,21 +116,21 @@ export function MapRoutePanel({
         className={cn(
           "flex h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
           open || route
-            ? "border-ink bg-ink text-white"
-            : "border-line bg-white/95 text-ink",
+            ? "border-accent bg-accent text-[#0B0D0E]"
+            : "border-line bg-surface/95 text-ink",
         )}
       >
         <RouteIcon className="h-4 w-4 shrink-0" aria-hidden />
         <span>Route</span>
         {route ? (
-          <span className="rounded-full bg-white/20 px-1.5 text-[10px]">
+          <span className="rounded-full bg-surface/20 px-1.5 text-[10px]">
             {route.stopCount}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-40 mt-2 w-[min(92vw,20rem)] rounded-2xl border-2 border-line bg-white p-3 shadow-xl">
+        <div className="absolute right-0 top-full z-40 mt-2 w-[min(92vw,20rem)] rounded-2xl border-2 border-line bg-surface p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-bold text-ink">Plan today&apos;s route</p>
             <button
@@ -157,7 +157,7 @@ export function MapRoutePanel({
                 className={cn(
                   "h-9 flex-1 rounded-full text-xs font-bold",
                   mode === id
-                    ? "bg-ink text-white"
+                    ? "bg-[#0B0D0E] text-white"
                     : "border border-line text-slate",
                 )}
               >
@@ -172,7 +172,7 @@ export function MapRoutePanel({
               <select
                 value={metro}
                 onChange={(e) => setMetro(e.target.value)}
-                className="mt-1 flex h-10 w-full rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink"
+                className="mt-1 flex h-10 w-full rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-ink"
               >
                 {SERVED.map((c) => (
                   <option key={c.id} value={c.cityCode!}>
@@ -192,7 +192,7 @@ export function MapRoutePanel({
                   }
                   inputMode="numeric"
                   placeholder="10001"
-                  className="mt-1 flex h-10 w-full rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink"
+                  className="mt-1 flex h-10 w-full rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-ink"
                 />
               </label>
               <div className="mt-1.5 flex flex-wrap gap-1">
@@ -204,7 +204,7 @@ export function MapRoutePanel({
                     className={cn(
                       "rounded-full border px-2 py-0.5 text-[10px] font-bold",
                       zip === z
-                        ? "border-ink bg-ink text-white"
+                        ? "border-accent bg-accent text-[#0B0D0E]"
                         : "border-line text-slate",
                     )}
                   >
@@ -224,7 +224,7 @@ export function MapRoutePanel({
                 className={cn(
                   "h-8 flex-1 rounded-full text-xs font-bold",
                   limit === n
-                    ? "bg-ink text-white"
+                    ? "bg-[#0B0D0E] text-white"
                     : "border border-line text-slate",
                 )}
               >
@@ -237,7 +237,7 @@ export function MapRoutePanel({
             type="button"
             disabled={pending || (mode === "zip" && zip.length !== 5)}
             onClick={generate}
-            className="pc-gradient-bg mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-white disabled:opacity-50"
+            className="bg-accent mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-[#0B0D0E] disabled:opacity-50"
             aria-busy={pending || undefined}
           >
             {pending ? <WorkingSpinner /> : null}
@@ -265,7 +265,7 @@ export function MapRoutePanel({
                   key={s.id}
                   className="flex items-start gap-2 text-[11px] leading-snug"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B0D0E] text-[10px] font-bold text-white">
                     {s.visitOrder}
                   </span>
                   <span className="min-w-0">

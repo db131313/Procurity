@@ -16,11 +16,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<Variant, string> = {
   primary:
-    "pc-gradient-bg text-white shadow-[0_12px_28px_rgba(124,108,246,0.28)] hover:brightness-105 hover:shadow-[0_16px_36px_rgba(124,108,246,0.34)]",
+    "bg-accent text-[#0B0D0E] shadow-[0_12px_28px_rgba(0,0,0,0.35)] hover:bg-white hover:shadow-[0_16px_36px_rgba(0,0,0,0.45)]",
   secondary:
-    "bg-white text-ink border border-line hover:bg-offwhite hover:shadow-md",
-  ghost: "bg-transparent text-ink hover:bg-black/5",
-  dark: "bg-ink text-white hover:bg-ink/90",
+    "bg-surface-2 text-fg border border-line hover:bg-surface hover:shadow-md",
+  ghost: "bg-transparent text-fg hover:bg-white/5",
+  dark: "bg-surface-2 text-fg border border-line hover:bg-surface",
 };
 
 export function Button({

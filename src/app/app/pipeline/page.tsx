@@ -57,7 +57,7 @@ export default async function PipelinePage() {
           </p>
           <Link
             href="/app/map"
-            className="pc-gradient-bg mt-5 inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-bold text-white"
+            className="bg-accent mt-5 inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-bold text-[#0B0D0E]"
           >
             Browse map
           </Link>

@@ -78,7 +78,7 @@ export default async function AdminQuoteDetailPage({ params }: Props) {
           <select
             name="status"
             defaultValue={row.status}
-            className="mt-1 block rounded border border-black/10 bg-white px-3 py-2 text-sm"
+            className="mt-1 block rounded border border-black/10 bg-surface px-3 py-2 text-sm"
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -89,7 +89,7 @@ export default async function AdminQuoteDetailPage({ params }: Props) {
         </label>
         <button
           type="submit"
-          className="rounded bg-ink px-4 py-2 text-sm font-semibold text-white"
+          className="rounded bg-[#0B0D0E] px-4 py-2 text-sm font-semibold text-white"
         >
           Update
         </button>

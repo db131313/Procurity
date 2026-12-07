@@ -30,7 +30,7 @@ export function WaitlistForm({ cityLabel }: { cityLabel: string }) {
 
   if (done) {
     return (
-      <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+      <p className="rounded-2xl border border-success/40 bg-success/15 px-4 py-3 text-sm font-semibold text-success">
         You&apos;re on the list for {cityLabel}. We&apos;ll email you when we go
         live.
       </p>
@@ -46,7 +46,7 @@ export function WaitlistForm({ cityLabel }: { cityLabel: string }) {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1.5 w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none ring-purple/30 focus:ring-2"
+          className="mt-1.5 w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
           placeholder="you@company.com"
         />
       </label>
@@ -57,7 +57,7 @@ export function WaitlistForm({ cityLabel }: { cityLabel: string }) {
         type="submit"
         disabled={pending}
         aria-busy={pending || undefined}
-        className="pc-gradient-bg flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-white disabled:opacity-60"
+        className="bg-accent flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-[#0B0D0E] disabled:opacity-60"
       >
         {pending ? <WorkingSpinner /> : null}
         {pending ? "Joining…" : "Join the waitlist"}

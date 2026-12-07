@@ -48,13 +48,13 @@ export default async function DealWonPage({
       <div className="mt-8 flex w-full max-w-sm flex-col gap-3">
         <Link
           href="/app/pipeline"
-          className="pc-gradient-bg flex h-12 items-center justify-center rounded-full text-sm font-bold text-white"
+          className="bg-accent flex h-12 items-center justify-center rounded-full text-sm font-bold text-[#0B0D0E]"
         >
           Back to pipeline
         </Link>
         <Link
           href="/app/map"
-          className="flex h-12 items-center justify-center rounded-full border border-line bg-white text-sm font-bold text-ink"
+          className="flex h-12 items-center justify-center rounded-full border border-line bg-surface text-sm font-bold text-ink"
         >
           Find more opportunities
         </Link>

@@ -10,7 +10,7 @@ import {
 } from "maplibre-gl";
 import type { OpportunityView } from "@/lib/opportunity";
 
-const FREE_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const FREE_STYLE = "https://tiles.openfreemap.org/styles/dark";
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 type Props = {

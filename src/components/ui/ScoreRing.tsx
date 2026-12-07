@@ -69,7 +69,7 @@ export function ScoreRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={heat ? "#E7DFD0" : "var(--pc-line)"}
+          stroke={heat ? "#24282C" : "var(--pc-line)"}
           strokeWidth={stroke}
         />
         <circle
@@ -100,7 +100,7 @@ export function ScoreRing({
       <span
         className={cn(
           "absolute font-semibold tabular-nums",
-          heat ? "text-[#14213D]" : "font-bold text-ink",
+          heat ? "text-fg" : "font-bold text-ink",
         )}
         style={{ fontSize: size * 0.28 }}
       >

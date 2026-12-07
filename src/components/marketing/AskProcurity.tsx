@@ -128,7 +128,7 @@ export function AskProcurity({ onApply, className, compact = false }: Props) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ask Procurity…"
           className={cn(
-            "min-w-0 flex-1 bg-transparent text-[#14213D] outline-none placeholder:text-[#5B6475]",
+            "min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-slate",
             compact ? "text-xs" : "text-sm",
           )}
           autoComplete="off"
@@ -153,7 +153,7 @@ export function AskProcurity({ onApply, className, compact = false }: Props) {
             type="button"
             onClick={() => pickSuggestion(s)}
             className={cn(
-              "rounded-md border border-[#E7DFD0] bg-transparent text-left font-medium text-[#5B6475] transition-opacity hover:text-[#14213D] hover:opacity-90",
+              "rounded-md border border-line bg-transparent text-left font-medium text-slate transition-opacity hover:text-fg hover:opacity-90",
               compact
                 ? "px-1.5 py-0.5 text-[10px] leading-snug"
                 : "px-2.5 py-1 text-[11px] sm:text-xs",
@@ -166,15 +166,15 @@ export function AskProcurity({ onApply, className, compact = false }: Props) {
 
       <div
         className={cn(
-          "min-h-[1rem] text-[#5B6475]",
+          "min-h-[1rem] text-slate",
           compact ? "mt-1 text-[10px]" : "mt-2 text-xs",
         )}
         aria-live="polite"
       >
-        {looking && <span className="font-medium text-[#14213D]">{lookText}</span>}
+        {looking && <span className="font-medium text-fg">{lookText}</span>}
         {!looking && hint && <span>{hint}</span>}
         {!looking && resultLine && !hint && (
-          <span className="font-medium text-[#14213D]">{resultLine}</span>
+          <span className="font-medium text-fg">{resultLine}</span>
         )}
       </div>
     </div>

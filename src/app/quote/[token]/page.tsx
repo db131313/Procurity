@@ -16,7 +16,7 @@ export default async function PublicQuotePage({
   const accepted = quote.status === "accepted";
 
   return (
-    <div className="light-canvas with-site-header">
+    <div className="light-canvas with-site-header print-light">
       <div className="mx-auto max-w-lg px-4 py-12">
       <p className="text-xs font-bold uppercase tracking-wide text-slate">
         {job.companyName}
@@ -25,7 +25,7 @@ export default async function PublicQuotePage({
       <p className="mt-2 text-sm text-slate">
         Prepared for {job.customerName || "you"} · {job.siteAddress || "site TBD"}
       </p>
-      <div className="mt-6 rounded-2xl border border-line bg-white p-5">
+      <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
         <p className="text-sm text-slate">Quote v{quote.version}</p>
         <p className="mt-1 text-3xl font-bold text-ink">
           ${quote.total.toFixed(2)}
@@ -60,7 +60,7 @@ export default async function PublicQuotePage({
       </div>
 
       {accepted ? (
-        <p className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+        <p className="mt-6 rounded-xl border border-success/40 bg-success/15 px-4 py-3 text-sm font-semibold text-success">
           Quote accepted. The sign shop will send an invoice next.
         </p>
       ) : (
@@ -77,7 +77,7 @@ export default async function PublicQuotePage({
         >
           <button
             type="submit"
-            className="pc-gradient-bg flex h-14 w-full items-center justify-center rounded-full text-base font-bold text-white"
+            className="bg-accent flex h-14 w-full items-center justify-center rounded-full text-base font-bold text-[#0B0D0E]"
           >
             Approve &amp; accept quote
           </button>

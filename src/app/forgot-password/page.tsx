@@ -8,7 +8,7 @@ export default async function ForgotPasswordPage() {
 
   return (
     <main className="light-canvas grid min-h-[100dvh] with-site-header lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <section className="relative hidden overflow-hidden bg-[#0B0D0E] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div
           className="absolute inset-0"
           aria-hidden
@@ -31,7 +31,7 @@ export default async function ForgotPasswordPage() {
         <p className="relative z-10 text-xs text-white/40">© Procurity</p>
       </section>
 
-      <section className="flex flex-col justify-center bg-white px-5 py-10 sm:px-10 lg:px-16">
+      <section className="flex flex-col justify-center bg-surface px-5 py-10 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-md">
           <h2 className="text-3xl font-bold tracking-tight text-ink">
             Forgot password

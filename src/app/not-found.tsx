@@ -15,13 +15,13 @@ export default function NotFound() {
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/"
-          className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white"
+          className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B0D0E] px-5 text-sm font-semibold text-white"
         >
           Home
         </Link>
         <Link
           href="/login"
-          className="inline-flex h-11 items-center justify-center rounded-full border border-line bg-white px-5 text-sm font-semibold text-ink"
+          className="inline-flex h-11 items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink"
         >
           Log in
         </Link>

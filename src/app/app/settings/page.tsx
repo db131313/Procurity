@@ -57,12 +57,12 @@ export default async function SettingsPage({
         )}
 
         {sp.error === "uncovered" && (
-          <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+          <p className="mt-3 rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm font-semibold text-warning">
             Every zip must be in a covered metro.
           </p>
         )}
         {sp.error === "zip_limit" && (
-          <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+          <p className="mt-3 rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm font-semibold text-warning">
             Your plan allows up to {sp.allowance || user.zipAllowance} zip
             {(Number(sp.allowance) || user.zipAllowance) === 1 ? "" : "s"}.
           </p>
@@ -90,7 +90,7 @@ export default async function SettingsPage({
           )}
           <button
             type="submit"
-            className="pc-gradient-bg h-11 w-full rounded-full text-sm font-bold text-white"
+            className="bg-accent h-11 w-full rounded-full text-sm font-bold text-[#0B0D0E]"
           >
             {isPro ? "Save optional zips" : "Save zips"}
           </button>
@@ -139,7 +139,7 @@ export default async function SettingsPage({
       <form action={signOutAction} className="mt-8">
         <button
           type="submit"
-          className="h-12 w-full rounded-full border border-line bg-white text-sm font-bold text-ink"
+          className="h-12 w-full rounded-full border border-line bg-surface text-sm font-bold text-ink"
         >
           Sign out
         </button>

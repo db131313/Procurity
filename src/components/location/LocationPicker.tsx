@@ -68,14 +68,14 @@ function Checkbox({
       <span
         className={cn(
           "pointer-events-none flex h-5 w-5 items-center justify-center rounded border-2 border-ink",
-          checked || indeterminate ? "bg-ink" : "bg-white",
+          checked || indeterminate ? "bg-[#0B0D0E]" : "bg-surface",
         )}
         aria-hidden
       >
         {checked ? (
           <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} />
         ) : indeterminate ? (
-          <span className="block h-0.5 w-2.5 bg-white" />
+          <span className="block h-0.5 w-2.5 bg-surface" />
         ) : null}
       </span>
     </span>
@@ -196,11 +196,11 @@ function PanelBody({
         })}
       </div>
 
-      <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-line bg-white px-3 py-3">
+      <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-line bg-surface px-3 py-3">
         <button
           type="button"
           onClick={onClear}
-          className="h-11 flex-1 rounded-full border-2 border-line bg-white text-sm font-bold text-ink"
+          className="h-11 flex-1 rounded-full border-2 border-line bg-surface text-sm font-bold text-ink"
         >
           Clear
         </button>
@@ -212,7 +212,7 @@ function PanelBody({
             "h-11 flex-[1.4] rounded-full border-2 text-sm font-bold",
             applyDisabled
               ? "cursor-not-allowed border-line bg-offwhite text-slate"
-              : "border-ink bg-ink text-white",
+              : "border-accent bg-accent text-[#0B0D0E]",
           )}
         >
           Apply ({applyCount})
@@ -335,8 +335,8 @@ export function LocationPicker({
         className={cn(
           "flex h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
           open
-            ? "border-ink bg-ink text-white"
-            : "border-line bg-white/95 text-ink",
+            ? "border-accent bg-accent text-[#0B0D0E]"
+            : "border-line bg-surface/95 text-ink",
         )}
         data-testid="location-picker-trigger"
       >
@@ -353,7 +353,7 @@ export function LocationPicker({
           id={listId}
           role="dialog"
           aria-label={label}
-          className="absolute right-0 top-full z-40 mt-2 w-[min(calc(100vw-1.5rem),20rem)] overflow-hidden rounded-2xl border-2 border-line bg-white shadow-xl"
+          className="absolute right-0 top-full z-40 mt-2 w-[min(calc(100vw-1.5rem),20rem)] overflow-hidden rounded-2xl border-2 border-line bg-surface shadow-xl"
           data-testid="location-picker-panel"
         >
           {panel}

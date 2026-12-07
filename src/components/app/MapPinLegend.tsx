@@ -31,14 +31,14 @@ export function MapPinLegend({
         className={cn(
           "pointer-events-auto rounded-xl border px-3 py-2.5 text-[11px]",
           publicRamp
-            ? "border-[#E7DFD0] bg-[#FBF7F0]/95 text-[#5B6475]"
-            : "border-line bg-white/95 text-slate shadow-md",
+            ? "border-line bg-surface/95 text-slate"
+            : "border-line bg-surface/95 text-slate shadow-md",
         )}
       >
         <p
           className={cn(
             "mb-1.5 font-semibold",
-            publicRamp ? "text-[#14213D]" : "font-bold text-ink",
+            publicRamp ? "text-fg" : "font-bold text-ink",
           )}
         >
           {scoreMode === "general"
@@ -55,8 +55,8 @@ export function MapPinLegend({
                     ? pinColorForScorePublic(row.min === 0 ? 50 : row.min)
                     : pinColorForScore(row.min === 0 ? 50 : row.min),
                   boxShadow: publicRamp
-                    ? `0 0 0 1px #E7DFD0`
-                    : "0 0 0 2px #fff",
+                    ? `0 0 0 1px #24282C`
+                    : "0 0 0 2px #0B0D0E",
                 }}
               />
               {row.t}

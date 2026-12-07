@@ -1,9 +1,9 @@
 .page {
   --q-bg: #0b0d0e;
-  --q-card: #ffffff;
-  --q-ink: #0b0d0e;
-  --q-muted: #5b6470;
-  --q-soft: #f3f4f5;
+  --q-card: #14171a;
+  --q-ink: #f2f4f5;
+  --q-muted: #8b9096;
+  --q-soft: #1c2024;
   --q-track: #2a2e31;
   --q-radius: 2px;
   --q-aurora: linear-gradient(110deg, #22d3ee, #8b5cf6, #ec4899, #f59e0b);

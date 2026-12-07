@@ -58,11 +58,11 @@ export default async function DebugLookupPage({
           name="q"
           defaultValue={q}
           placeholder="1166 Manhattan Ave or BIN"
-          className="h-12 flex-1 rounded-full border border-line bg-white px-4 text-sm"
+          className="h-12 flex-1 rounded-full border border-line bg-surface px-4 text-sm"
         />
         <button
           type="submit"
-          className="pc-gradient-bg h-12 rounded-full px-5 text-sm font-bold text-white"
+          className="bg-accent h-12 rounded-full px-5 text-sm font-bold text-[#0B0D0E]"
         >
           Search
         </button>

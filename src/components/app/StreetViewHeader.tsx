@@ -231,7 +231,7 @@ export function StreetViewHeader({
   const lookAroundFrame = lookAround && embedSrc && (
     <div
       className={cn(
-        "relative bg-ink",
+        "relative bg-[#0B0D0E]",
         fullScreen
           ? "fixed inset-0 z-[90]"
           : frameClass,
@@ -305,7 +305,7 @@ export function StreetViewHeader({
   );
 
   return (
-    <div className={cn("relative overflow-hidden bg-ink", className)}>
+    <div className={cn("relative overflow-hidden bg-[#0B0D0E]", className)}>
       {lookAroundFrame}
 
       {!lookAround && showImage ? (
@@ -314,7 +314,7 @@ export function StreetViewHeader({
             <div
               className={cn(
                 frameClass,
-                "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink to-slate/80 text-white/70",
+                "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0B0D0E] to-slate/80 text-white/70",
               )}
             >
               <ThinkingBlob
@@ -362,7 +362,7 @@ export function StreetViewHeader({
         <div
           className={cn(
             frameClass,
-            "flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink to-slate/80 text-white/70",
+            "flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0B0D0E] to-slate/80 text-white/70",
           )}
         >
           {meta == null || !enabled ? (

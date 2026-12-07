@@ -9,17 +9,17 @@ const config: Record<
 > = {
   confirmed: {
     icon: Check,
-    className: "bg-emerald-50 text-emerald-700",
+    className: "bg-success/15 text-success",
     label: "Confirmed",
   },
   pending: {
     icon: Loader,
-    className: "bg-amber-50 text-amber-700",
+    className: "bg-warning/15 text-warning",
     label: "In progress",
   },
   missing: {
     icon: Circle,
-    className: "bg-slate-100 text-slate-500",
+    className: "bg-surface-2 text-slate",
     label: "Not detected",
   },
 };

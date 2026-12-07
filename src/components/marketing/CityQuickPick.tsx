@@ -25,10 +25,10 @@ export function CityQuickPick({
           "inline-flex h-11 items-center justify-center rounded-full border px-3.5 text-sm font-bold transition active:scale-[0.98]",
           dark
             ? city.served
-              ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
-              : "border-white/15 bg-transparent text-white/55 hover:bg-white/10"
+              ? "border-white/25 bg-surface/10 text-white hover:bg-surface/20"
+              : "border-white/15 bg-transparent text-white/55 hover:bg-surface/10"
             : city.served
-              ? "border-line bg-white text-ink shadow-sm hover:border-[#2563EB]/40"
+              ? "border-line bg-surface text-ink shadow-sm hover:border-[#2563EB]/40"
               : "border-dashed border-line bg-offwhite text-slate hover:border-ink/20",
         )}
       >

@@ -22,7 +22,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           <input
             name="name"
             required
-            className="w-full rounded-2xl border border-pc-line bg-white px-4 py-3 outline-none ring-pc-purple/30 focus:ring-2"
+            className="w-full rounded-2xl border border-pc-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
             placeholder="Jordan Lee"
           />
         </label>
@@ -34,7 +34,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           type="email"
           required
           defaultValue={mode === "signin" ? "demo@procurity.pro" : undefined}
-          className="w-full rounded-2xl border border-pc-line bg-white px-4 py-3 outline-none ring-pc-purple/30 focus:ring-2"
+          className="w-full rounded-2xl border border-pc-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
           placeholder="you@company.com"
         />
       </label>
@@ -46,13 +46,13 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           required
           minLength={8}
           defaultValue={mode === "signin" ? "demo1234" : undefined}
-          className="w-full rounded-2xl border border-pc-line bg-white px-4 py-3 outline-none ring-pc-purple/30 focus:ring-2"
+          className="w-full rounded-2xl border border-pc-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
           placeholder="••••••••"
         />
       </label>
 
       {state?.error && (
-        <p className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning">
           {state.error}
         </p>
       )}
@@ -60,7 +60,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       <button
         type="submit"
         disabled={pending}
-        className="pc-gradient-bg flex h-14 w-full items-center justify-center rounded-full text-[16px] font-bold text-white disabled:opacity-60"
+        className="bg-accent flex h-14 w-full items-center justify-center rounded-full text-[16px] font-bold text-[#0B0D0E] disabled:opacity-60"
       >
         {pending ? "Working…" : mode === "signin" ? "Sign in" : "Create account"}
       </button>

@@ -81,7 +81,7 @@ export function ZipTerritoryPicker({
         {selected.length > 0 ? ` · ${selected.join(", ")}` : ""}
       </p>
 
-      <div className="max-h-[min(55vh,28rem)] space-y-4 overflow-y-auto rounded-2xl border border-line bg-white p-3">
+      <div className="max-h-[min(55vh,28rem)] space-y-4 overflow-y-auto rounded-2xl border border-line bg-surface p-3">
         {METRO_ZIP_OPTIONS.map((metro) => (
           <div key={metro.city}>
             <p className="text-[11px] font-bold uppercase tracking-wide text-slate">
@@ -100,7 +100,7 @@ export function ZipTerritoryPicker({
                     className={cn(
                       "rounded-full border px-3 py-1.5 text-sm font-bold tabular-nums transition active:scale-[0.98] disabled:opacity-40",
                       on
-                        ? "border-ink bg-ink text-white"
+                        ? "border-accent bg-accent text-[#0B0D0E]"
                         : "border-line bg-offwhite text-ink hover:border-ink/40",
                     )}
                   >
@@ -121,7 +121,7 @@ export function ZipTerritoryPicker({
             inputMode="numeric"
             maxLength={10}
             placeholder="Or type a covered zip"
-            className="min-w-0 flex-1 rounded-2xl border border-line bg-white px-4 py-2.5 text-sm outline-none ring-purple/30 focus:ring-2"
+            className="min-w-0 flex-1 rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm outline-none ring-purple/30 focus:ring-2"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();

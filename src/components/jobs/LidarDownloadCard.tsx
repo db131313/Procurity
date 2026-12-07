@@ -54,12 +54,12 @@ export function LidarDownloadCard() {
                 href={IOS_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-11 items-center justify-center rounded-full bg-[#2563EB] px-4 text-xs font-bold text-white"
+                className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-[#0B0D0E]"
               >
                 Download the iPhone app
               </a>
               {qrDataUrl && (
-                <div className="hidden rounded-lg border border-line bg-white p-1.5 md:block">
+                <div className="hidden rounded-lg border border-line bg-surface p-1.5 md:block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrDataUrl}
@@ -71,7 +71,7 @@ export function LidarDownloadCard() {
               )}
             </div>
           ) : (
-            <div className="mt-3 rounded-xl border border-dashed border-line bg-white p-3">
+            <div className="mt-3 rounded-xl border border-dashed border-line bg-surface p-3">
               <p className="text-xs font-bold">Coming soon</p>
               <div className="mt-2">
                 <AppWaitlistForm source="job_site_capture" />

@@ -12,8 +12,16 @@
   --pc-grey-700: #3f3f3f;
   --pc-grey-900: #171717;
 
-  --night: #0b0d0e;
+  /* Semantic dark surfaces — single source of truth */
+  --surface-0: #0b0d0e;
+  --surface-1: #14171a;
+  --surface-2: #1c2024;
   --line: #24282c;
+  --fg: #f2f4f5;
+  --fg-muted: #8b9096;
+  --accent: #ffffff;
+
+  --night: #0b0d0e;
   --mute: #8b9096;
 
   /* Aurora — ONLY for micro-interactions, animations, and loading */
@@ -29,23 +37,24 @@
   --aurora-c: #ff7ac6;
   --aurora-d: #ffc46b;
 
-  --pc-purple: #7c6cf6;
-  --pc-teal: #38d9c9;
-  --pc-ink: #0b0f19;
-  --pc-slate: #6b7280;
-  --pc-line: #e5e7eb;
-  --pc-offwhite: #f7f8fa;
-  --pc-success: #22c55e;
-  --pc-warning: #f59e0b;
-  --pc-hot: #f97316;
+  --pc-purple: #8b7cff;
+  --pc-teal: #4ae0d0;
+  --pc-ink: var(--fg);
+  --pc-slate: var(--fg-muted);
+  --pc-line: var(--line);
+  --pc-offwhite: var(--surface-0);
+  /* Status hues tuned slightly brighter for dark surfaces */
+  --pc-success: #34d399;
+  --pc-warning: #fbbf24;
+  --pc-hot: #fb923c;
   --pc-gradient: linear-gradient(135deg, #7c6cf6 0%, #4f9cf8 48%, #38d9c9 100%);
-  --pc-shadow: 0 12px 40px rgba(11, 15, 25, 0.08);
-  --pc-shadow-lg: 0 20px 50px rgba(124, 108, 246, 0.18);
-  /* Canvas for light pages — applied on wrappers, NOT html/body (Safari chrome). */
-  --background: #0b0d0e;
-  --foreground: #f7f8fa;
-  --light-canvas: #f7f8fa;
-  --light-ink: #0b0f19;
+  --pc-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --pc-shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+  --background: var(--surface-0);
+  --foreground: var(--fg);
+  /* Legacy alias — now dark (Safari chrome stays black via html/body) */
+  --light-canvas: var(--surface-0);
+  --light-ink: var(--fg);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --site-header-h: calc(64px + env(safe-area-inset-top, 0px));
@@ -59,10 +68,14 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-ink: var(--pc-ink);
-  --color-slate: var(--pc-slate);
-  --color-line: var(--pc-line);
-  --color-offwhite: var(--pc-offwhite);
+  --color-ink: var(--fg);
+  --color-fg: var(--fg);
+  --color-slate: var(--fg-muted);
+  --color-line: var(--line);
+  --color-offwhite: var(--surface-0);
+  --color-surface: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-accent: var(--accent);
   --color-purple: var(--pc-purple);
   --color-teal: var(--pc-teal);
   --color-hot: var(--pc-hot);
@@ -99,11 +112,11 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Light page canvas — use on public/auth wrappers that need a white/offwhite surface */
+/* Page canvas — dark surface for auth / app / former light wrappers */
 .light-canvas {
   min-height: 100dvh;
-  background: var(--light-canvas);
-  color: var(--light-ink);
+  background: var(--surface-0);
+  color: var(--fg);
 }
 
 html[data-hide-site-header] [data-testid="site-header"],
@@ -276,7 +289,7 @@ a:focus-visible,
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--pc-white);
+  background: var(--surface-1);
   color: var(--pc-black);
   font-weight: 600;
   transition: transform 80ms ease;
@@ -301,20 +314,20 @@ a:focus-visible,
   color: transparent;
 }
 
-.pc-gradient-bg {
+.bg-accent {
   background: var(--pc-gradient);
 }
 
 /*
- * Sunrise marketing theme — paper / ink / heat.
+ * Sunrise marketing theme — remapped to dark (legacy class name kept).
  * No mesh, glass, blur, or gradient text on public pages.
  */
 .marketing-sunrise {
-  --mkt-paper: #fbf7f0;
-  --mkt-ink: #14213d;
-  --mkt-muted: #5b6475;
-  --mkt-rule: #e7dfd0;
-  --mkt-blue: #2563eb;
+  --mkt-paper: var(--surface-0);
+  --mkt-ink: var(--fg);
+  --mkt-muted: var(--fg-muted);
+  --mkt-rule: var(--line);
+  --mkt-blue: #60a5fa;
   --mkt-heat-cool: #9fb4cc;
   --mkt-heat-mid: #f2b544;
   --mkt-heat-hot: #f26b3a;
@@ -324,12 +337,7 @@ a:focus-visible,
   --color-offwhite: var(--mkt-paper);
   color: var(--mkt-ink);
   background-color: var(--mkt-paper);
-  background-image: linear-gradient(
-    180deg,
-    #fbf7f0 0%,
-    #fbf7f0 55%,
-    #f8ebe0 100%
-  );
+  background-image: none;
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -338,29 +346,62 @@ a:focus-visible,
 }
 
 .mkt-btn-primary {
-  background: #2563eb;
-  color: #fbf7f0;
+  background: var(--accent);
+  color: #0b0d0e;
 }
 
 .mkt-btn-primary:hover {
-  background: #1d4ed8;
+  background: #e8eaeb;
 }
 
 .mkt-btn-ghost {
   background: transparent;
-  color: #14213d;
+  color: var(--fg);
 }
 
 .mkt-surface {
-  background: #fbf7f0;
-  border: 1px solid #e7dfd0;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
 }
 
 .pc-card {
-  background: #fff;
+  background: var(--surface-1);
   border-radius: 18px;
   box-shadow: var(--pc-shadow);
-  border: 1px solid rgba(229, 231, 235, 0.8);
+  border: 1px solid var(--line);
+}
+
+/* Print / PDF: black on white for quote & invoice surfaces */
+@media print {
+  html,
+  body,
+  .light-canvas,
+  .print-light {
+    background: var(--surface-1) !important;
+    color: #0b0d0e !important;
+    color-scheme: light;
+  }
+
+  .print-light,
+  .print-light * {
+    background: transparent !important;
+    color: #0b0d0e !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .print-light .bg-surface,
+  .print-light .bg-surface-2,
+  .print-light .bg-offwhite,
+  .print-light .bg-surface {
+    background: var(--surface-1) !important;
+  }
+
+  [data-testid="site-header"],
+  [data-testid="site-menu"],
+  [data-testid="app-bottom-nav"] {
+    display: none !important;
+  }
 }
 
 .pc-hot-glow {

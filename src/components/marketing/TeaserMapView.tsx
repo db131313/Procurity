@@ -12,7 +12,7 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 const STYLE_URL =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL ||
-  "https://tiles.openfreemap.org/styles/liberty";
+  "https://tiles.openfreemap.org/styles/dark";
 
 export type TeaserPin = {
   id: string;
@@ -103,7 +103,7 @@ export function TeaserMapView({
             "circle-radius": 7,
             "circle-color": "#2563EB",
             "circle-stroke-width": 2,
-            "circle-stroke-color": "#ffffff",
+            "circle-stroke-color": "#0B0D0E",
           },
         });
         map.addLayer({
@@ -156,7 +156,7 @@ export function TeaserMapView({
   const signupHref = `/signup?city=${encodeURIComponent(cityId)}&checkout=1&tier=growth`;
 
   return (
-    <div className="relative h-[min(70dvh,560px)] w-full overflow-hidden rounded-3xl border border-line bg-[#dfe7ef] shadow-sm md:h-[640px]">
+    <div className="relative h-[min(70dvh,560px)] w-full overflow-hidden rounded-3xl border border-line bg-[#0B0D0E] shadow-sm md:h-[640px]">
       <div
         ref={containerRef}
         className="absolute inset-0"
@@ -170,13 +170,13 @@ export function TeaserMapView({
         </div>
       )}
 
-      <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-2xl border border-line bg-white/95 px-3 py-2 text-[11px] font-semibold text-slate shadow-sm backdrop-blur">
+      <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-2xl border border-line bg-surface/95 px-3 py-2 text-[11px] font-semibold text-slate shadow-sm backdrop-blur">
         Preview · {pins.length} pins · project type only
       </div>
 
       {locked && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-ink/55 p-5 pb-8 sm:justify-center sm:pb-5">
-          <div className="w-full max-w-md rounded-3xl border border-line bg-white p-5 text-center shadow-sm">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-[#0B0D0E]/55 p-5 pb-8 sm:justify-center sm:pb-5">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-5 text-center shadow-sm">
             <p className="text-xs font-bold uppercase tracking-wide text-[#2563EB]">
               Unlock full map
             </p>
@@ -190,7 +190,7 @@ export function TeaserMapView({
             </p>
             <Link
               href={signupHref}
-              className="mt-5 flex h-12 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white"
+              className="mt-5 flex h-12 items-center justify-center rounded-full bg-accent text-sm font-bold text-[#0B0D0E]"
             >
               Sign up to unlock
             </Link>

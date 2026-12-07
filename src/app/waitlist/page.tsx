@@ -10,7 +10,7 @@ export default async function WaitlistPage({ searchParams }: Props) {
 
   return (
     <div className="min-h-full bg-[#0B0D0E]">
-      <section className="relative overflow-hidden bg-ink pb-16 with-site-header text-white">
+      <section className="relative overflow-hidden bg-[#0B0D0E] pb-16 with-site-header text-white">
         <div
           className="absolute inset-0"
           aria-hidden
@@ -44,7 +44,7 @@ export default async function WaitlistPage({ searchParams }: Props) {
             </Link>
             <Link
               href="/login"
-              className="pc-gradient-bg inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-bold text-white"
+              className="bg-accent inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-bold text-[#0B0D0E]"
             >
               Log in
             </Link>

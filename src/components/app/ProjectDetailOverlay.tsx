@@ -296,7 +296,7 @@ export function ProjectDetailOverlay({
               enabled={streetEnabled}
             />
           ) : (
-            <div className="flex h-56 w-full flex-col items-center justify-center gap-3 bg-ink sm:h-72 md:h-80">
+            <div className="flex h-56 w-full flex-col items-center justify-center gap-3 bg-[#0B0D0E] sm:h-72 md:h-80">
               <ThinkingBlob size="panel" label="Loading location" />
             </div>
           )}
@@ -483,7 +483,7 @@ export function ProjectDetailOverlay({
                         }
                       });
                     }}
-                    className="pc-gradient-bg mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-white disabled:opacity-50"
+                    className="bg-accent mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-[#0B0D0E] disabled:opacity-50"
                     aria-busy={pending || undefined}
                   >
                     {pending ? <WorkingSpinner /> : null}
@@ -532,7 +532,7 @@ export function ProjectDetailOverlay({
                       }
                     });
                   }}
-                  className={`${isPublic ? "bg-[#2563EB] hover:bg-[#1d4ed8]" : "pc-gradient-bg"} mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-[#FBF7F0] disabled:opacity-50`}
+                  className={`${isPublic ? "bg-accent hover:bg-white" : "bg-accent"} mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-[#0B0D0E] disabled:opacity-50`}
                   aria-busy={jobPending || undefined}
                 >
                   {jobPending ? <WorkingSpinner /> : null}
@@ -541,7 +541,7 @@ export function ProjectDetailOverlay({
 
                 {jobError ? (
                   <div
-                    className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+                    className="mt-2 rounded-xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning"
                     role="alert"
                   >
                     {jobError === "Jobs requires a paid plan" ? (
@@ -570,7 +570,7 @@ export function ProjectDetailOverlay({
                 <button
                   type="button"
                   onClick={handleDirections}
-                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-line bg-white text-sm font-bold text-ink"
+                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-line bg-surface text-sm font-bold text-ink"
                 >
                   <Navigation className="h-4 w-4" aria-hidden />
                   Directions

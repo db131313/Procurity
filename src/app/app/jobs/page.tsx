@@ -23,7 +23,7 @@ export default async function JobsIndexPage({
         </p>
         <Link
           href="/app/billing"
-          className="pc-gradient-bg mt-6 inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-bold text-white"
+          className="bg-accent mt-6 inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-bold text-[#0B0D0E]"
         >
           View plans
         </Link>
@@ -45,7 +45,7 @@ export default async function JobsIndexPage({
         <Link
           href="/app/jobs/new"
           prefetch
-          className="pc-gradient-bg rounded-full px-5 py-3 text-sm font-bold text-white"
+          className="bg-accent rounded-full px-5 py-3 text-sm font-bold text-[#0B0D0E]"
         >
           New job
         </Link>
@@ -53,7 +53,7 @@ export default async function JobsIndexPage({
 
       {error ? (
         <p
-          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+          className="mt-4 rounded-xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning"
           role="alert"
         >
           Couldn&apos;t start the job, try again
@@ -62,7 +62,7 @@ export default async function JobsIndexPage({
       ) : null}
 
       {jobs.length === 0 ? (
-        <p className="mt-10 rounded-2xl border border-dashed border-line bg-white px-4 py-10 text-center text-sm text-slate">
+        <p className="mt-10 rounded-2xl border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-slate">
           No jobs yet. Start from the map (&quot;Start job&quot;) or create one
           manually.
         </p>
@@ -73,7 +73,7 @@ export default async function JobsIndexPage({
               <Link
                 href={`/app/jobs/${job.id}`}
                 prefetch
-                className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-4 transition hover:border-purple/40"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-4 transition hover:border-purple/40"
               >
                 <div className="min-w-0">
                   <p className="truncate font-bold text-ink">

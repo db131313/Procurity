@@ -50,8 +50,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           : "light-canvas min-h-[100dvh] md:flex"
       }
     >
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-white px-4 pt-[calc(var(--site-header-h)+12px)] pb-6 md:flex">
-        <Logo variant="dark" size={32} />
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-[#0B0D0E] px-4 pt-[calc(var(--site-header-h)+12px)] pb-6 md:flex">
+        <Logo variant="light" size={32} />
         <nav className="mt-8 flex flex-col gap-1">
           {TABS.map((tab) => {
             const active = pathname.startsWith(tab.href);
@@ -64,12 +64,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition",
                   active
-                    ? "bg-offwhite text-ink"
-                    : "text-slate hover:bg-offwhite hover:text-ink",
+                    ? "bg-accent text-[#0B0D0E]"
+                    : "text-slate hover:bg-surface-2 hover:text-fg",
                   pending && !active && "opacity-70",
                 )}
               >
-                <Icon className={cn("h-5 w-5", active && "text-purple")} />
+                <Icon className={cn("h-5 w-5", active && "text-[#0B0D0E]")} />
                 {tab.label === "More" ? "Settings" : tab.label}
               </button>
             );
@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Primary"
         data-testid="app-bottom-nav"
       >
-        <div className="border-t border-line bg-white">
+        <div className="border-t border-line bg-[#0B0D0E]">
           <div className="mx-auto flex max-w-lg items-stretch justify-between px-1 pt-1">
             {TABS.map((tab) => {
               const active = pathname.startsWith(tab.href);
@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => go(tab.href)}
                   className={cn(
                     "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[9px] font-bold",
-                    active ? "text-purple" : "text-slate",
+                    active ? "text-accent" : "text-slate",
                     pending && !active && "opacity-60",
                   )}
                 >

@@ -50,7 +50,7 @@ export function AppWaitlistForm({ source = "home" }: { source?: string }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@company.com"
-        className="h-11 flex-1 rounded-full border border-line bg-white px-4 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+        className="h-11 flex-1 rounded-full border border-line bg-surface px-4 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563EB]"
       />
       <button
         type="submit"

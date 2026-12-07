@@ -131,13 +131,13 @@ export function PlanMyDayOrchestrator({ zipCodes, defaultCity }: Props) {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a
                 href="/app/route"
-                className="inline-flex h-11 items-center rounded-full border-2 border-line bg-white px-5 text-sm font-bold text-ink"
+                className="inline-flex h-11 items-center rounded-full border-2 border-line bg-surface px-5 text-sm font-bold text-ink"
               >
                 Open route planner
               </a>
               <a
                 href="/app/map"
-                className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-bold text-white"
+                className="inline-flex h-11 items-center rounded-full bg-[#0B0D0E] px-5 text-sm font-bold text-white"
               >
                 Back to map
               </a>

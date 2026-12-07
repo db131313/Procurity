@@ -110,7 +110,7 @@ export function BottomSheet({
             type="button"
             aria-label="Dismiss"
             className={cn(
-              "fixed inset-0 z-30 bg-ink/40 md:z-40",
+              "fixed inset-0 z-30 bg-[#0B0D0E]/40 md:z-40",
               className?.includes("z-[80]") && "!z-[70]",
             )}
             initial={{ opacity: 0 }}
@@ -152,8 +152,8 @@ export function BottomSheet({
               className={cn(
                 "flex max-h-[min(92dvh,900px)] flex-col overflow-hidden rounded-t-[24px]",
                 isPaper
-                  ? "border border-[#E7DFD0] bg-[#FBF7F0]"
-                  : "bg-white shadow-2xl",
+                  ? "border border-line bg-surface"
+                  : "bg-surface shadow-2xl",
                 isFull
                   ? "md:max-h-[min(90dvh,900px)]"
                   : "px-4 pt-2",
@@ -171,8 +171,8 @@ export function BottomSheet({
                     className={cn(
                       "h-1.5 w-12 rounded-full",
                       isPaper
-                        ? "bg-[#E7DFD0]"
-                        : "bg-line shadow-sm ring-1 ring-black/5",
+                        ? "bg-line"
+                        : "bg-line shadow-sm ring-1 ring-white/10",
                     )}
                   />
                 </div>

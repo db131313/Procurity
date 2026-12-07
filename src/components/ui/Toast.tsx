@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: -16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="pointer-events-auto rounded-2xl border border-line bg-white p-3 shadow-lg"
+              className="pointer-events-auto rounded-2xl border border-line bg-surface p-3 shadow-lg"
             >
               <div className="flex items-start gap-2">
                 <div className="flex-1">

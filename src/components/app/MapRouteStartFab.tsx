@@ -35,8 +35,10 @@ export function MapRouteStartFab({ mapsUrl, stopCount }: Props) {
         onClick={start}
         disabled={handingOff}
         className={cn(
-          "pointer-events-auto flex h-14 min-w-[12rem] items-center justify-center gap-2 rounded-full px-7 text-sm font-bold text-white shadow-[0_12px_28px_rgba(17,24,39,0.28)] transition active:scale-[0.98] disabled:opacity-90",
-          handingOff ? "bg-ink" : "pc-gradient-bg",
+          "pointer-events-auto flex h-14 min-w-[12rem] items-center justify-center gap-2 rounded-full px-7 text-sm font-bold shadow-[0_12px_28px_rgba(0,0,0,0.35)] transition active:scale-[0.98] disabled:opacity-90",
+          handingOff
+            ? "bg-[#0B0D0E] text-white"
+            : "bg-accent text-[#0B0D0E]",
         )}
       >
         <Navigation

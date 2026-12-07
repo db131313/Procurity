@@ -31,7 +31,7 @@ export default async function OnboardingPage({
         <form action={completeProOnboarding} className="mt-8">
           <button
             type="submit"
-            className="pc-gradient-bg flex h-14 w-full items-center justify-center rounded-full text-sm font-bold text-white"
+            className="bg-accent flex h-14 w-full items-center justify-center rounded-full text-sm font-bold text-[#0B0D0E]"
           >
             Start finding opportunities
           </button>
@@ -53,13 +53,13 @@ export default async function OnboardingPage({
       </p>
 
       {sp.error === "uncovered" && (
-        <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+        <p className="mt-4 rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm font-semibold text-warning">
           Every zip must be in a covered metro (NYC, Chicago, LA, SF, Boston,
           Seattle, Fort Worth, or Miami-Dade).
         </p>
       )}
       {sp.error === "zip_limit" && (
-        <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+        <p className="mt-4 rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm font-semibold text-warning">
           Your plan allows up to {sp.allowance || user.zipAllowance} zip
           {(Number(sp.allowance) || user.zipAllowance) === 1 ? "" : "s"}.
         </p>
@@ -72,7 +72,7 @@ export default async function OnboardingPage({
         />
         <button
           type="submit"
-          className="pc-gradient-bg flex h-14 w-full items-center justify-center rounded-full text-sm font-bold text-white"
+          className="bg-accent flex h-14 w-full items-center justify-center rounded-full text-sm font-bold text-[#0B0D0E]"
         >
           Start finding opportunities
         </button>

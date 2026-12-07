@@ -130,7 +130,7 @@ export default async function AdminDevPlanPage({
           {OPTIONS.map((opt) => (
             <label
               key={opt.value}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-sm font-semibold text-ink"
+              className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink"
             >
               <input
                 type="radio"
@@ -154,7 +154,7 @@ export default async function AdminDevPlanPage({
         </fieldset>
         <button
           type="submit"
-          className="pc-gradient-bg h-11 w-full rounded-full text-sm font-bold text-white"
+          className="bg-accent h-11 w-full rounded-full text-sm font-bold text-[#0B0D0E]"
         >
           Save override
         </button>

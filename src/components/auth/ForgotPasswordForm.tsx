@@ -64,13 +64,13 @@ export function ForgotPasswordForm() {
             type="email"
             required
             autoComplete="email"
-            className="w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none ring-purple/30 focus:ring-2"
+            className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg outline-none ring-white/30 focus:ring-2 focus:ring-white"
             placeholder="you@company.com"
           />
         </label>
 
         {error && (
-          <p className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning">
             {error}
           </p>
         )}
@@ -79,7 +79,7 @@ export function ForgotPasswordForm() {
           type="submit"
           disabled={pending}
           aria-busy={pending || undefined}
-          className="pc-gradient-bg flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white disabled:opacity-60"
+          className="bg-accent flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-[#0B0D0E] disabled:opacity-60"
         >
           {pending ? <WorkingSpinner /> : null}
           {pending ? "Sending…" : "Send reset link"}

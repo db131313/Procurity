@@ -53,7 +53,7 @@ export function WorkingPill({
         "inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-md backdrop-blur",
         agent
           ? "border-teal/30 bg-teal/10 text-ink"
-          : "border-line bg-white/95 text-slate",
+          : "border-line bg-surface/95 text-slate",
         className,
       )}
     >
