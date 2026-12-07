@@ -107,6 +107,25 @@ export default async function AdminQuoteDetailPage({ params }: Props) {
                   : ""}{" "}
                 · qty {s.quantity}
                 {s.copy ? ` · “${s.copy}”` : ""}
+                {s.fontStyle ? ` · font ${s.fontStyle}` : ""}
+                {s.logoFileName ? (
+                  <>
+                    {" · logo "}
+                    {s.logoStorageId ? (
+                      <a
+                        className="font-semibold text-purple underline-offset-2 hover:underline"
+                        href={`/api/admin/quotes/files?key=${encodeURIComponent(
+                          row.files.find((f) => f.id === s.logoStorageId)
+                            ?.storageKey || "",
+                        )}`}
+                      >
+                        {s.logoFileName}
+                      </a>
+                    ) : (
+                      s.logoFileName
+                    )}
+                  </>
+                ) : null}
                 {s.lighting && s.lighting !== "none"
                   ? ` · lighting ${s.lighting}`
                   : ""}

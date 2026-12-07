@@ -33,6 +33,26 @@ import {
   type QuoteDraft,
   type QuoteSign,
 } from "@/lib/commercial/quote-schema";
+import {
+  FONT_STYLE_LABELS,
+  FONT_STYLES,
+} from "@/lib/commercial/sign-options";
+import { normalizeSignCopy } from "@/lib/commercial/sign-copy";
+import {
+  clearAllLogos,
+  deleteLogo,
+  getLogo,
+  logoToFile,
+  makeLogoFileId,
+  putLogo,
+} from "@/lib/commercial/quote-logo-idb";
+import { kindFromExt } from "@/lib/commercial/logo-magic";
+import { showSiteHeader } from "@/components/site-header/visibility";
+import {
+  SignLivePreview,
+  useLogoObjectUrl,
+} from "../preview/SignLivePreview";
+import { LogoUploadField } from "../preview/LogoUploadField";
 import { SignStyleArt } from "./SignStyleArt";
 import {
   COLOR_SWATCHES,
@@ -50,6 +70,18 @@ import {
 import styles from "./Quote.module.css";
 
 const DRAFT_KEY = "procurity.commercial.quote.draft.v1";
+
+function revealSiteHeader() {
+  showSiteHeader();
+  document.dispatchEvent(new Event("site-header:show"));
+}
+
+function scrollPageTop() {
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+}
 
 const STEP_NAMES = [
   "Project",
@@ -236,6 +268,15 @@ export function QuoteWizard({ initialStyle }: Props) {
     () => `Step 1 of 4: ${STEP_NAMES[0]}`,
   );
   const fileInputId = useId();
+  const stepMountRef = useRef(true);
+  const [previewIdx, setPreviewIdx] = useState(0);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [logoBlobs, setLogoBlobs] = useState<Record<string, Blob>>({});
+
+  useEffect(() => {
+    revealSiteHeader();
+    scrollPageTop();
+  }, []);
 
   useEffect(() => {
     if (done) return;
@@ -249,10 +290,45 @@ export function QuoteWizard({ initialStyle }: Props) {
     }
   }, [draft, step, done]);
 
+  // Rehydrate logo blobs from IndexedDB after customize handoff / resume.
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const next: Record<string, Blob> = {};
+      for (const sign of draft.signs) {
+        if (!sign.logoFileId) continue;
+        try {
+          const stored = await getLogo(sign.logoFileId);
+          if (stored) next[sign.logoFileId] = stored.blob;
+        } catch {
+          /* ignore */
+        }
+      }
+      if (!cancelled) setLogoBlobs((prev) => ({ ...prev, ...next }));
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Only when logo ids change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.signs.map((s) => s.logoFileId).join("|")]);
+
+  useEffect(() => {
+    if (stepMountRef.current) {
+      stepMountRef.current = false;
+      cardRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    revealSiteHeader();
+    scrollPageTop();
     cardRef.current?.focus({ preventScroll: true });
-    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [step]);
+
+  useEffect(() => {
+    if (previewIdx >= draft.signs.length) {
+      setPreviewIdx(Math.max(0, draft.signs.length - 1));
+    }
+  }, [draft.signs.length, previewIdx]);
 
   function goToStep(next: 1 | 2 | 3 | 4) {
     setStep(next);
@@ -281,7 +357,46 @@ export function QuoteWizard({ initialStyle }: Props) {
     } catch {
       /* ignore */
     }
+    void clearAllLogos();
+    setLogoBlobs({});
     setShowResume(false);
+  }
+
+  async function onSignLogo(idx: number, file: File) {
+    const id = draft.signs[idx]?.logoFileId || makeLogoFileId();
+    await putLogo(id, file, {
+      fileName: file.name,
+      mimeType: file.type || "application/octet-stream",
+    });
+    setLogoBlobs((prev) => ({ ...prev, [id]: file }));
+    patchSign(idx, {
+      logoFileId: id,
+      logoFileName: file.name,
+      logoMime: file.type || "application/octet-stream",
+      logoSize: file.size,
+    });
+  }
+
+  async function clearSignLogo(idx: number) {
+    const id = draft.signs[idx]?.logoFileId;
+    if (id) {
+      try {
+        await deleteLogo(id);
+      } catch {
+        /* ignore */
+      }
+      setLogoBlobs((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
+    patchSign(idx, {
+      logoFileId: "",
+      logoFileName: "",
+      logoMime: "",
+      logoSize: 0,
+    });
   }
 
   function patch(partial: Partial<typeof draft>) {
@@ -335,6 +450,18 @@ export function QuoteWizard({ initialStyle }: Props) {
         }),
       );
       for (const f of files) form.append("files", f);
+      for (let i = 0; i < draft.signs.length; i++) {
+        const sign = draft.signs[i]!;
+        if (!sign.logoFileId) continue;
+        try {
+          const stored = await getLogo(sign.logoFileId);
+          if (!stored) continue;
+          const file = await logoToFile(stored);
+          form.append(`logo_${i}`, file, file.name);
+        } catch {
+          /* ignore missing logo */
+        }
+      }
       const res = await fetch("/api/commercial/quote", {
         method: "POST",
         body: form,
@@ -353,6 +480,10 @@ export function QuoteWizard({ initialStyle }: Props) {
           setErrors({
             form: "Too many requests. Try again in an hour.",
           });
+        } else if (json.error === "logo_rejected") {
+          setErrors({
+            form: "A logo file was rejected. Use a clean SVG, AI, EPS, PDF, PNG or JPG.",
+          });
         } else {
           setErrors({ form: "Could not send. Check the form and try again." });
         }
@@ -363,6 +494,8 @@ export function QuoteWizard({ initialStyle }: Props) {
       } catch {
         /* ignore */
       }
+      void clearAllLogos();
+      setLogoBlobs({});
       setDone({ reference: json.reference || "PQ-0000" });
       setAnnounce("Request received");
     } catch {
@@ -403,6 +536,12 @@ export function QuoteWizard({ initialStyle }: Props) {
       </div>
     );
   }
+
+  const activePreviewSign = draft.signs[previewIdx] ?? draft.signs[0];
+  const activeLogoBlob =
+    activePreviewSign?.logoFileId
+      ? logoBlobs[activePreviewSign.logoFileId]
+      : undefined;
 
   return (
     <div className={styles.page} data-testid="quote-wizard">
@@ -455,8 +594,22 @@ export function QuoteWizard({ initialStyle }: Props) {
               </button>
             </div>
           </div>
+          {step === 2 && activePreviewSign ? (
+            <div className={styles.miniPreviewMobile}>
+              <QuoteMiniPreview
+                signs={draft.signs}
+                previewIdx={previewIdx}
+                onSelect={setPreviewIdx}
+                logoBlob={activeLogoBlob}
+                expanded={previewExpanded}
+                onToggleExpand={() => setPreviewExpanded((v) => !v)}
+                mobile
+              />
+            </div>
+          ) : null}
         </div>
 
+        <div className={styles.layout}>
         <div
           className={styles.card}
           tabIndex={-1}
@@ -683,17 +836,54 @@ export function QuoteWizard({ initialStyle }: Props) {
                   </div>
 
                   <label className={styles.field}>
-                    <span className={styles.fieldLabel}>
-                      Text or logo on the sign
-                    </span>
-                    <input
-                      className={styles.input}
+                    <span className={styles.fieldLabel}>Sign copy</span>
+                    <textarea
+                      className={styles.textarea}
+                      rows={3}
+                      maxLength={180}
                       value={sign.copy}
+                      placeholder={"Line 1\nLine 2\nLine 3"}
                       onChange={(e) =>
-                        patchSign(idx, { copy: e.target.value })
+                        patchSign(idx, {
+                          copy: normalizeSignCopy(e.target.value),
+                        })
                       }
+                      onFocus={() => setPreviewIdx(idx)}
                     />
+                    <span className={styles.hint}>
+                      Up to 3 lines, 60 characters each
+                    </span>
                   </label>
+
+                  <p className={styles.sectionLabel}>Font style</p>
+                  <div className={styles.chips}>
+                    {FONT_STYLES.map((f) => (
+                      <label key={f} className={styles.chip}>
+                        <input
+                          type="radio"
+                          name={`signs.${idx}.fontStyle`}
+                          checked={sign.fontStyle === f}
+                          onChange={() => {
+                            patchSign(idx, { fontStyle: f });
+                            setPreviewIdx(idx);
+                          }}
+                        />
+                        {FONT_STYLE_LABELS[f]}
+                      </label>
+                    ))}
+                  </div>
+
+                  <LogoUploadField
+                    fileName={sign.logoFileName || undefined}
+                    fileSize={sign.logoSize || undefined}
+                    onFile={async (file) => {
+                      await onSignLogo(idx, file);
+                      setPreviewIdx(idx);
+                    }}
+                    onClear={() => {
+                      void clearSignLogo(idx);
+                    }}
+                  />
 
                   <div className={styles.grid2}>
                     <label className={styles.field}>
@@ -1212,7 +1402,79 @@ export function QuoteWizard({ initialStyle }: Props) {
             style={{ display: "none" }}
           />
         </div>
+        {step === 2 && activePreviewSign ? (
+          <aside className={styles.desktopPreview} aria-label="Live preview">
+            <QuoteMiniPreview
+              signs={draft.signs}
+              previewIdx={previewIdx}
+              onSelect={setPreviewIdx}
+              logoBlob={activeLogoBlob}
+              expanded
+              onToggleExpand={() => undefined}
+              mobile={false}
+            />
+          </aside>
+        ) : null}
+        </div>
       </div>
+    </div>
+  );
+}
+
+function QuoteMiniPreview({
+  signs,
+  previewIdx,
+  onSelect,
+  logoBlob,
+  expanded,
+  onToggleExpand,
+  mobile,
+}: {
+  signs: QuoteSign[];
+  previewIdx: number;
+  onSelect: (idx: number) => void;
+  logoBlob?: Blob;
+  expanded: boolean;
+  onToggleExpand: () => void;
+  mobile: boolean;
+}) {
+  const sign = signs[previewIdx] ?? signs[0];
+  const logoUrl = useLogoObjectUrl(logoBlob);
+  if (!sign) return null;
+  return (
+    <div
+      className={styles.miniPreview}
+      data-testid={mobile ? "quote-mini-preview" : "quote-desktop-preview"}
+    >
+      {signs.length > 1 ? (
+        <div className={styles.miniTabs} role="tablist" aria-label="Sign preview">
+          {signs.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === previewIdx}
+              className={
+                i === previewIdx ? styles.miniTabOn : styles.miniTab
+              }
+              onClick={() => onSelect(i)}
+            >
+              Sign {i + 1}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <SignLivePreview
+        sign={sign}
+        logoUrl={logoUrl}
+        logoKind={
+          sign.logoFileName ? kindFromExt(sign.logoFileName) : null
+        }
+        compact={mobile}
+        expandable={mobile}
+        expanded={expanded}
+        onToggleExpand={onToggleExpand}
+      />
     </div>
   );
 }

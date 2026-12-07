@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateSignCopy } from "./sign-copy";
 
 export const SIGN_STYLES = [
   "channel_letters",
@@ -121,36 +122,57 @@ const phone = z
   .min(7, "Enter a phone number")
   .max(40, "Phone is too long");
 
-export const signSchema = z.object({
-  style: z.enum(SIGN_STYLES, { message: "Choose a sign style" }),
-  place: z.enum(PLACE_OPTIONS, { message: "Choose where the sign goes" }),
-  copy: z.string().trim().max(500).optional().default(""),
-  width: z.string().trim().max(40).optional().default(""),
-  height: z.string().trim().max(40).optional().default(""),
-  depth: z.string().trim().max(40).optional().default(""),
-  unit: z.enum(["in", "ft"]).default("ft"),
-  quantity: z.coerce.number().int().min(1).max(99).default(1),
-  lighting: z.enum(LIGHTING_OPTIONS).optional().default("none"),
-  mount: z.enum(MOUNT_OPTIONS).optional().default("not_sure"),
-  heightAboveGround: z.string().trim().max(40).optional().default(""),
-  powerNearby: z.enum(["yes", "no", "not_sure"]).optional().default("not_sure"),
-  removeExisting: z.boolean().optional().default(false),
-  /** Customize-screen extras (all optional; admin + email show when present) */
-  fontStyle: z.string().trim().max(40).optional().default(""),
-  faceMaterial: z.string().trim().max(40).optional().default(""),
-  letterMount: z.string().trim().max(40).optional().default(""),
-  haloTemp: z.string().trim().max(20).optional().default(""),
-  baseMaterial: z.string().trim().max(40).optional().default(""),
-  faces: z.string().trim().max(8).optional().default(""),
-  foundation: z.boolean().optional().default(false),
-  shape: z.string().trim().max(40).optional().default(""),
-  bracketStyle: z.string().trim().max(40).optional().default(""),
-  retainerColor: z.string().trim().max(40).optional().default(""),
-  vinylType: z.string().trim().max(40).optional().default(""),
-  ada: z.boolean().optional().default(false),
-  notes: z.string().trim().max(800).optional().default(""),
-  customizedFrom: z.string().trim().max(80).optional().default(""),
-});
+export const signSchema = z
+  .object({
+    style: z.enum(SIGN_STYLES, { message: "Choose a sign style" }),
+    place: z.enum(PLACE_OPTIONS, { message: "Choose where the sign goes" }),
+    copy: z.string().trim().max(200).optional().default(""),
+    width: z.string().trim().max(40).optional().default(""),
+    height: z.string().trim().max(40).optional().default(""),
+    depth: z.string().trim().max(40).optional().default(""),
+    unit: z.enum(["in", "ft"]).default("ft"),
+    quantity: z.coerce.number().int().min(1).max(99).default(1),
+    lighting: z.enum(LIGHTING_OPTIONS).optional().default("none"),
+    mount: z.enum(MOUNT_OPTIONS).optional().default("not_sure"),
+    heightAboveGround: z.string().trim().max(40).optional().default(""),
+    powerNearby: z
+      .enum(["yes", "no", "not_sure"])
+      .optional()
+      .default("not_sure"),
+    removeExisting: z.boolean().optional().default(false),
+    /** Customize-screen extras (all optional; admin + email show when present) */
+    fontStyle: z.string().trim().max(40).optional().default(""),
+    faceMaterial: z.string().trim().max(40).optional().default(""),
+    letterMount: z.string().trim().max(40).optional().default(""),
+    haloTemp: z.string().trim().max(20).optional().default(""),
+    baseMaterial: z.string().trim().max(40).optional().default(""),
+    faces: z.string().trim().max(8).optional().default(""),
+    foundation: z.boolean().optional().default(false),
+    shape: z.string().trim().max(40).optional().default(""),
+    bracketStyle: z.string().trim().max(40).optional().default(""),
+    retainerColor: z.string().trim().max(40).optional().default(""),
+    vinylType: z.string().trim().max(40).optional().default(""),
+    ada: z.boolean().optional().default(false),
+    notes: z.string().trim().max(800).optional().default(""),
+    customizedFrom: z.string().trim().max(80).optional().default(""),
+    /** Client IndexedDB key for logo blob before submit */
+    logoFileId: z.string().trim().max(80).optional().default(""),
+    logoFileName: z.string().trim().max(200).optional().default(""),
+    logoMime: z.string().trim().max(80).optional().default(""),
+    logoSize: z.coerce.number().int().min(0).max(10_485_760).optional().default(0),
+    /** Server storage id after quote submit */
+    logoStorageId: z.string().trim().max(80).optional().default(""),
+  })
+  .superRefine((sign, ctx) => {
+    const copyErr = validateSignCopy(sign.copy || "");
+    if (copyErr) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["copy"],
+        message: copyErr,
+      });
+    }
+  });
 
 export const quoteDraftSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(120),
@@ -267,6 +289,11 @@ export function emptySign(
     ada: false,
     notes: "",
     customizedFrom: "",
+    logoFileId: "",
+    logoFileName: "",
+    logoMime: "",
+    logoSize: 0,
+    logoStorageId: "",
   };
 }
 

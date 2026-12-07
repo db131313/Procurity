@@ -53,5 +53,48 @@ describe("commercial quote validators", () => {
     const parsed = quoteDraftSchema.safeParse(draft);
     assert.equal(parsed.success, true);
   });
+
+  it("rejects copy with more than 3 lines", () => {
+    const sign = {
+      ...emptySign(),
+      copy: "one\ntwo\nthree\nfour",
+    };
+    const draft = {
+      ...emptyDraft(),
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      phone: "2125550100",
+      address: "97 Diamond Street, Brooklyn NY",
+      signs: [sign],
+      installFlexible: true,
+      consent: true as const,
+    };
+    const parsed = quoteDraftSchema.safeParse(draft);
+    assert.equal(parsed.success, false);
+  });
+
+  it("accepts logo metadata on a sign", () => {
+    const sign = {
+      ...emptySign(),
+      copy: "CAFE",
+      fontStyle: "sans",
+      logoFileName: "mark.svg",
+      logoMime: "image/svg+xml",
+      logoSize: 120,
+      logoStorageId: "abc123",
+    };
+    const draft = {
+      ...emptyDraft(),
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      phone: "2125550100",
+      address: "97 Diamond Street, Brooklyn NY",
+      signs: [sign],
+      installFlexible: true,
+      consent: true as const,
+    };
+    const parsed = quoteDraftSchema.safeParse(draft);
+    assert.equal(parsed.success, true);
+  });
 });
 
