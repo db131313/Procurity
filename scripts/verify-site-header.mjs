@@ -29,6 +29,8 @@ const ROUTES = [
   "/login",
   "/signup",
   "/forgot-password",
+  "/signin", // redirects to /login — still must show one header
+  "/this-route-does-not-exist-404", // not-found + SiteHeader
 ];
 
 const results = [];

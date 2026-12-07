@@ -16,7 +16,8 @@ export default async function PublicQuotePage({
   const accepted = quote.status === "accepted";
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-lg bg-offwhite px-4 py-12">
+    <div className="light-canvas with-site-header">
+      <div className="mx-auto max-w-lg px-4 py-12">
       <p className="text-xs font-bold uppercase tracking-wide text-slate">
         {job.companyName}
       </p>
@@ -82,6 +83,7 @@ export default async function PublicQuotePage({
           </button>
         </form>
       )}
+      </div>
     </div>
   );
 }
