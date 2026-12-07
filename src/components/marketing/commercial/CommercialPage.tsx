@@ -47,9 +47,6 @@ export function CommercialPage() {
         <section className={cn(styles.bgs, styles.fadeBottom, styles.hero)}>
           <SignageHeroMedia />
           <div className={cn(styles.w, styles.heroInner)}>
-            <p className={cn(styles.brandMark, styles.rise, styles.riseTitle)}>
-              Procurity
-            </p>
             <h1 className={cn(styles.heroTitle, styles.rise, styles.riseLede)}>
               Signage done right, the first time.
             </h1>
@@ -76,7 +73,10 @@ export function CommercialPage() {
           </div>
         </section>
 
-        <section className={cn(styles.bgs, styles.section)} id="signs">
+        <section
+          className={cn(styles.bgs, styles.section, styles.signsSection)}
+          id="signs"
+        >
           <div className={styles.w}>
             <SignsScroller />
           </div>

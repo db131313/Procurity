@@ -55,12 +55,16 @@
   display: flex;
   gap: 16px;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: none;
   scroll-padding-inline: 32px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   cursor: grab;
   outline: none;
+}
+
+.track[data-snap="on"] {
+  scroll-snap-type: x mandatory;
 }
 
 .track:active {
