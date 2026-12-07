@@ -48,7 +48,7 @@ export function PreviewWelcome() {
 export function PreviewMap() {
   return (
     <PhoneFrame>
-      <div className="relative h-[340px] bg-[#dfe7ef]">
+      <div className="relative h-[340px] bg-[#0B0D0E]">
         <div
           className="absolute inset-0 opacity-80"
           style={{

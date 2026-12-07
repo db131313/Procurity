@@ -156,7 +156,7 @@ export function TeaserMapView({
   const signupHref = `/signup?city=${encodeURIComponent(cityId)}&checkout=1&tier=growth`;
 
   return (
-    <div className="relative h-[min(70dvh,560px)] w-full overflow-hidden rounded-3xl border border-line bg-[#dfe7ef] shadow-sm md:h-[640px]">
+    <div className="relative h-[min(70dvh,560px)] w-full overflow-hidden rounded-3xl border border-line bg-[#0B0D0E] shadow-sm md:h-[640px]">
       <div
         ref={containerRef}
         className="absolute inset-0"

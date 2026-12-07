@@ -282,7 +282,7 @@
 
 .meterTrack {
   height: 6px;
-  background: #eef0f2;
+  background: var(--surface-2, #1C2024);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -470,7 +470,7 @@
   justify-content: center;
   padding: 10px 18px;
   border-radius: 999px;
-  background: #f6f7f8;
+  background: var(--surface-1, #14171A);
   color: var(--fg);
   font-size: 13px;
   font-weight: 600;
@@ -536,6 +536,6 @@
 }
 
 .skeleton {
-  background: #eef0f2;
+  background: var(--surface-2, #1C2024);
   border-radius: 8px;
 }

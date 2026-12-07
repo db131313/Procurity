@@ -908,7 +908,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     <div className="relative h-full min-h-0 w-full flex-1">
       <div
         ref={containerRef}
-        className="absolute inset-0 h-full w-full bg-[#dfe7ef]"
+        className="absolute inset-0 h-full w-full bg-[#0B0D0E]"
         aria-label="Construction opportunities map"
         role="application"
       />
