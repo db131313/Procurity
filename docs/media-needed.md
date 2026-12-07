@@ -42,3 +42,4 @@ Real project photos preferred; licensed stock is fine — note the license here 
 
 After adding a photo, add its slug to `SIGN_PHOTO_SLUGS` in
 `src/lib/commercial/media-availability.ts` (avoids runtime 404 probes).
+Image generation prompts live in `docs/sign-image-prompts.md`.

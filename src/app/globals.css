@@ -21,6 +21,13 @@
   --fg-muted: #8b9096;
   --accent: #ffffff;
 
+  /* Shared button tokens — dark fills always get white copy */
+  --btn-bg-dark: var(--surface-1);
+  --btn-fg-on-dark: #ffffff;
+  --btn-fg-on-dark-disabled: rgba(255, 255, 255, 0.55);
+  --btn-bg-light: #ffffff;
+  --btn-fg-on-light: #0b0d0e;
+
   --night: #0b0d0e;
   --mute: #8b9096;
 
@@ -296,10 +303,15 @@ a:focus-visible,
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--surface-1);
-  color: var(--pc-black);
+  background: var(--btn-bg-dark);
+  color: var(--btn-fg-on-dark);
   font-weight: 600;
   transition: transform 80ms ease;
+}
+
+.bw-btn-primary:disabled,
+.bw-btn-primary[aria-disabled="true"] {
+  color: var(--btn-fg-on-dark-disabled);
 }
 
 .bw-btn-ghost {
@@ -314,6 +326,20 @@ a:focus-visible,
   transition: transform 80ms ease;
 }
 
+/* Dark-filled controls: white copy site-wide (light fills keep dark text) */
+.btn-on-dark,
+[data-btn-tone="dark"] {
+  background: var(--btn-bg-dark);
+  color: var(--btn-fg-on-dark);
+}
+
+.btn-on-dark:disabled,
+[data-btn-tone="dark"]:disabled,
+.btn-on-dark[aria-disabled="true"],
+[data-btn-tone="dark"][aria-disabled="true"] {
+  color: var(--btn-fg-on-dark-disabled);
+}
+
 .pc-gradient-text {
   background: var(--pc-gradient);
   -webkit-background-clip: text;
@@ -321,8 +347,10 @@ a:focus-visible,
   color: transparent;
 }
 
+/* Solid light accent fill — pairs with dark text (see --btn-fg-on-light) */
 .bg-accent {
-  background: var(--pc-gradient);
+  background: var(--accent);
+  color: var(--btn-fg-on-light);
 }
 
 /*

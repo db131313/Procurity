@@ -15,12 +15,14 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<Variant, string> = {
+  /* Light fill → dark text */
   primary:
-    "bg-accent text-[#0B0D0E] shadow-[0_12px_28px_rgba(0,0,0,0.35)] hover:bg-white hover:shadow-[0_16px_36px_rgba(0,0,0,0.45)]",
+    "bg-accent text-[var(--btn-fg-on-light)] shadow-[0_12px_28px_rgba(0,0,0,0.35)] hover:bg-white hover:shadow-[0_16px_36px_rgba(0,0,0,0.45)]",
+  /* Dark fill → white text */
   secondary:
-    "bg-surface-2 text-fg border border-line hover:bg-surface hover:shadow-md",
+    "bg-[var(--btn-bg-dark)] text-[var(--btn-fg-on-dark)] border border-line hover:bg-surface-2 hover:shadow-md disabled:text-[var(--btn-fg-on-dark-disabled)]",
   ghost: "bg-transparent text-fg hover:bg-white/5",
-  dark: "bg-surface-2 text-fg border border-line hover:bg-surface",
+  dark: "bg-[var(--btn-bg-dark)] text-[var(--btn-fg-on-dark)] border border-line hover:bg-surface-2 disabled:text-[var(--btn-fg-on-dark-disabled)]",
 };
 
 export function Button({
