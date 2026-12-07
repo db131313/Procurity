@@ -80,7 +80,11 @@ export async function upsertUser(
 export async function updateUserPlan(
   userId: string,
   plan: PlanTier,
-  stripe?: { customerId?: string; subscriptionId?: string | null },
+  stripe?: {
+    customerId?: string;
+    subscriptionId?: string | null;
+    promotionCode?: string | null;
+  },
 ) {
   const b = await backend();
   return b.updateUserPlan(userId, plan, stripe);

@@ -28,9 +28,17 @@ export async function ensurePromoCatalogAction() {
   const stripe = getStripe();
   if (!stripe) redirect("/admin/promos?error=stripe");
 
-  const coupons = await ensureDiscountCoupons(stripe);
-  if (isStripeTestMode(process.env.STRIPE_SECRET_KEY)) {
-    await ensureTestModePromoCodes(stripe, coupons);
+  try {
+    const coupons = await ensureDiscountCoupons(stripe);
+    if (isStripeTestMode(process.env.STRIPE_SECRET_KEY)) {
+      await ensureTestModePromoCodes(stripe, coupons);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[admin/promos] re-seed failed:", msg);
+    redirect(
+      `/admin/promos?error=seed&reason=${encodeURIComponent(msg.slice(0, 180))}`,
+    );
   }
   revalidatePath("/admin/promos");
   redirect("/admin/promos?ok=ensured");

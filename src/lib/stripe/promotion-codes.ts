@@ -83,8 +83,8 @@ export async function ensureTestModePromoCodes(
       continue;
     }
     try {
-      const created = await stripe.promotionCodes.create({
-        promotion: { type: "coupon", coupon: coupons[level].id },
+      const created = await createPromotionCode(stripe, {
+        couponId: coupons[level].id,
         code,
         active: true,
         metadata: {
@@ -94,6 +94,11 @@ export async function ensureTestModePromoCodes(
       });
       out[level] = created.code;
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(
+        `[stripe] ensureTestModePromoCodes failed for ${code}:`,
+        msg,
+      );
       const again = await stripe.promotionCodes.list({ code, limit: 1 });
       if (again.data[0]) {
         out[level] = again.data[0].code;
@@ -103,6 +108,55 @@ export async function ensureTestModePromoCodes(
     }
   }
   return out;
+}
+
+/**
+ * Create a promotion code using the modern `promotion: { type, coupon }`
+ * shape, falling back to legacy `coupon: id` when the account API version
+ * rejects the nested object.
+ */
+export async function createPromotionCode(
+  stripe: Stripe,
+  opts: {
+    couponId: string;
+    code: string;
+    active?: boolean;
+    maxRedemptions?: number;
+    metadata?: Record<string, string>;
+  },
+): Promise<Stripe.PromotionCode> {
+  const base = {
+    code: opts.code,
+    active: opts.active ?? true,
+    ...(opts.maxRedemptions != null
+      ? { max_redemptions: opts.maxRedemptions }
+      : {}),
+    ...(opts.metadata ? { metadata: opts.metadata } : {}),
+  };
+
+  try {
+    return await stripe.promotionCodes.create({
+      ...base,
+      promotion: { type: "coupon", coupon: opts.couponId },
+    } as Stripe.PromotionCodeCreateParams);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const needsLegacy =
+      /unknown parameter|promotion|invalid.*request/i.test(msg) ||
+      (typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        String((err as { code?: string }).code) === "parameter_unknown");
+    if (!needsLegacy) throw err;
+    console.warn(
+      "[stripe] promotionCodes.create nested `promotion` rejected; retrying with legacy `coupon`",
+      msg,
+    );
+    return await stripe.promotionCodes.create({
+      ...base,
+      coupon: opts.couponId,
+    } as unknown as Stripe.PromotionCodeCreateParams);
+  }
 }
 
 export async function createProspectPromotionCode(
@@ -120,11 +174,11 @@ export async function createProspectPromotionCode(
     raw ||
     `PC${level}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
-  return stripe.promotionCodes.create({
-    promotion: { type: "coupon", coupon: coupon.id },
+  return createPromotionCode(stripe, {
+    couponId: coupon.id,
     code,
     active: true,
-    max_redemptions: opts?.maxRedemptions ?? 1,
+    maxRedemptions: opts?.maxRedemptions ?? 1,
     metadata: {
       [META_KEY]: String(level),
       [META_SOURCE]: "procurity_admin",
@@ -173,3 +227,205 @@ export async function findActivePromotionCode(
 
 /** sessionStorage key so organic signup → later checkout still carries the code. */
 export const PROMO_CODE_STORAGE_KEY = "pc_access_code";
+
+export type PromoValidation = {
+  valid: boolean;
+  code: string | null;
+  percentOff: number | null;
+  duration: "once" | "repeating" | "forever" | null;
+  description: string;
+};
+
+/** Human-readable discount line for UI (validate + settings). */
+export function describePromotion(
+  promo: Stripe.PromotionCode,
+): PromoValidation {
+  const code = promo.code;
+  const coupon =
+    typeof promo.promotion === "object" &&
+    promo.promotion &&
+    "coupon" in promo.promotion &&
+    typeof (promo.promotion as { coupon?: unknown }).coupon === "object"
+      ? ((promo.promotion as { coupon: Stripe.Coupon }).coupon as Stripe.Coupon)
+      : typeof (promo as unknown as { coupon?: unknown }).coupon === "object"
+        ? ((promo as unknown as { coupon: Stripe.Coupon }).coupon as Stripe.Coupon)
+        : null;
+
+  // Prefer expanded coupon; otherwise fall back to metadata level.
+  let percentOff =
+    typeof coupon?.percent_off === "number" ? coupon.percent_off : null;
+  if (percentOff == null) {
+    const fromMeta = Number(promo.metadata?.[META_KEY]);
+    if (isDiscountLevel(fromMeta)) percentOff = fromMeta;
+  }
+  const duration =
+    (coupon?.duration as PromoValidation["duration"]) ||
+    (percentOff === 100 ? "forever" : percentOff != null ? "once" : null);
+
+  let description = "Access discount applied";
+  if (percentOff === 100) {
+    description =
+      duration === "forever"
+        ? "100% off, full access"
+        : "100% off your first invoice";
+  } else if (percentOff != null) {
+    description =
+      duration === "forever"
+        ? `${percentOff}% off, ongoing`
+        : `${percentOff}% off your first invoice`;
+  }
+
+  return {
+    valid: true,
+    code,
+    percentOff,
+    duration,
+    description,
+  };
+}
+
+export async function validatePromotionCodeInput(
+  stripe: Stripe | null,
+  raw: string,
+): Promise<PromoValidation> {
+  const code = normalizePromoCodeInput(raw);
+  if (!code) {
+    return {
+      valid: false,
+      code: null,
+      percentOff: null,
+      duration: null,
+      description: "",
+    };
+  }
+  if (!stripe) {
+    return {
+      valid: false,
+      code,
+      percentOff: null,
+      duration: null,
+      description: "That code isn't valid, expired or used up",
+    };
+  }
+  try {
+    const promo = await findActivePromotionCode(stripe, code);
+    if (!promo) {
+      return {
+        valid: false,
+        code,
+        percentOff: null,
+        duration: null,
+        description: "That code isn't valid, expired or used up",
+      };
+    }
+    // Expand coupon when list didn't include it
+    let enriched = promo;
+    const couponRef =
+      typeof (promo as unknown as { coupon?: string | Stripe.Coupon }).coupon ===
+      "string"
+        ? (promo as unknown as { coupon: string }).coupon
+        : typeof promo.promotion === "object" &&
+            promo.promotion &&
+            "coupon" in promo.promotion &&
+            typeof (promo.promotion as { coupon?: unknown }).coupon === "string"
+          ? ((promo.promotion as { coupon: string }).coupon as string)
+          : null;
+    if (couponRef) {
+      try {
+        const coupon = await stripe.coupons.retrieve(couponRef);
+        enriched = Object.assign(promo, { coupon }) as Stripe.PromotionCode;
+      } catch {
+        /* keep metadata-based describe */
+      }
+    }
+    return describePromotion(enriched);
+  } catch (err) {
+    console.error("[stripe] validatePromotionCodeInput", err);
+    return {
+      valid: false,
+      code,
+      percentOff: null,
+      duration: null,
+      description: "That code isn't valid, expired or used up",
+    };
+  }
+}
+
+/** Diagnostics for admin promos page. */
+export async function diagnoseTestPromoCodes(stripe: Stripe): Promise<{
+  mode: "test" | "live";
+  coupons: { level: DiscountLevel; id: string; duration: string }[];
+  codes: {
+    code: string;
+    level: DiscountLevel;
+    exists: boolean;
+    active: boolean;
+    id: string | null;
+  }[];
+  seedError: string | null;
+}> {
+  const mode = isStripeTestMode(process.env.STRIPE_SECRET_KEY)
+    ? "test"
+    : "live";
+  let seedError: string | null = null;
+  let coupons: Record<DiscountLevel, Stripe.Coupon>;
+  try {
+    coupons = await ensureDiscountCoupons(stripe);
+  } catch (err) {
+    seedError = err instanceof Error ? err.message : String(err);
+    return {
+      mode,
+      coupons: [],
+      codes: DISCOUNT_LEVELS.map((level) => ({
+        code: `PC${level}`,
+        level,
+        exists: false,
+        active: false,
+        id: null,
+      })),
+      seedError,
+    };
+  }
+
+  const codesWanted: Record<DiscountLevel, string> = {
+    25: "PC25",
+    50: "PC50",
+    75: "PC75",
+    100: "PC100",
+  };
+  const codes = [];
+  for (const level of DISCOUNT_LEVELS) {
+    const code = codesWanted[level];
+    try {
+      const listed = await stripe.promotionCodes.list({ code, limit: 1 });
+      const hit = listed.data[0];
+      codes.push({
+        code,
+        level,
+        exists: Boolean(hit),
+        active: Boolean(hit?.active),
+        id: hit?.id ?? null,
+      });
+    } catch (err) {
+      seedError = err instanceof Error ? err.message : String(err);
+      codes.push({
+        code,
+        level,
+        exists: false,
+        active: false,
+        id: null,
+      });
+    }
+  }
+
+  return {
+    mode,
+    coupons: DISCOUNT_LEVELS.map((level) => ({
+      level,
+      id: coupons[level].id,
+      duration: coupons[level].duration,
+    })),
+    codes,
+    seedError,
+  };
+}

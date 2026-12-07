@@ -57,6 +57,7 @@ function hydrateUser(raw: UserRecord): UserRecord {
   return {
     ...raw,
     devPlanOverride: raw.devPlanOverride ?? null,
+    promotionCode: raw.promotionCode ?? null,
   };
 }
 
@@ -269,6 +270,7 @@ export async function upsertUser(
       new Date(Date.now() + 7 * 86400000).toISOString(),
     stripeCustomerId: partial.stripeCustomerId ?? null,
     stripeSubscriptionId: partial.stripeSubscriptionId ?? null,
+    promotionCode: partial.promotionCode ?? null,
     zipAllowance: partial.zipAllowance ?? PLAN_LIMITS.trial,
     notificationPrefs: partial.notificationPrefs ?? {
       email: true,
@@ -286,7 +288,11 @@ export async function upsertUser(
 export async function updateUserPlan(
   userId: string,
   plan: PlanTier,
-  stripe?: { customerId?: string; subscriptionId?: string | null },
+  stripe?: {
+    customerId?: string;
+    subscriptionId?: string | null;
+    promotionCode?: string | null;
+  },
 ) {
   const db = await ensureDb();
   const user = db.users.find((u) => u.id === userId);
@@ -303,6 +309,9 @@ export async function updateUserPlan(
   if (stripe?.customerId) user.stripeCustomerId = stripe.customerId;
   if (stripe && "subscriptionId" in stripe) {
     user.stripeSubscriptionId = stripe.subscriptionId ?? null;
+  }
+  if (stripe && "promotionCode" in stripe && stripe.promotionCode !== undefined) {
+    user.promotionCode = stripe.promotionCode;
   }
   await save(db);
   return user;

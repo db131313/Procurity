@@ -48,6 +48,8 @@ model User {
   trialEndsAt          DateTime?
   stripeCustomerId     String?
   stripeSubscriptionId String?
+  /// Last applied Stripe promotion / access code (customer-facing string).
+  promotionCode        String?
   /// Cap from PLAN_LIMITS (trial/starter:1, growth:5, pro:9999 sentinel for Full US)
   zipAllowance         Int            @default(1)
   notificationPrefs    Json           @default("{\"email\":true,\"hotOpportunities\":true,\"phaseChanges\":true}")

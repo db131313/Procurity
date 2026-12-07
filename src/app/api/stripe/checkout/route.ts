@@ -83,7 +83,8 @@ export async function POST(request: Request) {
       await ensureTestModePromoCodes(stripe, coupons);
     }
   } catch (err) {
-    console.warn("[stripe/checkout] ensure coupons", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[stripe/checkout] ensure coupons failed:", msg);
   }
 
   // Customer-entered code from public signup/login → pre-apply on Checkout.

@@ -203,6 +203,25 @@ export function PricingCards({
         </div>
       )}
 
+      <p
+        className={cn(
+          "mb-6 text-center text-sm",
+          isBw ? "text-neutral-400" : "text-slate",
+        )}
+      >
+        Have a code?{" "}
+        <Link
+          href="/signup?checkout=1&tier=growth"
+          className={cn(
+            "font-semibold underline underline-offset-2",
+            isBw ? "text-white" : "text-purple",
+          )}
+        >
+          Enter it on signup
+        </Link>{" "}
+        — it applies before you pay.
+      </p>
+
       <div
         className={cn(
           "grid gap-4 md:grid-cols-3",

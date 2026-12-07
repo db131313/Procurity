@@ -9,6 +9,7 @@ import { getSession } from "@/lib/auth/session";
 import { getStripe, stripeConfigured } from "@/lib/stripe";
 import {
   DISCOUNT_LEVELS,
+  diagnoseTestPromoCodes,
   ensureDiscountCoupons,
   ensureTestModePromoCodes,
   isStripeTestMode,
@@ -23,6 +24,7 @@ type Props = {
     error?: string;
     code?: string;
     level?: string;
+    reason?: string;
   }>;
 };
 
@@ -57,22 +59,31 @@ export default async function AdminPromosPage({ searchParams }: Props) {
   const stripeOk = stripeConfigured();
   let couponSummary: { level: number; id: string; duration: string }[] = [];
   let testCodes: Record<number, string> | null = null;
+  let diagnostics: Awaited<ReturnType<typeof diagnoseTestPromoCodes>> | null =
+    null;
+  let seedError: string | null = sp.reason || null;
 
   if (stripeOk) {
     const stripe = getStripe();
     if (stripe) {
       try {
-        const coupons = await ensureDiscountCoupons(stripe);
-        couponSummary = DISCOUNT_LEVELS.map((level) => ({
-          level,
-          id: coupons[level].id,
-          duration: coupons[level].duration,
-        }));
+        diagnostics = await diagnoseTestPromoCodes(stripe);
+        couponSummary = diagnostics.coupons;
+        if (diagnostics.seedError) seedError = diagnostics.seedError;
         if (isStripeTestMode(process.env.STRIPE_SECRET_KEY)) {
-          testCodes = await ensureTestModePromoCodes(stripe, coupons);
+          try {
+            const coupons = await ensureDiscountCoupons(stripe);
+            testCodes = await ensureTestModePromoCodes(stripe, coupons);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error("admin/promos seed", msg);
+            seedError = msg;
+          }
         }
       } catch (err) {
-        console.error("admin/promos list", err);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("admin/promos list", msg);
+        seedError = msg;
       }
     }
   }
@@ -116,7 +127,50 @@ export default async function AdminPromosPage({ searchParams }: Props) {
       {sp.error ? (
         <p className="mt-4 text-sm font-semibold text-hot">
           Something went wrong ({sp.error}).
+          {sp.reason ? ` ${sp.reason}` : ""}
         </p>
+      ) : null}
+      {seedError ? (
+        <p className="mt-4 rounded-2xl border border-warning/40 bg-warning/15 px-3 py-2 text-sm font-semibold text-warning">
+          Test codes missing: {seedError}
+        </p>
+      ) : null}
+
+      {diagnostics ? (
+        <section className="pc-card mt-6 space-y-2 p-5 text-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate">
+            Diagnostics
+          </p>
+          <p className="text-ink">
+            Stripe mode:{" "}
+            <span className="font-semibold uppercase">{diagnostics.mode}</span>
+          </p>
+          <ul className="space-y-1.5">
+            {diagnostics.codes.map((c) => (
+              <li key={c.code} className="flex justify-between gap-3">
+                <span className="font-mono font-semibold text-ink">
+                  {c.code}
+                </span>
+                <span className="text-xs text-slate">
+                  {c.exists
+                    ? c.active
+                      ? "exists · active"
+                      : "exists · inactive"
+                    : "missing"}
+                  {c.id ? ` · ${c.id}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <form action={ensurePromoCatalogAction} className="pt-2">
+            <button
+              type="submit"
+              className="h-10 w-full rounded-full border-2 border-line bg-surface text-sm font-bold text-ink"
+            >
+              Re-seed test codes
+            </button>
+          </form>
+        </section>
       ) : null}
 
       <section className="pc-card mt-6 space-y-2 p-5 text-sm">
