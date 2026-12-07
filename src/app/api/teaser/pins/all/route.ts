@@ -14,7 +14,7 @@ function round4(n: number) {
 
 /**
  * Public home swarm pin feed — compact fields only for every served city.
- * Served flags for signal areas come from live DB counts (≥25).
+ * Served flags for signal areas come from live DB counts (≥10).
  */
 export async function GET(request: Request) {
   after(() => {

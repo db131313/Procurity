@@ -43,6 +43,7 @@ import {
   parseCitySelection,
 } from "@/lib/cities/location-picker";
 import { getPickerCity } from "@/lib/cities/picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
 import { MAP_PIN_DEFAULT_LIMIT } from "@/lib/map/pin-limits";
 import {
   effectivePinScore,
@@ -107,11 +108,14 @@ function persistCityCookie(pickerIds: string | string[]) {
   }
 }
 
-function initialSelection(city?: string): {
+function initialSelection(
+  city?: string,
+  servedIds?: Set<string>,
+): {
   pickerIds: string[];
   cityCodes: string[];
 } {
-  const parsed = parseCitySelection(city);
+  const parsed = parseCitySelection(city, servedIds);
   if (parsed.length) {
     return { pickerIds: parsed, cityCodes: cityCodesForSelection(parsed) };
   }
@@ -120,7 +124,7 @@ function initialSelection(city?: string): {
     const ids: string[] = [];
     for (const p of parts) {
       const c = getPickerCity(p);
-      if (c?.served) ids.push(c.id);
+      if (c && (!servedIds || servedIds.has(c.id))) ids.push(c.id);
     }
     if (ids.length) {
       return { pickerIds: ids, cityCodes: cityCodesForSelection(ids) };
@@ -136,6 +140,7 @@ type Props = {
 };
 
 export function MapView({ projects: initialProjects, city: initialCity }: Props) {
+  const { servedIds } = useServedCities();
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -457,17 +462,22 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     prevCitiesRef.current = activeCitiesKey;
   }, [activeCitiesKey, activeCities]);
 
-  // Sync prop city from SSR / navigation
+  // Sync prop city from SSR / navigation + live served flags
   useEffect(() => {
-    if (!initialCity) return;
-    const next = initialSelection(initialCity);
+    const next = initialSelection(initialCity, servedIds);
     const key = next.cityCodes.join(",");
     if (key && key !== activeCitiesKey) {
       setActiveCities(next.cityCodes);
       setActivePickerIds(next.pickerIds);
+    } else if (activePickerIds.some((id) => !servedIds.has(id))) {
+      // Drop unserved ids from cookie without resetting the rest
+      const kept = activePickerIds.filter((id) => servedIds.has(id));
+      const ids = kept.length ? kept : next.pickerIds;
+      setActivePickerIds(ids);
+      setActiveCities(cityCodesForSelection(ids));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialCity]);
+  }, [initialCity, servedIds]);
 
   // Viewport refetch on pan/zoom — progressive multi-city when zoomed out.
   useEffect(() => {

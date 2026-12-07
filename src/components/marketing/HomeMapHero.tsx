@@ -28,6 +28,7 @@ import {
   parseCitySelection,
   unionBoundsForSelection,
 } from "@/lib/cities/location-picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
 import { LocationPicker } from "@/components/location/LocationPicker";
 import {
   TEASER_FREE_VIEWS,
@@ -62,10 +63,13 @@ const STYLE_PRIMARY =
 const STYLE_FALLBACK = "https://demotiles.maplibre.org/style.json";
 const STYLE_LOAD_TIMEOUT_MS = 6000;
 
-const SERVED = PICKER_CITIES.filter((c) => c.served);
+function staticServed(): PickerCity[] {
+  return PICKER_CITIES.filter((c) => c.served);
+}
 
-function cityById(id: string): PickerCity {
-  return SERVED.find((c) => c.id === id) ?? SERVED[0]!;
+function cityById(id: string, served?: PickerCity[]): PickerCity {
+  const list = served?.length ? served : staticServed();
+  return list.find((c) => c.id === id) ?? list[0] ?? PICKER_CITIES[0]!;
 }
 
 function readLocalViews(): string[] {
@@ -124,6 +128,7 @@ export function HomeMapHero({
   onBack,
   focusProjectId = null,
 }: Props) {
+  const { servedIds } = useServedCities();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -164,6 +169,26 @@ export function HomeMapHero({
   const signupHref = `/signup?city=${encodeURIComponent(selectedIds[0] || city.id)}&checkout=1&tier=growth`;
 
   useEffect(() => {
+    // When live status arrives, keep valid selection ids; drop unserved without wiping the rest.
+    const kept = selectedIds.filter((id) => servedIds.has(id));
+    const fromCookie = parseCitySelection(initialCityId, servedIds);
+    const next =
+      kept.length > 0
+        ? kept
+        : fromCookie.length
+          ? fromCookie
+          : [cityById("nyc").id];
+    if (
+      next.length !== selectedIds.length ||
+      next.some((id, i) => id !== selectedIds[i])
+    ) {
+      setSelectedIds(next);
+      cityRef.current = cityById(next[0]!);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-filter when servedIds changes
+  }, [servedIds]);
+
+  useEffect(() => {
     setViewedIds(readLocalViews());
     setCityCookie(selectedIds);
   }, [initialCityId, selectedIds]);
@@ -183,7 +208,7 @@ export function HomeMapHero({
       .then((d: { projectCount?: number; cityCount?: number }) => {
         if (cancelled) return;
         const n = Number(d.projectCount) || 0;
-        const cities = Number(d.cityCount) || SERVED.length;
+        const cities = Number(d.cityCount) || servedIds.size || staticServed().length;
         if (n > 0) {
           setProofLine(
             `${n.toLocaleString()} commercial projects tracked across ${cities} cities`,
@@ -194,7 +219,7 @@ export function HomeMapHero({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [servedIds]);
 
   const filtered = useMemo(() => {
     let rows = filterPins(pins, filters).map((p) => ({

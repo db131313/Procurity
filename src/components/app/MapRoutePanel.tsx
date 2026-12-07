@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Route as RouteIcon, X } from "lucide-react";
 import { WorkingSpinner } from "@/components/ui/WorkingIndicator";
 import { PICKER_CITIES } from "@/lib/cities/picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
 import { METRO_ZIP_OPTIONS } from "@/lib/geo/zip-to-metro";
 import { cn } from "@/lib/cn";
 import {
@@ -12,7 +13,6 @@ import {
   type RouteResult,
 } from "@/lib/route/types";
 
-const SERVED = PICKER_CITIES.filter((c) => c.served && c.cityCode);
 const STOP_OPTIONS = [5, 8, 10, 12];
 
 type Props = {
@@ -34,6 +34,11 @@ export function MapRoutePanel({
   route,
   onRouteChange,
 }: Props) {
+  const { servedIds } = useServedCities();
+  const served = useMemo(
+    () => PICKER_CITIES.filter((c) => c.cityCode && servedIds.has(c.id)),
+    [servedIds],
+  );
   const [mode, setMode] = useState<"near" | "zip">("near");
   const [metro, setMetro] = useState(city || "nyc");
   const [zip, setZip] = useState("");
@@ -174,7 +179,7 @@ export function MapRoutePanel({
                 onChange={(e) => setMetro(e.target.value)}
                 className="mt-1 flex h-10 w-full rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-ink"
               >
-                {SERVED.map((c) => (
+                {served.map((c) => (
                   <option key={c.id} value={c.cityCode!}>
                     {c.shortLabel}
                   </option>

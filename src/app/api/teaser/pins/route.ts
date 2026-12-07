@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import {
-  getPickerCity,
-  TEASER_PIN_LIMIT,
-} from "@/lib/cities/picker";
+import { TEASER_PIN_LIMIT } from "@/lib/cities/picker";
+import { resolvePickerCities } from "@/lib/cities/live-served";
 import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import { projectTeaserLabel } from "@/lib/cities/teaser-label";
 import { listProjects } from "@/lib/db/store";
 import { ensureMapDataFresh } from "@/lib/map/ensure-fresh";
+import { isCommercialProject } from "@/lib/marketing/commercial";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +18,18 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const cityParam = url.searchParams.get("city") || "nyc";
-  const city = getPickerCity(cityParam);
+  const picker = await resolvePickerCities();
+  const key = cityParam.trim().toLowerCase();
+  const city =
+    picker.find((c) => c.id === key || c.shortLabel.toLowerCase() === key) ??
+    null;
   if (!city?.served || !city.cityCode) {
     return NextResponse.json(
-      { ok: false, error: "City not available" },
+      {
+        ok: false,
+        error: "City not available",
+        reason: city?.comingSoonReason ?? null,
+      },
       { status: 404 },
     );
   }
@@ -32,6 +39,9 @@ export async function GET(request: Request) {
   const projects = await listProjects({ city: city.cityCode });
   const valid = projects
     .filter((p) => isValidTeaserCoord(p.latitude, p.longitude, city))
+    .filter((p) =>
+      isCommercialProject(p.occupancy, p.buildingType, p.jobType),
+    )
     .sort((a, b) => b.score - a.score);
   const pins = valid.slice(0, TEASER_PIN_LIMIT).map((p) => ({
     id: p.id,

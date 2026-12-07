@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getPickerCity } from "@/lib/cities/picker";
+import { resolvePickerCities } from "@/lib/cities/live-served";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,11 @@ type Props = {
  */
 export default async function TeaserCityPage({ params }: Props) {
   const { city: cityParam } = await params;
-  const city = getPickerCity(cityParam);
+  const picker = await resolvePickerCities();
+  const key = cityParam.trim().toLowerCase();
+  const city =
+    picker.find((c) => c.id === key || c.shortLabel.toLowerCase() === key) ??
+    null;
   if (!city) notFound();
 
   if (!city.served) {
@@ -23,7 +27,8 @@ export default async function TeaserCityPage({ params }: Props) {
           We&apos;re not in {city.label} yet
         </h1>
         <p className="mt-3 text-slate">
-          Join the waitlist and we&apos;ll email you when this city goes live.
+          {city.comingSoonReason ||
+            "Join the waitlist and we'll email you when this city goes live."}
         </p>
         <Link
           href={`/waitlist`}
@@ -40,8 +45,5 @@ export default async function TeaserCityPage({ params }: Props) {
     );
   }
 
-  // Persist city via cookie on next home load by query — home reads cookie;
-  // set cookie via redirect to / with Set-Cookie would need a route handler.
-  // Simplest: redirect to / and let client city picker; also set cookie header.
   redirect(`/iq?city=${encodeURIComponent(city.id)}`);
 }

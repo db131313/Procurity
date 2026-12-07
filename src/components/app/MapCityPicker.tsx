@@ -6,6 +6,8 @@ import {
   parseCitySelection,
 } from "@/lib/cities/location-picker";
 import { getPickerCity } from "@/lib/cities/picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
+import { useMemo } from "react";
 
 type Props = {
   /** One or more CityCodes (or picker ids). */
@@ -20,16 +22,19 @@ type Props = {
   counts?: Record<string, { label: string } | undefined>;
 };
 
-function toPickerIds(value: string | string[]): string[] {
+function toPickerIds(
+  value: string | string[],
+  servedIds: Set<string>,
+): string[] {
   const raw = Array.isArray(value) ? value.join(",") : value;
-  const parsed = parseCitySelection(raw);
+  const parsed = parseCitySelection(raw, servedIds);
   if (parsed.length) return parsed;
   // Fallback: treat as cityCode
   const list = Array.isArray(value) ? value : [value];
   const ids: string[] = [];
   for (const v of list) {
     const byCode = getPickerCity(v);
-    if (byCode?.served) ids.push(byCode.id);
+    if (byCode && servedIds.has(byCode.id)) ids.push(byCode.id);
   }
   return ids.length ? ids : ["nyc"];
 }
@@ -38,7 +43,11 @@ function toPickerIds(value: string | string[]): string[] {
  * Map location control — multi-select LocationPicker with legacy onChange bridge.
  */
 export function MapCityPicker({ value, onChange, onApply, counts }: Props) {
-  const ids = toPickerIds(value);
+  const { servedIds } = useServedCities();
+  const ids = useMemo(
+    () => toPickerIds(value, servedIds),
+    [value, servedIds],
+  );
 
   return (
     <LocationPicker

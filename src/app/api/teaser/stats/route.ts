@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
-import { PICKER_CITIES } from "@/lib/cities/picker";
+import { resolvePickerCities } from "@/lib/cities/live-served";
 import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import { listProjects } from "@/lib/db/store";
 import { isCommercialProject } from "@/lib/marketing/commercial";
 
 export const dynamic = "force-dynamic";
-
-const SERVED = PICKER_CITIES.filter((c) => c.served && c.cityCode);
 
 /**
  * Live proof line for the public home page.
@@ -15,6 +13,8 @@ const SERVED = PICKER_CITIES.filter((c) => c.served && c.cityCode);
 export async function GET() {
   let projectCount = 0;
   const cityIds = new Set<string>();
+  const picker = await resolvePickerCities();
+  const SERVED = picker.filter((c) => c.served && c.cityCode);
 
   for (const city of SERVED) {
     const projects = await listProjects({ city: city.cityCode! });

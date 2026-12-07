@@ -1,5 +1,6 @@
 /**
- * Runtime served flags: signal areas are live only when ≥25 commercial rows exist.
+ * Runtime served flags: signal areas are live only when ≥10 commercial rows exist.
+ * (Lowered from 25 so a first sync of new-business signals can go live quickly.)
  */
 
 import {
@@ -15,7 +16,8 @@ import type { CityCode } from "@/lib/db/types";
 /** Areas whose served flag depends on live row counts (not hard-coded). */
 export const DYNAMIC_SERVED_CITIES = DYNAMIC_SERVED_CITY_CODES;
 
-export const MIN_SERVED_LOCATIONS = 25;
+/** Signal-only areas (NY SLA / CT liquor) flip live at this commercial row count. */
+export const MIN_SERVED_LOCATIONS = 10;
 
 export type LiveCityStatus = {
   id: string;

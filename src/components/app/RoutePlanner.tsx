@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { MapPinned, Navigation, Route as RouteIcon } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { formatMoneyRange } from "@/lib/format";
 import { PICKER_CITIES } from "@/lib/cities/picker";
+import { useServedCities } from "@/lib/cities/use-served-cities";
 import { METRO_ZIP_OPTIONS } from "@/lib/geo/zip-to-metro";
 import { mapProjectHref } from "@/lib/map/project-href";
 import { cn } from "@/lib/cn";
@@ -14,7 +15,6 @@ import { saveMapRoute, type RouteResult } from "@/lib/route/types";
 
 type Mode = "near" | "zip";
 
-const SERVED = PICKER_CITIES.filter((c) => c.served && c.cityCode);
 const STOP_OPTIONS = [5, 8, 10, 12];
 
 type Props = {
@@ -22,6 +22,11 @@ type Props = {
 };
 
 export function RoutePlanner({ defaultCity }: Props) {
+  const { servedIds } = useServedCities();
+  const served = useMemo(
+    () => PICKER_CITIES.filter((c) => c.cityCode && servedIds.has(c.id)),
+    [servedIds],
+  );
   const [mode, setMode] = useState<Mode>("near");
   const [city, setCity] = useState(defaultCity || "nyc");
   const [zip, setZip] = useState("");
@@ -142,7 +147,7 @@ export function RoutePlanner({ defaultCity }: Props) {
                 onChange={(e) => setCity(e.target.value)}
                 className="mt-1.5 flex h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink"
               >
-                {SERVED.map((c) => (
+                {served.map((c) => (
                   <option key={c.id} value={c.cityCode!}>
                     {c.shortLabel}
                   </option>
