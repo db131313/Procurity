@@ -1,11 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { HomeSwarmMap } from "./HomeSwarmMap";
-import { HomeMapHero } from "./HomeMapHero";
 import { FeatureCarousel } from "./FeatureCarousel";
-import { HomeBelowBw } from "./HomeBelowBw";
 import { HomeChrome } from "./HomeChrome";
 import { cn } from "@/lib/cn";
 import { SLIDES } from "@/content/carousel";
@@ -15,26 +20,96 @@ type Props = {
   initialCityId: string;
 };
 
-function prefersReducedMotion() {
-  if (typeof window === "undefined") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+type MapHeroProps = {
+  initialCityId: string;
+  panel?: boolean;
+  onBack?: () => void;
+  focusProjectId?: string | null;
+};
+
+type SwarmProps = {
+  onExplore: (opts?: { cityId?: string; projectId?: string }) => void;
+  className?: string;
+  cityId?: string;
+};
+
+const HomeSwarmMap = dynamic(
+  () => import("./HomeSwarmMap").then((m) => m.HomeSwarmMap),
+  { ssr: false, loading: () => <SwarmPlaceholder /> },
+) as ComponentType<SwarmProps>;
+
+const HomeBelowBw = dynamic(
+  () => import("./HomeBelowBw").then((m) => m.HomeBelowBw),
+  { ssr: false },
+);
+
+const HomeMapHero = dynamic(
+  () => import("./HomeMapHero").then((m) => m.HomeMapHero),
+  { ssr: false },
+) as ComponentType<MapHeroProps>;
+
+function SwarmPlaceholder() {
+  return (
+    <div
+      className="absolute inset-0 bg-[#0B0D0E]"
+      aria-hidden
+      data-testid="swarm-placeholder"
+    />
+  );
+}
+
+function connectionIsSlow() {
+  if (typeof navigator === "undefined") return false;
+  const c = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (!c) return false;
+  if (c.saveData) return true;
+  return c.effectiveType === "2g" || c.effectiveType === "3g";
+}
+
+function shouldSkipIntro() {
+  if (typeof window === "undefined") return false;
+  try {
+    if (sessionStorage.getItem("pc_home_intro_seen") === "1") return true;
+  } catch {
+    /* ignore */
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+  return connectionIsSlow();
+}
+
+function subscribeSkipIntro(onStoreChange: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
 }
 
 /**
  * Public home:
- * 1. Fixed header (+ mobile hamburger)
- * 2. Intro blob → FeatureCarousel as full-viewport hero
- * 3. Swarm map section
- * 4. Steps / pricing
+ * 1. Fixed header
+ * 2. Fast intro (≤700ms, skippable) → FeatureCarousel hero
+ * 3. Lazy swarm map (idle / near viewport)
+ * 4. Steps / pricing (lazy)
  */
 export function HomeExperience({ initialCityId }: Props) {
+  const skipIntro = useSyncExternalStore(
+    subscribeSkipIntro,
+    shouldSkipIntro,
+    () => false,
+  );
   const [mapOpen, setMapOpen] = useState(false);
   const [mapCityId, setMapCityId] = useState(initialCityId);
   const [focusProjectId, setFocusProjectId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [introDone, setIntroDone] = useState(false);
-  const [mapLoad] = useState(true);
+  const [showIntro, setShowIntro] = useState(true);
+  const [mapLoad, setMapLoad] = useState(false);
+  const [belowLoad, setBelowLoad] = useState(false);
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
+  const swarmSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const openMap = useCallback(
     (opts?: { cityId?: string; projectId?: string }) => {
@@ -50,38 +125,142 @@ export function HomeExperience({ initialCityId }: Props) {
     setFocusProjectId(null);
   }, []);
 
-  // Intro: blob fills screen ~4.6s (or 300ms if reduced-motion), wait up to +2s for video
+  // Resolve visitor city after static HTML paint (cookie / geo edge route).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/geo", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { cityId?: string };
+        if (!cancelled && data.cityId && data.cityId !== mapCityId) {
+          setMapCityId(data.cityId);
+        }
+      } catch {
+        /* keep default */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on mount
+  }, []);
+
+  // Fast intro: poster first; blob ≤700ms; skip on return / saveData / slow net.
   useEffect(() => {
     const t0 = performance.now();
-    const rm = prefersReducedMotion();
     let done = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let posterReady = false;
 
     function finish() {
       if (done) return;
       done = true;
       setIntroDone(true);
       setReady(true);
+      setShowIntro(false);
+      try {
+        sessionStorage.setItem("pc_home_intro_seen", "1");
+      } catch {
+        /* ignore */
+      }
       document.dispatchEvent(new Event("intro-done"));
     }
+
+    if (skipIntro) {
+      // Defer so we don't setState sync in the effect body.
+      timer = setTimeout(finish, 0);
+      return () => {
+        if (timer) clearTimeout(timer);
+      };
+    }
+
+    const poster = new Image();
+    poster.onload = () => {
+      posterReady = true;
+    };
+    poster.src = SLIDES[0]!.video.poster;
+    if (poster.complete) posterReady = true;
 
     function tryFinish() {
       const elapsed = performance.now() - t0;
       const v = firstVideoRef.current;
-      const videoReady = !v || v.readyState >= 3 || v.currentTime > 0;
-      const min = rm ? 300 : 4600;
-      if (elapsed >= min && (videoReady || elapsed > 5000)) {
+      const videoReady = !v || v.readyState >= 2 || v.currentTime > 0;
+      const introCap = 700;
+      const hardCap = 1200;
+
+      if (elapsed >= hardCap) {
         finish();
-      } else {
-        timer = setTimeout(tryFinish, 100);
+        return;
       }
+      if (posterReady && videoReady && elapsed >= introCap) {
+        finish();
+        return;
+      }
+      timer = setTimeout(tryFinish, 50);
     }
 
     tryFinish();
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [skipIntro]);
+
+  // Lazy-load swarm when near viewport (or idle).
+  useEffect(() => {
+    if (mapLoad) return;
+    const el = swarmSentinelRef.current;
+    let idleId: number | undefined;
+    let io: IntersectionObserver | undefined;
+
+    const arm = () => setMapLoad(true);
+
+    if (typeof IntersectionObserver !== "undefined" && el) {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) arm();
+        },
+        { rootMargin: "600px" },
+      );
+      io.observe(el);
+    }
+
+    const ric = (
+      window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      }
+    ).requestIdleCallback;
+    if (ric) {
+      idleId = ric(arm, { timeout: 2500 });
+    } else {
+      idleId = window.setTimeout(arm, 1800) as unknown as number;
+    }
+
+    return () => {
+      io?.disconnect();
+      if (idleId != null) {
+        const cic = (
+          window as Window & { cancelIdleCallback?: (id: number) => void }
+        ).cancelIdleCallback;
+        if (cic) cic(idleId);
+        else clearTimeout(idleId);
+      }
+    };
+  }, [mapLoad]);
+
+  // Below-fold after map or on scroll
+  useEffect(() => {
+    if (belowLoad) return;
+    const onScroll = () => {
+      if (window.scrollY > 200) setBelowLoad(true);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const t = window.setTimeout(() => setBelowLoad(true), 3500);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(t);
+    };
+  }, [belowLoad]);
 
   return (
     <div
@@ -91,26 +270,26 @@ export function HomeExperience({ initialCityId }: Props) {
       )}
       data-testid="home-shell"
     >
-      <link rel="preload" as="image" href={SLIDES[0]!.video.poster} />
-
       {!mapOpen && (
         <>
           <HomeChrome current="home" />
 
-          <div
-            className={cn(shell.intro, introDone && shell.introDone)}
-            id="intro"
-            role="status"
-            aria-label="Loading"
-            data-testid="home-intro"
-          >
-            <div className={shell.bl} aria-hidden>
-              <i />
-              <i />
-              <i />
-              <i />
+          {showIntro && !introDone ? (
+            <div
+              className={cn(shell.intro, introDone && shell.introDone)}
+              id="intro"
+              role="status"
+              aria-label="Loading"
+              data-testid="home-intro"
+            >
+              <div className={shell.bl} aria-hidden>
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <FeatureCarousel ready={ready} firstVideoRef={firstVideoRef} />
 
@@ -119,6 +298,11 @@ export function HomeExperience({ initialCityId }: Props) {
             data-testid="home-swarm-section"
             id="map"
           >
+            <div
+              ref={swarmSentinelRef}
+              className="pointer-events-none absolute -top-[600px] h-px w-px"
+              aria-hidden
+            />
             <div className="mx-auto flex max-w-3xl flex-col items-center px-5 pb-4 pt-8 text-center md:pt-10">
               <p
                 className="max-w-[560px] text-base leading-[1.4] md:text-lg"
@@ -148,12 +332,17 @@ export function HomeExperience({ initialCityId }: Props) {
                 <HomeSwarmMap
                   onExplore={openMap}
                   className="absolute inset-0"
+                  cityId={mapCityId}
                 />
-              ) : null}
+              ) : (
+                <SwarmPlaceholder />
+              )}
             </div>
           </section>
 
-          <HomeBelowBw />
+          {belowLoad ? <HomeBelowBw /> : (
+            <div className="min-h-[40vh]" aria-hidden data-testid="below-placeholder" />
+          )}
         </>
       )}
 

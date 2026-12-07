@@ -41,38 +41,38 @@ async function main() {
         waitUntil: "domcontentloaded",
         timeout: 90000,
       });
-      await page.waitForSelector('[data-testid="home-intro"]', {
+      await page.waitForSelector('[data-testid="car-header"]', {
         timeout: 15000,
       });
-      const intro = await page.evaluate(() => {
-        const i = document.querySelector('[data-testid="home-intro"]');
+      const first = await page.evaluate(() => {
         const cap = document.querySelector('[data-testid="car-caption"]');
         const hh = document.querySelector('[data-testid="car-header"]');
         return {
-          introOpacity: i ? getComputedStyle(i).opacity : null,
           capOpacity: cap ? getComputedStyle(cap).opacity : null,
           hhOpacity: hh ? getComputedStyle(hh).opacity : null,
           hasLogo: !!document.querySelector('[data-testid="home-header"]'),
+          hasPoster: !!document.querySelector('[data-testid="home-lcp-poster"]'),
         };
       });
-      await shot(page, "anim-intro-blob-1440.png");
+      await shot(page, "anim-first-paint-1440.png");
       if (
-        intro.hasLogo &&
-        Number(intro.introOpacity) > 0.5 &&
-        Number(intro.hhOpacity || 0) < 0.2
+        first.hasLogo &&
+        first.hasPoster &&
+        Number(first.hhOpacity || 0) > 0.5
       ) {
-        ok("first-load-blob-logo", JSON.stringify(intro));
-      } else fail("first-load-blob-logo", JSON.stringify(intro));
+        ok("first-paint-poster-headline", JSON.stringify(first));
+      } else fail("first-paint-poster-headline", JSON.stringify(first));
 
       await page.waitForFunction(
         () =>
-          getComputedStyle(
-            document.querySelector("[data-testid=home-intro]"),
-          ).opacity === "0",
+          document
+            .querySelector("[data-testid=home-shell]")
+            ?.className.includes("ready") ||
+          !document.querySelector("[data-testid=home-intro]"),
         null,
-        { timeout: 12000 },
+        { timeout: 4000 },
       );
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(500);
       await shot(page, "anim-reveal-slide1-1440.png");
 
       const peek = await page.evaluate(() => {
@@ -390,18 +390,19 @@ async function main() {
         timeout: 90000,
       });
       await page.waitForSelector('[data-testid="home-burger"]');
-      await shot(page, "anim-intro-blob-390.png");
+      await shot(page, "anim-first-paint-390.png");
       ok("burger-visible-on-mobile");
 
       await page.waitForFunction(
         () =>
-          getComputedStyle(
-            document.querySelector("[data-testid=home-intro]"),
-          ).opacity === "0",
+          document
+            .querySelector("[data-testid=home-shell]")
+            ?.className.includes("ready") ||
+          !document.querySelector("[data-testid=home-intro]"),
         null,
-        { timeout: 12000 },
+        { timeout: 4000 },
       );
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(400);
       await shot(page, "anim-reveal-390.png");
 
       await shot(page, "anim-menu-closed-390.png");

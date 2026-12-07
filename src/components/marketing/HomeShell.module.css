@@ -256,30 +256,22 @@
 
 .intro {
   position: fixed;
-  z-index: 60;
+  /* Sit above the LCP poster but under hero copy / chrome so headline paints immediately */
+  z-index: 3;
   inset: 0;
-  background: #0b0d0e;
+  background: transparent;
   display: grid;
   place-items: center;
-  pointer-events: all;
+  pointer-events: none;
   transition:
-    opacity 1s ease,
-    visibility 0s 1s;
-  animation: introOut 1s 7s forwards;
+    opacity 0.45s ease,
+    visibility 0s 0.45s;
 }
 
 .introDone {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-@keyframes introOut {
-  to {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
 }
 
 .bl {
@@ -289,7 +281,8 @@
   width: 150vmax;
   height: 150vmax;
   margin: -75vmax 0 0 -75vmax;
-  animation: grow 4.6s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
+  /* Fast brand wipe — ≤700ms wall clock for first visit */
+  animation: grow 0.7s cubic-bezier(0.25, 0.6, 0.25, 1) forwards;
 }
 
 @keyframes grow {

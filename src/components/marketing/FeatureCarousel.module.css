@@ -4,6 +4,7 @@
   --s: 0.92;
   --phone-top: 50%;
   position: relative;
+  z-index: 4;
   height: calc(100svh - 56px);
   min-height: 620px;
   overflow: hidden;
@@ -22,10 +23,29 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 1s ease;
+  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: opacity;
   transform: translateZ(0);
   pointer-events: none;
+}
+
+.posterPan {
+  animation: posterPan 18s ease-in-out infinite alternate;
+}
+
+@keyframes posterPan {
+  from {
+    transform: translateZ(0) scale(1.04) translate3d(-1.5%, 0, 0);
+  }
+  to {
+    transform: translateZ(0) scale(1.08) translate3d(1.5%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .posterPan {
+    animation: none;
+  }
 }
 
 .bgv::-webkit-media-controls,
