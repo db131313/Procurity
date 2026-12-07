@@ -148,6 +148,8 @@ export type UserRecord = {
   trialEndsAt: string | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  /** Last applied Stripe promotion code (customer-facing string), if any. */
+  promotionCode: string | null;
   /** Cap from PLAN_LIMITS for the user's plan (pro uses a high sentinel). */
   zipAllowance: number;
   notificationPrefs: {

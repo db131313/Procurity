@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +20,11 @@ import {
   PROMO_CODE_STORAGE_KEY,
 } from "@/lib/stripe/promotion-codes";
 import { WorkingSpinner } from "@/components/ui/WorkingIndicator";
+
+type PromoHint = {
+  status: "idle" | "checking" | "valid" | "invalid";
+  description: string;
+};
 
 type Props = {
   mode: "login" | "signup";
@@ -73,10 +78,69 @@ export function AuthForm({
   const [promoCode, setPromoCode] = useState(() =>
     normalizePromoCodeInput(initialPromoCode || ""),
   );
+  const [promoHint, setPromoHint] = useState<PromoHint>({
+    status: "idle",
+    description: "",
+  });
   const [agreed, setAgreed] = useState(false);
   const continueTo = safeAppNext(next);
   const busy = pending || checkoutBusy;
-  const canSubmit = mode === "login" || agreed;
+  const codeBlocksSubmit =
+    mode === "signup" &&
+    Boolean(normalizePromoCodeInput(promoCode)) &&
+    promoHint.status === "invalid";
+  const canSubmit =
+    (mode === "login" || agreed) &&
+    !codeBlocksSubmit &&
+    promoHint.status !== "checking";
+
+  useEffect(() => {
+    if (mode !== "signup") return;
+    const code = normalizePromoCodeInput(promoCode);
+    if (!code) {
+      setPromoHint({ status: "idle", description: "" });
+      return;
+    }
+    setPromoHint({ status: "checking", description: "Checking code…" });
+    const t = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch("/api/promo/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+          });
+          const data = (await res.json()) as {
+            valid?: boolean;
+            description?: string;
+            percentOff?: number | null;
+          };
+          if (data.valid) {
+            setPromoHint({
+              status: "valid",
+              description:
+                data.percentOff === 100
+                  ? "100% off applied"
+                  : data.description || "Code applied",
+            });
+          } else {
+            setPromoHint({
+              status: "invalid",
+              description:
+                data.description ||
+                "That code isn't valid, expired or used up",
+            });
+          }
+        } catch {
+          setPromoHint({
+            status: "invalid",
+            description: "That code isn't valid, expired or used up",
+          });
+        }
+      })();
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [promoCode, mode]);
 
   function persistCity() {
     if (!city) return;
@@ -160,7 +224,9 @@ export function AuthForm({
             idToken,
             name: name || cred.user.displayName,
             mode,
-            skipOnboarding: Boolean(checkout && mode === "signup"),
+            skipOnboarding: Boolean(
+              mode === "signup" && (checkout || codeFromForm),
+            ),
             city: city || undefined,
             zip: mode === "signup" ? zip : undefined,
           });
@@ -169,7 +235,12 @@ export function AuthForm({
             return;
           }
 
-          if (checkout && mode === "signup") {
+          // Valid access code always goes through Checkout (even plain /signup).
+          if (mode === "signup" && (checkout || codeFromForm)) {
+            if (codeFromForm && promoHint.status === "invalid") {
+              setError("That code isn't valid, expired or used up");
+              return;
+            }
             try {
               await startCheckoutAndGo(codeFromForm);
             } catch (err) {
@@ -194,7 +265,7 @@ export function AuthForm({
       }
 
       formData.set("mode", mode);
-      if (checkout) formData.set("checkout", "1");
+      if (checkout || codeFromForm) formData.set("checkout", "1");
       if (city) formData.set("city", city);
       if (continueTo) formData.set("next", continueTo);
       const result = await signInWithPassword(formData);
@@ -202,7 +273,11 @@ export function AuthForm({
         setError(result.error);
         return;
       }
-      if (result?.needsCheckout) {
+      if (result?.needsCheckout || (mode === "signup" && codeFromForm)) {
+        if (codeFromForm && promoHint.status === "invalid") {
+          setError("That code isn't valid, expired or used up");
+          return;
+        }
         try {
           await startCheckoutAndGo(codeFromForm);
         } catch (err) {
@@ -350,11 +425,24 @@ export function AuthForm({
               className="w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-fg font-mono text-sm uppercase tracking-wide outline-none ring-white/30 focus:ring-2 focus:ring-white"
               placeholder="Access / discount code"
             />
-            <span className="block text-xs font-medium text-slate">
-              {checkout
-                ? "Applied automatically on Stripe Checkout before you pay."
-                : "Saved for checkout when you pick a plan — or enter it again at payment."}
-            </span>
+            {promoHint.status === "valid" ? (
+              <span className="block text-xs font-semibold text-green-700">
+                {promoHint.description}
+              </span>
+            ) : promoHint.status === "invalid" ? (
+              <span className="block text-xs font-semibold text-warning">
+                {promoHint.description}
+              </span>
+            ) : promoHint.status === "checking" ? (
+              <span className="block text-xs font-medium text-slate">
+                {promoHint.description}
+              </span>
+            ) : (
+              <span className="block text-xs font-medium text-slate">
+                Applied on Stripe Checkout before you pay. Clear the field to
+                continue without a code.
+              </span>
+            )}
           </label>
         )}
 

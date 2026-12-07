@@ -51,12 +51,15 @@ async function applyPlanForCustomer(
   subscriptionId: string | null,
   email?: string | null,
   userId?: string | null,
+  promotionCode?: string | null,
 ) {
+  const stripeOpts = {
+    customerId: customerId ?? undefined,
+    subscriptionId,
+    ...(promotionCode ? { promotionCode } : {}),
+  };
   if (userId) {
-    await updateUserPlan(userId, plan, {
-      customerId: customerId ?? undefined,
-      subscriptionId,
-    });
+    await updateUserPlan(userId, plan, stripeOpts);
     return;
   }
   if (customerId) {
@@ -65,6 +68,7 @@ async function applyPlanForCustomer(
       await updateUserPlan(byCustomer.id, plan, {
         customerId,
         subscriptionId,
+        ...(promotionCode ? { promotionCode } : {}),
       });
       return;
     }
@@ -75,6 +79,7 @@ async function applyPlanForCustomer(
       await updateUserPlan(existing.id, plan, {
         customerId: customerId ?? undefined,
         subscriptionId,
+        ...(promotionCode ? { promotionCode } : {}),
       });
       return;
     }
@@ -84,8 +89,14 @@ async function applyPlanForCustomer(
       plan,
       stripeCustomerId: customerId,
       stripeSubscriptionId: subscriptionId,
+      ...(promotionCode ? { promotionCode } : {}),
     });
   }
+}
+
+function promoFromMeta(meta?: Stripe.Metadata | null): string | null {
+  const raw = meta?.promotionCode;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }
 
 /** Shared Stripe webhook event handler (Checkout + subscription lifecycle). */
@@ -109,6 +120,13 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
       }
 
       if (session.mode && session.mode !== "subscription") break;
+
+      // Paid checkouts and $0 / no_payment_required (100% codes) both set the plan.
+      const paidOk =
+        session.payment_status === "paid" ||
+        session.payment_status === "no_payment_required";
+      if (!paidOk) break;
+
       const plan = tierFromMetadata(session.metadata);
       const email =
         session.metadata?.email ||
@@ -121,22 +139,33 @@ export async function handleStripeWebhookEvent(event: Stripe.Event) {
           ? session.subscription
           : null;
       const userId = session.metadata?.userId ?? null;
+      const promotionCode = promoFromMeta(session.metadata);
       await applyPlanForCustomer(
         customerId,
         plan,
         subscriptionId,
         email,
         userId,
+        promotionCode,
       );
       break;
     }
+    case "customer.subscription.created":
     case "customer.subscription.updated": {
       const sub = event.data.object as Stripe.Subscription;
       const customerId =
         typeof sub.customer === "string" ? sub.customer : null;
       const active = ["active", "trialing", "past_due"].includes(sub.status);
       const plan: PlanTier = active ? planFromSubscription(sub) : "trial";
-      await applyPlanForCustomer(customerId, plan, active ? sub.id : null);
+      const promotionCode = promoFromMeta(sub.metadata);
+      await applyPlanForCustomer(
+        customerId,
+        plan,
+        active ? sub.id : null,
+        null,
+        sub.metadata?.userId ?? null,
+        promotionCode,
+      );
       break;
     }
     case "customer.subscription.deleted": {

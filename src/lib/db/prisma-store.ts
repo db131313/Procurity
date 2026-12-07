@@ -125,6 +125,10 @@ function mapUser(u: PrismaUser): UserRecord {
     trialEndsAt: toIso(u.trialEndsAt),
     stripeCustomerId: u.stripeCustomerId,
     stripeSubscriptionId: u.stripeSubscriptionId,
+    promotionCode:
+      "promotionCode" in u
+        ? ((u as { promotionCode?: string | null }).promotionCode ?? null)
+        : null,
     zipAllowance: u.zipAllowance,
     notificationPrefs: asNotificationPrefs(u.notificationPrefs),
     onboardingComplete: u.onboardingComplete,
@@ -374,6 +378,11 @@ export async function upsertUser(
       partial.stripeSubscriptionId !== undefined
         ? partial.stripeSubscriptionId
         : existing?.stripeSubscriptionId ?? null,
+    promotionCode:
+      partial.promotionCode !== undefined
+        ? partial.promotionCode
+        : ((existing as { promotionCode?: string | null } | null)
+            ?.promotionCode ?? null),
     zipAllowance:
       partial.zipAllowance ??
       existing?.zipAllowance ??
@@ -395,7 +404,11 @@ export async function upsertUser(
 export async function updateUserPlan(
   userId: string,
   plan: PlanTier,
-  stripe?: { customerId?: string; subscriptionId?: string | null },
+  stripe?: {
+    customerId?: string;
+    subscriptionId?: string | null;
+    promotionCode?: string | null;
+  },
 ) {
   const prisma = getPrisma();
   const existing = await prisma.user.findUnique({ where: { id: userId } });
@@ -418,6 +431,9 @@ export async function updateUserPlan(
         : {}),
       ...(stripe && "subscriptionId" in stripe
         ? { stripeSubscriptionId: stripe.subscriptionId }
+        : {}),
+      ...(stripe && "promotionCode" in stripe
+        ? { promotionCode: stripe.promotionCode }
         : {}),
     },
   });

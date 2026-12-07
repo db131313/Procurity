@@ -394,6 +394,7 @@ export const DEMO_USER: UserRecord = {
   trialEndsAt: new Date(Date.now() + 7 * 86400000).toISOString(),
   stripeCustomerId: null,
   stripeSubscriptionId: null,
+  promotionCode: null,
   zipAllowance: PLAN_LIMITS.pro,
   notificationPrefs: {
     email: true,

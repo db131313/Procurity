@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isAdminEmail } from "@/lib/auth/admin";
 import { signOutAction, saveOnboardingZips } from "@/app/actions/session";
 import { formatPlanZipAccess, PLAN_PRICING } from "@/lib/db/types";
+import { AccessCodeCard } from "@/components/app/AccessCodeCard";
 import { CoverageSelector } from "@/components/app/CoverageSelector";
 import { ZipTerritoryPicker } from "@/components/app/ZipTerritoryPicker";
 
@@ -101,12 +102,21 @@ export default async function SettingsPage({
         <CoverageSelector />
       </section>
 
+      <AccessCodeCard currentCode={user.promotionCode ?? null} />
+
       <div className="mt-4 grid gap-3">
         <Link
           href="/app/billing"
           className="pc-card flex items-center justify-between p-4 font-semibold text-ink"
         >
           Billing & plans
+          <span className="text-slate">→</span>
+        </Link>
+        <Link
+          href="/app/settings#access-code"
+          className="pc-card flex items-center justify-between p-4 font-semibold text-ink"
+        >
+          Access code
           <span className="text-slate">→</span>
         </Link>
         <Link
