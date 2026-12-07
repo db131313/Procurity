@@ -268,7 +268,7 @@ export function SignsScroller() {
                 src={card.photo}
                 alt=""
                 fill
-                sizes="(max-width: 820px) 78vw, 380px"
+                sizes="(max-width: 820px) 62vw, 300px"
                 priority={!clone && i < 2}
                 className={styles.photo}
                 onError={() =>

@@ -20,9 +20,9 @@ Encoded outputs (from `scripts/encode-hero.sh`):
 After adding encoded files, set `HERO_VIDEO_READY = true` in
 `src/lib/commercial/media-availability.ts`.
 
-## Sign type photos (4:5, ~900×1125, under ~120 KB + `.avif`)
+## Sign type photos — done
 
-Place under `public/commercial/signs/`:
+All nine 4:5 photos are in `public/commercial/signs/` (`.jpg` + `.webp`, 900×1125) and enabled in `SIGN_PHOTO_SLUGS`:
 
 | File | Sign |
 |---|---|
@@ -36,10 +36,4 @@ Place under `public/commercial/signs/`:
 | `window-graphics.jpg` | Window graphics |
 | `wayfinding.jpg` | Wayfinding and interior |
 
-Real project photos preferred; licensed stock is fine — note the license here when adding files.
-
-**Current fallback:** dark cards with `SignStyleArt` outlines.
-
-After adding a photo, add its slug to `SIGN_PHOTO_SLUGS` in
-`src/lib/commercial/media-availability.ts` (avoids runtime 404 probes).
-Image generation prompts live in `docs/sign-image-prompts.md`.
+`Image` still falls back to `SignStyleArt` if a file fails to load. Prompts history: `docs/sign-image-prompts.md`.
