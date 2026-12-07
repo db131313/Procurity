@@ -71,8 +71,8 @@
   border-radius: 999px;
   font-weight: 600;
   font-size: 15px;
-  background: #fff;
-  color: var(--night);
+  background: var(--btn-bg-light, #fff);
+  color: var(--btn-fg-on-light, var(--night));
   transition:
     transform 0.12s ease,
     box-shadow 0.15s;
@@ -204,43 +204,66 @@
 
 /* hero */
 .hero {
-  min-height: 72svh;
-  padding: 0 0 28px;
+  min-height: 86svh;
+  /* Bottom pad ≈ overlap so Get quote clears the cards */
+  padding: var(--site-header-h, 64px) 0 140px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
   border-top: 0;
 }
 
 .heroInner {
   position: relative;
   z-index: 1;
-  /* Upper-middle ~38% down the viewport, still clearing the header */
-  margin-top: max(calc(var(--site-header-h, 64px) + 20px), 34svh);
+  margin-top: 0;
+  text-align: left;
 }
 
 .signsSection {
-  margin-top: -72px;
-  padding-top: 8px;
+  position: relative;
+  z-index: 2;
+  margin-top: -120px;
+  padding: 0 0 48px;
   border-top: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.signsSection::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #0b0d0e 100%
+  );
 }
 
 .heroTitle {
-  font-size: clamp(32px, 4.6vw, 64px);
-  line-height: 1.02;
-  letter-spacing: -0.05em;
-  font-weight: 650;
-  max-width: 12em;
+  font-size: clamp(44px, 9vw, 128px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-weight: 700;
+  color: #fff;
+  max-width: 12ch;
+  text-align: left;
   text-wrap: balance;
-  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
 }
 
 .heroLinks {
-  margin-top: 18px;
-  font-size: clamp(15px, 1.3vw, 18px);
+  margin-top: 28px;
+  font-size: clamp(16px, 2vw, 22px);
   font-weight: 600;
   letter-spacing: -0.01em;
-  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.55);
+  text-align: left;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
 }
 
 .heroLinks a {
@@ -264,7 +287,8 @@
   gap: 10px;
   flex-wrap: wrap;
   align-items: center;
-  margin-top: 28px;
+  margin-top: 20px;
+  text-align: left;
 }
 
 .kText {
@@ -694,17 +718,13 @@
   }
 
   .hero {
-    min-height: 68svh;
-    padding: 0 0 20px;
-  }
-
-  .heroInner {
-    margin-top: max(calc(var(--site-header-h, 64px) + 16px), 30svh);
+    min-height: 86svh;
+    padding: var(--site-header-h, 58px) 0 112px;
   }
 
   .signsSection {
-    margin-top: -64px;
-    padding-top: 4px;
+    margin-top: -96px;
+    padding-bottom: 40px;
   }
 
   .fl li {

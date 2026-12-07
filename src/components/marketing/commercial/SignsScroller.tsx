@@ -315,7 +315,7 @@ export function SignsScroller() {
       <div className={styles.head}>
         <div>
           <h2 className={styles.h2}>Every kind of building sign.</h2>
-          <p className={styles.lede}>From one blade to a full package.</p>
+          <p className={styles.srOnly}>From one blade to a full package.</p>
         </div>
         <div className={styles.arrows} aria-hidden={false}>
           <button

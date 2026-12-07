@@ -74,8 +74,9 @@ export function CommercialPage() {
         </section>
 
         <section
-          className={cn(styles.bgs, styles.section, styles.signsSection)}
+          className={styles.signsSection}
           id="signs"
+          aria-label="Signs we make"
         >
           <div className={styles.w}>
             <SignsScroller />
