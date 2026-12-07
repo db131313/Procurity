@@ -101,6 +101,12 @@
   scroll-snap-align: start;
   outline: none;
   pointer-events: auto;
+  border-radius: 6px;
+}
+
+.card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .media {
@@ -108,12 +114,13 @@
   aspect-ratio: 4 / 5;
   background: #131517;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .photo {
   object-fit: cover;
+  object-position: center;
 }
 
 .art {
@@ -142,7 +149,7 @@
   color: #0b0d0e;
   font-size: 13px;
   font-weight: 650;
-  border-radius: 2px;
+  border-radius: 6px;
   width: 100%;
   pointer-events: auto;
 }
