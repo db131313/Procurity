@@ -10,20 +10,10 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { signPhotoReady } from "@/lib/commercial/media-availability";
 import { SIGN_TYPE_CARDS } from "@/lib/commercial/sign-types";
 import { SignStyleArt } from "./quote/SignStyleArt";
 import styles from "./SignsScroller.module.css";
-
-function photoExistsCache() {
-  // Per-session cache so we don't HEAD every scroll remount.
-  return (globalThis as unknown as { __pcSignPhotos?: Map<string, boolean> })
-    .__pcSignPhotos;
-}
-
-function setPhotoCache(map: Map<string, boolean>) {
-  (globalThis as unknown as { __pcSignPhotos?: Map<string, boolean> }).__pcSignPhotos =
-    map;
-}
 
 /**
  * Horizontal "Signs we make" scroller — CSS scroll-snap, drag, arrows, progress.
@@ -37,39 +27,8 @@ export function SignsScroller() {
     moved: boolean;
   }>({ active: false, startX: 0, startScroll: 0, moved: false });
   const [progress, setProgress] = useState(0);
-  const [photos, setPhotos] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    let cancelled = false;
-    const cached = photoExistsCache();
-    if (cached && cached.size === SIGN_TYPE_CARDS.length) {
-      const next: Record<string, boolean> = {};
-      for (const c of SIGN_TYPE_CARDS) next[c.slug] = Boolean(cached.get(c.photo));
-      setPhotos(next);
-      return;
-    }
-    void (async () => {
-      const map = new Map<string, boolean>();
-      await Promise.all(
-        SIGN_TYPE_CARDS.map(async (c) => {
-          try {
-            const res = await fetch(c.photo, { method: "HEAD" });
-            map.set(c.photo, res.ok);
-          } catch {
-            map.set(c.photo, false);
-          }
-        }),
-      );
-      if (cancelled) return;
-      setPhotoCache(map);
-      const next: Record<string, boolean> = {};
-      for (const c of SIGN_TYPE_CARDS) next[c.slug] = Boolean(map.get(c.photo));
-      setPhotos(next);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  /** Per-card opt-out if a listed photo fails to decode. */
+  const [photoFailed, setPhotoFailed] = useState<Record<string, boolean>>({});
 
   const updateProgress = useCallback(() => {
     const el = trackRef.current;
@@ -181,7 +140,8 @@ export function SignsScroller() {
         onPointerCancel={endDrag}
       >
         {SIGN_TYPE_CARDS.map((card, i) => {
-          const hasPhoto = photos[card.slug];
+          const hasPhoto =
+            signPhotoReady(card.hrefSlug) && !photoFailed[card.slug];
           return (
             <li
               key={card.slug}
@@ -198,6 +158,9 @@ export function SignsScroller() {
                     sizes="(max-width: 820px) 78vw, 380px"
                     priority={i < 2}
                     className={styles.photo}
+                    onError={() =>
+                      setPhotoFailed((prev) => ({ ...prev, [card.slug]: true }))
+                    }
                   />
                 ) : (
                   <div className={styles.art} aria-hidden>

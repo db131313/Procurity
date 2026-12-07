@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { HERO_VIDEO_READY } from "@/lib/commercial/media-availability";
 import { cn } from "@/lib/cn";
 import styles from "./SignageHeroMedia.module.css";
 
 const POSTER = "/commercial/install-letters.jpg";
-/** TODO(owner media): replace with encoded outputs from scripts/encode-hero.sh */
+/** Encoded outputs from scripts/encode-hero.sh — gated by HERO_VIDEO_READY. */
 const DESK_MP4 = "/commercial/hero/install.v2.1280.mp4";
 const MOB_MP4 = "/commercial/hero/install.v2.640.mp4";
 const DESK_WEBM = "/commercial/hero/install.v2.1280.webm";
@@ -31,40 +32,25 @@ export function SignageHeroMedia() {
         (navigator as Navigator & { connection?: { saveData?: boolean } })
           .connection?.saveData,
       );
-    if (reduced || saveData) {
+    if (reduced || saveData || !HERO_VIDEO_READY) {
       setPosterOnly(true);
       setUseVideo(false);
       return;
     }
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        const probe = await fetch(DESK_MP4, { method: "HEAD" });
-        if (cancelled) return;
-        if (!probe.ok) {
-          setPosterOnly(true);
-          setUseVideo(false);
-          return;
-        }
-        setPosterOnly(false);
-        setUseVideo(true);
-      } catch {
-        if (!cancelled) {
-          setPosterOnly(true);
-          setUseVideo(false);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    setPosterOnly(false);
+    setUseVideo(true);
   }, []);
 
   useEffect(() => {
     const v = videoRef.current;
     const root = rootRef.current;
     if (!useVideo || !v || !root) return;
+
+    const onError = () => {
+      setUseVideo(false);
+      setPosterOnly(true);
+    };
+    v.addEventListener("error", onError);
 
     const sync = () => {
       if (document.hidden || !root.isConnected) {
@@ -87,6 +73,7 @@ export function SignageHeroMedia() {
     return () => {
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
+      v.removeEventListener("error", onError);
     };
   }, [useVideo]);
 
@@ -97,7 +84,6 @@ export function SignageHeroMedia() {
       aria-hidden
       data-testid="signage-hero-media"
     >
-      {/* Server-friendly LCP poster */}
       <Image
         src={POSTER}
         alt=""

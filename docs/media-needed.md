@@ -17,6 +17,9 @@ Encoded outputs (from `scripts/encode-hero.sh`):
 
 **Current fallback:** `/commercial/install-letters.jpg` with a slow CSS pan.
 
+After adding encoded files, set `HERO_VIDEO_READY = true` in
+`src/lib/commercial/media-availability.ts`.
+
 ## Sign type photos (4:5, ~900×1125, under ~120 KB + `.avif`)
 
 Place under `public/commercial/signs/`:
@@ -36,3 +39,6 @@ Place under `public/commercial/signs/`:
 Real project photos preferred; licensed stock is fine — note the license here when adding files.
 
 **Current fallback:** dark cards with `SignStyleArt` outlines.
+
+After adding a photo, add its slug to `SIGN_PHOTO_SLUGS` in
+`src/lib/commercial/media-availability.ts` (avoids runtime 404 probes).
