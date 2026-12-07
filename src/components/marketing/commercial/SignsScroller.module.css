@@ -1,0 +1,175 @@
+.wrap {
+  position: relative;
+  z-index: 1;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.h2 {
+  font-size: clamp(32px, 4vw, 52px);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.lede {
+  color: #8b9096;
+  font-size: 18px;
+  margin-top: 14px;
+  max-width: 36em;
+}
+
+.arrows {
+  display: none;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.arrow {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #34393d;
+  background: transparent;
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.arrow:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.track {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 32px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  cursor: grab;
+  outline: none;
+}
+
+.track:active {
+  cursor: grabbing;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.card {
+  flex: 0 0 78%;
+  max-width: 380px;
+  scroll-snap-align: start;
+  outline: none;
+}
+
+.media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: #131517;
+  border: 1px solid #24282c;
+  overflow: hidden;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #c9cccf;
+  padding: 18%;
+}
+
+.artSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.customize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  height: 40px;
+  padding: 0 16px;
+  background: #fff;
+  color: #0b0d0e;
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 2px;
+  width: 100%;
+}
+
+.customize:hover {
+  background: #e8e8e8;
+}
+
+.title {
+  margin: 14px 0 4px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.line {
+  margin: 0;
+  color: #8b9096;
+  font-size: 14px;
+}
+
+.progress {
+  margin-top: 20px;
+  height: 2px;
+  background: #24282c;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transition: width 0.15s ease;
+}
+
+@media (min-width: 821px) {
+  .arrows {
+    display: flex;
+  }
+
+  .card {
+    flex-basis: 380px;
+  }
+
+  .track {
+    scroll-padding-inline: 32px;
+  }
+}
+
+@media (max-width: 820px) {
+  .track {
+    scroll-padding-inline: 20px;
+    margin-inline: -20px;
+    padding-inline: 20px;
+  }
+}
