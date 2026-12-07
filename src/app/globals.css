@@ -108,6 +108,8 @@ html {
   overflow-x: hidden;
   background: #0b0d0e;
   color-scheme: dark;
+  /* Allow mobile pull-to-refresh (do not set overscroll-behavior: none). */
+  overscroll-behavior-y: auto;
 }
 
 html,
@@ -115,6 +117,7 @@ body {
   min-height: 100%;
   overflow-x: hidden;
   background: #0b0d0e;
+  overscroll-behavior-y: auto;
 }
 
 body {
@@ -124,6 +127,7 @@ body {
   font-family: var(--font-satoshi);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overscroll-behavior-y: auto;
 }
 
 /* Page canvas — dark surface for auth / app / former light wrappers */
