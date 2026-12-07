@@ -51,10 +51,19 @@ function summaryText(
   files: QuoteFileMeta[],
 ): string {
   const signs = draft.signs
-    .map(
-      (s, i) =>
-        `  ${i + 1}. ${SIGN_STYLE_LABELS[s.style]} · ${s.place} · ${s.width || "?"}×${s.height || "?"} ${s.unit} · qty ${s.quantity}`,
-    )
+    .map((s, i) => {
+      const extras = [
+        s.lighting && s.lighting !== "none" ? `lighting ${s.lighting}` : "",
+        s.faceMaterial,
+        s.letterMount ? `mount ${s.letterMount}` : "",
+        s.vinylType,
+        s.ada ? "ADA" : "",
+        s.notes,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      return `  ${i + 1}. ${SIGN_STYLE_LABELS[s.style]} · ${s.place} · ${s.width || "?"}×${s.height || "?"} ${s.unit} · qty ${s.quantity}${extras ? ` · ${extras}` : ""}`;
+    })
     .join("\n");
   return [
     `Reference: ${reference}`,

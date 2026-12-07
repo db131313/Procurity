@@ -2,10 +2,23 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/company";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const customize = [
+    "channel-letters",
+    "halo-lit",
+    "monument",
+    "pylon",
+    "blade",
+    "cabinet",
+    "dimensional",
+    "window-graphics",
+    "wayfinding",
+  ].map((t) => `/customize/${t}`);
+
   const paths = [
     "/",
     "/iq",
     "/get-quote",
+    ...customize,
     "/pricing",
     "/how-it-works",
     "/signup",
@@ -14,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/privacy",
     "/refunds",
     "/contact",
-  ] as const;
+  ];
 
   const now = new Date();
   return paths.map((path) => ({

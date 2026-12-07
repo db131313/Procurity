@@ -107,6 +107,17 @@ export default async function AdminQuoteDetailPage({ params }: Props) {
                   : ""}{" "}
                 · qty {s.quantity}
                 {s.copy ? ` · “${s.copy}”` : ""}
+                {s.lighting && s.lighting !== "none"
+                  ? ` · lighting ${s.lighting}`
+                  : ""}
+                {s.faceMaterial ? ` · ${s.faceMaterial}` : ""}
+                {s.letterMount ? ` · mount ${s.letterMount}` : ""}
+                {s.vinylType ? ` · ${s.vinylType}` : ""}
+                {s.ada ? " · ADA" : ""}
+                {s.customizedFrom ? ` · from customize` : ""}
+                {s.notes ? (
+                  <div className="mt-1 text-xs text-slate">{s.notes}</div>
+                ) : null}
               </li>
             ))}
           </ul>
