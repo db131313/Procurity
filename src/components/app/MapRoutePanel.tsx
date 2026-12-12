@@ -143,13 +143,16 @@ export function MapRoutePanel({
         anchorRef={triggerRef}
         placement="below-right"
         gap={8}
-        zIndex={85}
-        backdropZIndex={84}
-        onDismiss={() => onOpenChange(false)}
+        zIndex={91}
+        backdropZIndex={90}
+        onDismiss={() => {
+          onOpenChange(false);
+          triggerRef.current?.focus();
+        }}
         role="dialog"
         aria-label="Daily route"
         data-testid="map-route-panel"
-        className="max-h-[calc(100dvh-var(--site-header-h)-32px)] w-[min(92vw,20rem)] overflow-y-auto rounded-[2px] border-2 border-line bg-surface p-3 shadow-xl"
+        className="w-[min(372px,calc(100vw-24px))] overflow-y-auto rounded-xl border-2 border-line bg-surface p-3 shadow-xl"
       >
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-bold text-ink">Plan today&apos;s route</p>

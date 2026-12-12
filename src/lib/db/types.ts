@@ -158,6 +158,12 @@ export type UserRecord = {
     phaseChanges: boolean;
   };
   onboardingComplete: boolean;
+  /** Last map areas + camera for cross-device restore. */
+  lastMapView?: {
+    areas: string[];
+    center: [number, number];
+    zoom: number;
+  } | null;
   createdAt: string;
 };
 

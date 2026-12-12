@@ -38,8 +38,10 @@ import {
 } from "@/lib/map/city-bounds";
 import {
   cityCodesForSelection,
+  defaultMetroSelection,
   formatCitySelection,
   parseCitySelection,
+  unionBoundsForSelection,
 } from "@/lib/cities/location-picker";
 import { getPickerCity } from "@/lib/cities/picker";
 import { useServedCities } from "@/lib/cities/use-served-cities";
@@ -51,11 +53,18 @@ import {
   pinColorForScore,
 } from "@/lib/map/pin-filters";
 import { CITY_COOKIE } from "@/lib/cities/picker";
+import {
+  persistMapView,
+  readMapViewLocal,
+  type SavedMapView,
+} from "@/lib/map/view-memory";
 import type { ProjectPhase, TradeScores } from "@/lib/db/types";
 import {
   loadMapRoute,
   type RouteResult,
 } from "@/lib/route/types";
+
+export type MapOpenPanel = "areas" | "route" | "filters" | null;
 
 export { effectivePinScore, pinColorForScore } from "@/lib/map/pin-filters";
 
@@ -129,16 +138,23 @@ function initialSelection(
       return { pickerIds: ids, cityCodes: cityCodesForSelection(ids) };
     }
   }
-  return { pickerIds: ["nyc"], cityCodes: ["nyc"] };
+  const metro = defaultMetroSelection(servedIds);
+  return { pickerIds: metro, cityCodes: cityCodesForSelection(metro) };
 }
 
 type Props = {
   projects: MapProject[];
   /** Preferred CityCode(s) — single or comma-separated picker ids / codes */
   city?: string;
+  /** Server-resolved saved camera (cookie / user record). */
+  initialView?: SavedMapView | null;
 };
 
-export function MapView({ projects: initialProjects, city: initialCity }: Props) {
+export function MapView({
+  projects: initialProjects,
+  city: initialCity,
+  initialView = null,
+}: Props) {
   const { servedIds } = useServedCities();
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -160,9 +176,14 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
   const [areaCounts, setAreaCounts] = useState<
     Record<string, { label: string } | undefined>
   >({});
-  const [routeOpen, setRouteOpen] = useState(false);
+  const [openPanel, setOpenPanel] = useState<MapOpenPanel>(null);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [agentBanner, setAgentBanner] = useState<string | null>(null);
+  const activePickerIdsRef = useRef(activePickerIds);
+  activePickerIdsRef.current = activePickerIds;
+  const restoredViewRef = useRef<SavedMapView | null>(
+    initialView ?? (typeof window !== "undefined" ? readMapViewLocal() : null),
+  );
   const fetchGen = useRef(0);
   const cityRef = useRef(activeCities[0] || "nyc");
   cityRef.current = activeCities[0] || "nyc";
@@ -196,7 +217,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     // Agent Plan My Day lands with route already saved — keep panel closed so
     // the map + Start FAB are the focus (manual ?route=1 still opens the panel).
     const fromAgent = params.get("agent") === "1";
-    if (params.get("route") === "1" && !fromAgent) setRouteOpen(true);
+    if (params.get("route") === "1" && !fromAgent) setOpenPanel("route");
     const saved = loadMapRoute();
     if (saved?.stops?.length) {
       setRoute(saved);
@@ -473,6 +494,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     if (!map || !mapReady) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let persistTimer: ReturnType<typeof setTimeout> | null = null;
     let skipNextMoveEnd = true;
 
     const loadViewport = () => {
@@ -493,6 +515,22 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       captureCamera(map);
     };
 
+    const persistView = () => {
+      const c = map.getCenter();
+      const view: SavedMapView = {
+        areas: activePickerIdsRef.current,
+        center: [c.lng, c.lat],
+        zoom: map.getZoom(),
+      };
+      persistMapView(view);
+      void fetch("/api/me/map-view", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(view),
+      }).catch(() => {});
+    };
+
     const onMoveEnd = () => {
       if (skipNextMoveEnd) {
         skipNextMoveEnd = false;
@@ -500,12 +538,21 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       }
       if (timer) clearTimeout(timer);
       timer = setTimeout(loadViewport, 280);
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(persistView, 500);
+    };
+
+    const onMapClick = () => {
+      setOpenPanel(null);
     };
 
     map.on("moveend", onMoveEnd);
+    map.on("click", onMapClick);
     return () => {
       map.off("moveend", onMoveEnd);
+      map.off("click", onMapClick);
       if (timer) clearTimeout(timer);
+      if (persistTimer) clearTimeout(persistTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady, activeCity]);
@@ -545,16 +592,24 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         return;
       }
 
-      const saved = getMapCamera();
-      const cityBounds = boundsForCity(cityRef.current);
+      const restored = restoredViewRef.current;
+      const sessionCam = getMapCamera();
+      const bootAreas =
+        restored?.areas?.length
+          ? restored.areas
+          : initialSelection(initialCity).pickerIds;
+      const cityBounds = unionBoundsForSelection(bootAreas);
 
       map = new MapLibreMap({
         container: containerRef.current,
         style: STYLE_URL,
-        center: saved?.center ?? DEFAULT_MAP_CAMERA.center,
-        zoom: saved?.zoom ?? DEFAULT_MAP_CAMERA.zoom,
-        pitch: saved?.pitch ?? DEFAULT_MAP_CAMERA.pitch,
-        bearing: saved?.bearing ?? DEFAULT_MAP_CAMERA.bearing,
+        center:
+          restored?.center ??
+          sessionCam?.center ??
+          DEFAULT_MAP_CAMERA.center,
+        zoom: restored?.zoom ?? sessionCam?.zoom ?? DEFAULT_MAP_CAMERA.zoom,
+        pitch: sessionCam?.pitch ?? DEFAULT_MAP_CAMERA.pitch,
+        bearing: sessionCam?.bearing ?? DEFAULT_MAP_CAMERA.bearing,
         maxPitch: 60,
       });
       map.addControl(
@@ -566,7 +621,12 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
       map.on("load", () => {
         if (cancelled || !map) return;
         map.dragPan.enable({ deceleration: 2500, linearity: 0.3 });
-        if (!saved) {
+        if (restored?.center && typeof restored.zoom === "number") {
+          map.jumpTo({
+            center: restored.center,
+            zoom: restored.zoom,
+          });
+        } else if (!sessionCam) {
           map.fitBounds(
             [
               [cityBounds.west, cityBounds.south],
@@ -909,6 +969,22 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     });
   }
 
+  function saveViewNow(areas: string[]) {
+    const map = mapRef.current;
+    const center: [number, number] = map
+      ? [map.getCenter().lng, map.getCenter().lat]
+      : restoredViewRef.current?.center ?? DEFAULT_MAP_CAMERA.center;
+    const zoom = map?.getZoom() ?? restoredViewRef.current?.zoom ?? DEFAULT_MAP_CAMERA.zoom;
+    const view: SavedMapView = { areas, center, zoom };
+    persistMapView(view);
+    void fetch("/api/me/map-view", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(view),
+    }).catch(() => {});
+  }
+
   function onAreasApply(cityIds: string[]) {
     const codes = cityCodesForSelection(cityIds);
     if (!codes.length) return;
@@ -916,6 +992,8 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     setActivePickerIds(cityIds);
     setActiveCities(codes);
     setSelectedSnapshot(null);
+    setOpenPanel(null);
+    saveViewNow(cityIds);
     router.replace(
       `/app/map?city=${encodeURIComponent(formatCitySelection(cityIds))}`,
       { scroll: false },
@@ -949,10 +1027,9 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         </div>
       )}
 
-      {/* Below SiteHeader (z-80); panels portal to z-85 so clicks aren't swallowed */}
+      {/* Desktop: logo row (header pad 40px = right-10). Mobile: below header, left-5. */}
       <div
-        className="pointer-events-none absolute right-3 z-[55] flex items-start gap-2 md:right-5"
-        style={{ top: "calc(var(--site-header-h) + 12px)" }}
+        className="pointer-events-none fixed left-5 top-[calc(var(--site-header-h)+8px)] z-[90] flex items-center gap-2 md:left-auto md:right-10 md:top-[calc(var(--site-header-bar,64px)/2)] md:-translate-y-1/2"
         data-testid="map-controls"
       >
         <MapCityPicker
@@ -960,11 +1037,13 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
           onChange={onCityPick}
           onApply={onAreasApply}
           counts={areaCounts}
+          open={openPanel === "areas"}
+          onOpenChange={(o) => setOpenPanel(o ? "areas" : null)}
         />
         <MapRoutePanel
           city={activeCity}
-          open={routeOpen}
-          onOpenChange={setRouteOpen}
+          open={openPanel === "route"}
+          onOpenChange={(o) => setOpenPanel(o ? "route" : null)}
           route={route}
           onRouteChange={(next) => {
             setRoute(next);
@@ -972,7 +1051,12 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
             if (!next?.agentMessage) setAgentBanner(null);
           }}
         />
-        <MapFilters value={filters} onChange={updateFilters} />
+        <MapFilters
+          value={filters}
+          onChange={updateFilters}
+          open={openPanel === "filters"}
+          onOpenChange={(o) => setOpenPanel(o ? "filters" : null)}
+        />
       </div>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-30 md:bottom-6 md:left-[var(--app-nav-map-left,7.5rem)]">
@@ -1010,7 +1094,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
           setRoute(next);
           setAgentBanner(null);
           setSelectedSnapshot(null);
-          setRouteOpen(false);
+          setOpenPanel(null);
           if (typeof window !== "undefined") {
             const url = new URL(window.location.href);
             url.searchParams.delete("pin");

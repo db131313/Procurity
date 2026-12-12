@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { MapProject } from "@/components/app/MapView";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { SavedMapView } from "@/lib/map/view-memory";
 
 const MapView = dynamic(
   () =>
@@ -21,9 +22,13 @@ const MapView = dynamic(
 export function MapViewLazy({
   projects,
   city,
+  initialView,
 }: {
   projects: MapProject[];
   city?: string;
+  initialView?: SavedMapView | null;
 }) {
-  return <MapView projects={projects} city={city} />;
+  return (
+    <MapView projects={projects} city={city} initialView={initialView} />
+  );
 }

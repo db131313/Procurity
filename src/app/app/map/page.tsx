@@ -1,11 +1,9 @@
 import { MapViewLazy } from "@/components/app/MapViewLazy";
 import { PersistCityCookie } from "@/components/app/PersistCityCookie";
 import { isDatabaseConfigured } from "@/lib/db/prisma";
+import { CITY_COOKIE } from "@/lib/cities/picker";
 import {
-  CITY_COOKIE,
-  DEFAULT_CITY_ID,
-} from "@/lib/cities/picker";
-import {
+  defaultMetroSelection,
   formatCitySelection,
   parseCitySelection,
 } from "@/lib/cities/location-picker";
@@ -18,6 +16,11 @@ import {
   resolveMapAuthOutcome,
 } from "@/lib/app/map-page-safe";
 import { needsZipTerritoryPick } from "@/lib/db/types";
+import {
+  MAP_VIEW_COOKIE,
+  parseMapViewCookieHeader,
+  type SavedMapView,
+} from "@/lib/map/view-memory";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +31,9 @@ type Props = {
 /**
  * Map HTML paints immediately — no pin dump, no request-time sync.
  * Pins load client-side against the live viewport.
- * Data freshness is maintained by GitHub Actions (`sync-cities.yml`).
- * Zip allowlists are enforced on `/api/map/pins` (not SSR).
- * `?city=` / `pc_city` accept a single id or a comma-separated list.
  *
- * Auth / picker DB failures must not 500 — redirect or static fallback.
+ * City precedence: `?city=` / `?pin=` URL > saved view (cookie / user) >
+ * default NY/NJ/CT metro (not NYC alone).
  */
 export default async function MapPage({ searchParams }: Props) {
   const user = await getCurrentUser();
@@ -43,18 +44,44 @@ export default async function MapPage({ searchParams }: Props) {
 
   const sp = await searchParams;
   const jar = await cookies();
-  const rawCity =
-    (typeof sp.city === "string" && sp.city.trim()) ||
-    jar.get(CITY_COOKIE)?.value ||
-    DEFAULT_CITY_ID;
-
   const picker = await loadPickerCitiesSafe(() => resolvePickerCities());
-
   const servedIds = new Set(picker.filter((c) => c.served).map((c) => c.id));
-  const selected = parseCitySelection(rawCity, servedIds);
-  const cityParam = formatCitySelection(
-    selected.length ? selected : [DEFAULT_CITY_ID],
-  );
+  const metroDefault = defaultMetroSelection(servedIds);
+
+  const urlCity =
+    typeof sp.city === "string" && sp.city.trim() ? sp.city.trim() : null;
+  const hasPin = typeof sp.pin === "string" && Boolean(sp.pin.trim());
+
+  const cookieView = parseMapViewCookieHeader(jar.get(MAP_VIEW_COOKIE)?.value);
+  const userView = (user?.lastMapView ?? null) as SavedMapView | null;
+  const savedView = cookieView ?? userView;
+
+  let cityParam: string;
+  let initialView: SavedMapView | null = null;
+
+  if (urlCity) {
+    const selected = parseCitySelection(urlCity, servedIds);
+    cityParam = formatCitySelection(
+      selected.length ? selected : metroDefault,
+    );
+  } else if (!hasPin && savedView?.areas?.length) {
+    const selected = parseCitySelection(savedView.areas.join(","), servedIds);
+    const areas = selected.length ? selected : metroDefault;
+    cityParam = formatCitySelection(areas);
+    initialView = {
+      areas,
+      center: savedView.center,
+      zoom: savedView.zoom,
+    };
+  } else {
+    const cookieCity = jar.get(CITY_COOKIE)?.value;
+    const fromCookie = cookieCity
+      ? parseCitySelection(cookieCity, servedIds)
+      : [];
+    cityParam = formatCitySelection(
+      fromCookie.length ? fromCookie : metroDefault,
+    );
+  }
 
   const showDbHint =
     !isDatabaseConfigured() && process.env.NETLIFY === "true";
@@ -70,7 +97,11 @@ export default async function MapPage({ searchParams }: Props) {
           </p>
         </div>
       )}
-      <MapViewLazy projects={[]} city={cityParam} />
+      <MapViewLazy
+        projects={[]}
+        city={cityParam}
+        initialView={initialView}
+      />
     </main>
   );
 }

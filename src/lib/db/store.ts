@@ -77,6 +77,17 @@ export async function upsertUser(
   return b.upsertUser(partial);
 }
 
+export async function updateUserLastMapView(
+  userId: string,
+  view: NonNullable<UserRecord["lastMapView"]>,
+) {
+  const b = await backend();
+  if (!("updateUserLastMapView" in b) || typeof b.updateUserLastMapView !== "function") {
+    return null;
+  }
+  return b.updateUserLastMapView(userId, view);
+}
+
 export async function updateUserPlan(
   userId: string,
   plan: PlanTier,
