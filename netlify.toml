@@ -3,9 +3,9 @@
 # Domain: https://procurity.pro
 
 [build]
-  # Apply Prisma migrations to Neon before generating client / building Next.
-  # `npm run build` also runs scripts/migrate-if-configured.js (no-op if already applied).
-  command = "npx prisma migrate deploy && npm run build"
+  # Migrations run once inside `npm run build` (scripts/migrate-if-configured.js).
+  # Cache-Control for HTML/APIs lives in next.config.ts only — do not duplicate here.
+  command = "npm run build"
   publish = ".next"
 
 # Firebase web API keys are intentionally public (NEXT_PUBLIC_*).
@@ -23,28 +23,19 @@
   included_files = ["prisma/**"]
   node_bundler = "esbuild"
 
-# Default Netlify function timeout is too short for DOB ingest.
+# Sync functions are plan-capped (~26s on Pro). Long multi-city ingest runs in
+# GitHub Actions (`.github/workflows/sync-cities.yml`), not request handlers.
 [functions."*"]
-  timeout = 60
+  timeout = 26
 
 # Deploy-preview only: allow a known QA email so agents can verify /admin/dev-plan.
 # Production uses ADMIN_EMAILS / ADMIN_EMAIL (Netlify UI) plus server bootstrap owners.
 [context.deploy-preview.environment]
   ADMIN_EMAIL = "devplan-preview-admin@example.com"
 
-# Immutable cache for home marketing media (versioned by deploy / content hash)
+# Immutable cache for home marketing media (versioned by deploy / content hash).
+# HTML Cache-Control for `/` and `/iq` is set only in next.config.ts.
 [[headers]]
   for = "/home/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
-
-# Fresh HTML for marketing map pages (browser refresh / pull-to-refresh)
-[[headers]]
-  for = "/"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate, s-maxage=60, stale-while-revalidate=300"
-
-[[headers]]
-  for = "/iq"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate, s-maxage=60, stale-while-revalidate=300"

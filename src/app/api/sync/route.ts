@@ -35,7 +35,8 @@ import type { DataSource } from "@/lib/sources/types";
 import type { CityCode } from "@/lib/db/types";
 import { recordCitySync } from "@/lib/map/sync-status";
 
-export const maxDuration = 60;
+/** Prefer GitHub Actions for long multi-city sync; Netlify caps sync handlers ~26s. */
+export const maxDuration = 26;
 export const dynamic = "force-dynamic";
 
 type CityParam =
@@ -89,7 +90,7 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
 
 /**
  * Authenticated sync for admin / debugging.
- * Map UI auto-syncs server-side via ensureMapDataFresh — users never call this.
+ * Production freshness is GitHub Actions (`sync-cities.yml`) — not request-time.
  *
  * POST /api/sync?city=nyc&days=21
  */

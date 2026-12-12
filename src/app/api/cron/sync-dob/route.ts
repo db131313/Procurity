@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { GET as syncCitiesGet, POST as syncCitiesPost } from "@/app/api/cron/sync-cities/route";
 
-export const maxDuration = 60;
+export const maxDuration = 26;
 export const dynamic = "force-dynamic";
 
 /** Back-compat alias for older cron schedules → same handler as sync-cities. */

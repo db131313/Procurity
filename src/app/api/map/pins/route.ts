@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * Authenticated map pin feed.
  * Query: city, west,south,east,north (bbox), limit
  * Cached briefly via Cache-Control for repeat pans.
- * Does not run freshness sync — that belongs on the map page `after()`.
+ * Does not run freshness sync — that belongs to GitHub Actions.
  * Pins are filtered by the user's zipCodes allowlist for trial/starter/growth.
  * Pro is unrestricted. Empty allowlist on non-Pro returns zero pins (pick zips first).
  */

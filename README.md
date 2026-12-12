@@ -39,13 +39,17 @@ On `/login` or `/signup`, use **Try demo session**. With Firebase env vars set, 
 | No `DATABASE_URL` | **File-based** `data/store.json` + legacy `data/users.json` |
 | `DATABASE_URL` set | **Postgres via Prisma** exclusively — JSON file I/O is skipped |
 
-**Cutover:** paste Neon `DATABASE_URL` into Netlify env → redeploy. Build runs `prisma migrate deploy` automatically. Then hit `/api/cron/sync-cities` (with `CRON_SECRET`) to load NYC + Chicago + LA + Miami + Boston.
+**Cutover:** paste Neon `DATABASE_URL` into Netlify env → redeploy. Build runs `prisma migrate deploy` once via `scripts/migrate-if-configured.js`. Prefer GitHub Actions (`.github/workflows/sync-cities.yml`) for multi-city ingest; `/api/cron/sync-cities` is capped ~26s on Netlify.
+
+See `docs/hosting.md` for deploy, secrets, limits, and rollback.
 
 ### Multi-city sync
 
 ```bash
+# Prefer: Actions → Sync city permits → Run workflow
+# Manual route (short timeout on Netlify):
 curl -H "Authorization: Bearer $CRON_SECRET" \
-  "https://rococo-scone-8d41f1.netlify.app/api/cron/sync-cities"
+  "https://procurity.pro/api/cron/sync-cities"
 ```
 
 | City | Feed | Notes |
@@ -60,7 +64,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" \
 
 Point Stripe at:
 
-`https://rococo-scone-8d41f1.netlify.app/api/webhooks/stripe`
+`https://procurity.pro/api/webhooks/stripe`
 
 (Events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`.)  
 After `procurity.pro` DNS cutover, update the endpoint to the custom domain.

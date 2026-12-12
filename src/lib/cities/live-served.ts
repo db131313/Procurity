@@ -41,11 +41,16 @@ async function countsByCity(): Promise<Map<string, number>> {
       for (const g of groups) map.set(g.city, g._count._all);
       return map;
     } catch {
-      /* fall through */
+      // Unreachable Neon / cold DB — report zeros rather than 500 public APIs.
+      return map;
     }
   }
-  for (const p of await listProjects()) {
-    map.set(p.city, (map.get(p.city) ?? 0) + 1);
+  try {
+    for (const p of await listProjects()) {
+      map.set(p.city, (map.get(p.city) ?? 0) + 1);
+    }
+  } catch {
+    /* empty map */
   }
   return map;
 }

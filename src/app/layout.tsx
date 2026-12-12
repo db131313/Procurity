@@ -13,7 +13,7 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.procurity.pro"),
+  metadataBase: new URL("https://procurity.pro"),
   title: {
     default: "Procurity | Signage done right, the first time",
     template: "%s",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     description:
       "Design, fabrication and installation for commercial signs — and Procurity IQ for construction-lead intelligence.",
     type: "website",
-    url: "https://www.procurity.pro",
+    url: "https://procurity.pro",
   },
   twitter: {
     card: "summary_large_image",
