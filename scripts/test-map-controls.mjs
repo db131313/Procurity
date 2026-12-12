@@ -188,7 +188,8 @@ async function runMobile(page) {
   await page.getByTestId("map-controls").waitFor({ state: "visible", timeout: 60_000 });
 
   await page.getByTestId("map-filters-trigger").click();
-  await page.getByTestId("map-filters-panel").waitFor({ state: "visible", timeout: 5_000 });
+  await page.getByTestId("map-filters-sheet").waitFor({ state: "visible", timeout: 5_000 });
+  assert.equal(await page.getByTestId("map-filters-panel").count(), 0);
   await page.keyboard.press("Escape");
 
   await page.getByTestId("location-picker-trigger").click();
@@ -204,7 +205,8 @@ async function runMobile(page) {
   await sheet.waitFor({ state: "hidden", timeout: 5_000 });
 
   await page.getByTestId("map-route-trigger").click();
-  await page.getByTestId("map-route-panel").waitFor({ state: "visible", timeout: 5_000 });
+  await page.getByTestId("map-route-sheet").waitFor({ state: "visible", timeout: 5_000 });
+  assert.equal(await page.getByTestId("map-route-panel").count(), 0);
   await page.keyboard.press("Escape");
 
   fs.mkdirSync(OUT, { recursive: true });
