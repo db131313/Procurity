@@ -171,7 +171,7 @@ async function diagnoseSignals() {
       if (code === "fairfield_ct") {
         const { projects, stats } = await fetchCtLiquorSignals({
           city: "Stamford",
-          limit: 100,
+          limit: 500,
         });
         console.log(
           JSON.stringify(
@@ -186,8 +186,13 @@ async function diagnoseSignals() {
               parcelKept: stats.parcelKept,
               parcelDropped: stats.parcelDropped,
               classifyDropped: stats.classifyDropped,
+              renewalDropped: stats.renewalDropped,
+              staleDropped: stats.staleDropped,
               kept: stats.kept,
               projects: projects.length,
+              scoreHistogram: stats.scoreHistogram,
+              credentialPrefixCounts: stats.credentialPrefixCounts,
+              sampleKept: stats.sampleKept,
               expectedFields: stats.expectedFields,
               missingFields: stats.missingFields,
               sampleRaw: stats.sampleRaw,
@@ -209,7 +214,7 @@ async function diagnoseSignals() {
         code === "westchester"
       ) {
         const { projects, stats } = await fetchNySlaSignals(code, {
-          limit: 80,
+          limit: 800,
           months: 24,
         });
         console.log(
@@ -228,8 +233,12 @@ async function diagnoseSignals() {
               parcelDropped: stats.parcelDropped,
               parcelSkipped: stats.parcelSkipped,
               classifyDropped: stats.classifyDropped,
+              renewalDropped: stats.renewalDropped,
+              staleDropped: stats.staleDropped,
               kept: stats.kept,
               projects: projects.length,
+              scoreHistogram: stats.scoreHistogram,
+              sampleKept: stats.sampleKept,
               expectedFields: stats.expectedFields,
               missingFields: stats.missingFields,
               sampleRaw: stats.sampleRaw,
@@ -614,11 +623,22 @@ async function commercialAudit() {
     ],
   };
 
+  const EAST_AUDIT = [
+    "washington_dc",
+    "baltimore",
+    "durham",
+    "raleigh",
+    "charlotte",
+    "nashville",
+    "orlando",
+    "tampa",
+    "memphis",
+    "pittsburgh",
+    "bergen",
+  ];
   const cities = cityFilter
     ? [cityFilter]
-    : [
-        ...Object.keys(fixtures),
-      ];
+    : [...new Set([...Object.keys(fixtures), ...EAST_AUDIT])];
 
   const {
     fetchSocrataRows,
@@ -637,6 +657,18 @@ async function commercialAudit() {
     NY_SLA_URL,
     CT_LIQUOR_URL,
   } = await import("@/lib/sources/business-signals");
+  const {
+    mapBaltimoreFeature,
+    mapCharlotteFeature,
+    mapDurhamFeature,
+    mapMemphisFeature,
+    mapNashvilleFeature,
+    mapOrlandoRow,
+    mapPittsburghRow,
+    mapRaleighFeature,
+    mapTampaFeature,
+    mapWashingtonDcFeature,
+  } = await import("@/lib/cities/east-mappers");
 
   async function liveRaw(city: string): Promise<Raw[] | null> {
     const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
@@ -723,17 +755,56 @@ async function commercialAudit() {
           .filter((p): p is NonNullable<typeof p> => p != null);
       }
       if (city === "los_angeles") {
+        const since365 = new Date(Date.now() - 365 * 86400000)
+          .toISOString()
+          .slice(0, 10);
         const rows = await fetchSocrataRows(
-          "https://data.lacity.org/resource/xnhu-aczu.json",
+          "https://data.lacity.org/resource/pi9x-tg5x.json",
           {
             $order: "issue_date DESC",
-            $where: `location_1 IS NOT NULL AND issue_date >= '${since}'`,
+            $where: `lat IS NOT NULL AND lon IS NOT NULL AND issue_date >= '${since365}' AND permit_sub_type = 'Commercial'`,
           },
-          { limit: 200 },
+          { limit: 400, throwOnError: true },
         );
         return rows
           .map(mapLaRow)
           .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "bergen") {
+        const since365 = new Date(Date.now() - 365 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        const today = new Date().toISOString().slice(0, 10);
+        const rows = await fetchSocrataRows(
+          "https://data.nj.gov/resource/w9se-dmra.json",
+          {
+            $order: "permitdate DESC",
+            $where: `county='BERGEN' AND permitdate>='${since365}' AND permitdate<='${today}' AND constcost>25000 AND upper(usegroup) not like 'R-3%' AND upper(usegroup) not like 'R-4%' AND upper(usegroup) not like 'R-5%'`,
+          },
+          { limit: 400, throwOnError: true },
+        );
+        return rows
+          .map((row) => {
+            const id = String(row.permitno || row.recordid || row.pk || "");
+            const address = String(row.muniname || "Bergen");
+            return {
+              id,
+              address,
+              latitude: 40.9,
+              longitude: -74.05,
+              occupancy: String(row.usegroup || "") || null,
+              buildingType:
+                String(row.usegroupdesc || row.usegroup || "") || null,
+              description:
+                String(row.censusdesc || row.permittypedesc || "") || null,
+              permitType: String(row.permittypedesc || "") || null,
+              workType: String(row.censusdesc || "") || null,
+              estimatedJobCost: Number(row.constcost) || null,
+              filingDate: String(row.permitdate || "") || null,
+              sourceDataset: "nj-dca-w9se-dmra",
+            } as Raw;
+          })
+          .filter((p) => p.id);
       }
       if (city === "san_francisco") {
         const rows = await fetchSocrataRows(
@@ -772,6 +843,139 @@ async function commercialAudit() {
         );
         return features
           .map(mapMiamiDadeFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "washington_dc") {
+        const feats = await fetchArcGisFeatures(
+          "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/DCRA/FeatureServer/18",
+          { where: "LATITUDE IS NOT NULL" },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapWashingtonDcFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "baltimore") {
+        const feats = await fetchArcGisFeatures(
+          "https://baltegis.baltimorecity.gov/mapping/rest/services/Housing/DHCD_Open_Baltimore_Datasets/FeatureServer/3",
+          {
+            where: `(ExistingUse LIKE '%Commercial%' OR ProposedUse LIKE '%Commercial%') AND IssuedDate >= ${arcGisDateLiteral(365)}`,
+            orderByFields: "IssuedDate DESC",
+          },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapBaltimoreFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "durham") {
+        const feats = await fetchArcGisFeatures(
+          "https://services2.arcgis.com/G5vR3cOjh6g2Ed8E/arcgis/rest/services/Permits/FeatureServer/13",
+          { where: "1=1", orderByFields: "OBJECTID DESC" },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapDurhamFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "raleigh") {
+        const feats = await fetchArcGisFeatures(
+          "https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Building_Permits_Issued_Past_180_Days/FeatureServer/0",
+          {
+            where:
+              "permitclassmapped = 'Non-Residential' AND permittypemapped = 'Building' AND latitude_perm IS NOT NULL",
+            orderByFields: "issueddate DESC",
+          },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapRaleighFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "charlotte") {
+        const feats = await fetchArcGisFeatures(
+          "https://gis.charlottenc.gov/arcgis/rest/services/PLN/LandDevCommercialProjects/MapServer/0",
+          { where: "1=1", orderByFields: "OpenDate DESC" },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapCharlotteFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "nashville") {
+        const feats = await fetchArcGisFeatures(
+          "https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Building_Permits_Issued_2/FeatureServer/0",
+          {
+            where: `Date_Issued >= ${arcGisDateLiteral(365)} AND Lat IS NOT NULL AND Permit_Type_Description LIKE '%Commercial%'`,
+            orderByFields: "Date_Issued DESC",
+          },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapNashvilleFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "orlando") {
+        const since365 = new Date(Date.now() - 365 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        const rows = await fetchSocrataRows(
+          "https://data.cityoforlando.net/resource/ryhf-m453.json",
+          {
+            $where: `application_type='Building Permit' AND plan_review_type='Commercial' AND issue_permit_date >= '${since365}'`,
+            $order: "issue_permit_date DESC",
+          },
+          { limit: 100, throwOnError: true },
+        );
+        // Audit: only rows with injectible coords skipped — use synthetic point for classifier sample
+        return rows
+          .map((row) =>
+            mapOrlandoRow({
+              ...row,
+              location: { coordinates: [-81.38, 28.54], type: "Point" },
+            }),
+          )
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "tampa") {
+        const feats = await fetchArcGisFeatures(
+          "https://maps.hillsboroughcounty.org/arcgis/rest/services/PermitsPlus/ResidentialCommericalIssuedPermitsCertOccMapService/MapServer/0",
+          { where: "PERMIT_TYPE = 'Commercial'", orderByFields: "OBJECTID DESC" },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapTampaFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "memphis") {
+        const feats = await fetchArcGisFeatures(
+          "https://services2.arcgis.com/saWmpKJIUAjyyNVc/arcgis/rest/services/DPD_Building_Permits/FeatureServer/0",
+          {
+            where: `Issued_Date >= ${arcGisDateLiteral(365)} AND Latitude IS NOT NULL AND Sub_Type <> 'Residential'`,
+            orderByFields: "Issued_Date DESC",
+          },
+          { limit: 200, pageSize: 200, throwOnError: true },
+        );
+        return feats
+          .map(mapMemphisFeature)
+          .filter((p): p is NonNullable<typeof p> => p != null);
+      }
+      if (city === "pittsburgh") {
+        const since365 = new Date(Date.now() - 365 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        const sql = `SELECT * FROM "f4d1177a-f597-4c32-8cbf-7885f56253f6" WHERE commercial_or_residential = 'Commercial' AND latitude IS NOT NULL AND issue_date >= '${since365}' AND (permit_type = 'BUILDING' OR permit_type = 'Building & Development Application') ORDER BY issue_date DESC LIMIT 200`;
+        const res = await fetch(
+          `https://data.wprdc.org/api/3/action/datastore_search_sql?sql=${encodeURIComponent(sql)}`,
+          { headers: { Accept: "application/json" } },
+        );
+        const json = (await res.json()) as {
+          success?: boolean;
+          result?: { records?: Record<string, unknown>[] };
+        };
+        const rows = json.result?.records ?? [];
+        return rows
+          .map(mapPittsburghRow)
           .filter((p): p is NonNullable<typeof p> => p != null);
       }
       if (city === "nyc") {

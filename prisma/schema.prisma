@@ -114,6 +114,10 @@ model Project {
   isCommercial         Boolean        @default(false)
   /** classifyUse class label (commercial | mixed | industrial | …). */
   useClass             String?
+  /** Relevance gate (sign-company work scope). Trade-only = false. */
+  isRelevant           Boolean        @default(false)
+  /** classifyRelevance work-class label. */
+  workClass            String?
   updatedAt            DateTime       @updatedAt
   permits              Permit[]
   events               ProjectEvent[]
@@ -129,6 +133,8 @@ model Project {
   @@index([city, latitude, longitude])
   @@index([isCommercial])
   @@index([city, isCommercial])
+  @@index([isRelevant])
+  @@index([city, isCommercial, isRelevant])
 }
 
 model Permit {

@@ -10,6 +10,8 @@ import type {
 } from "./client";
 import { appendDiscards, type DiscardRecord } from "./discards";
 import { classifyUse } from "@/lib/data/commercial-use";
+import { classifyRelevance } from "@/lib/data/commercial-relevance";
+import { lookupMapPlutoByAddress } from "@/lib/sources/mappluto";
 
 function num(value?: string | null) {
   if (!value) return null;
@@ -179,7 +181,7 @@ export async function normalizeProjects(
   const events: ProjectEvent[] = [];
   const seen = new Set<string>();
 
-  const pushScoredProject = (partial: Omit<
+  const pushScoredProject = async (partial: Omit<
     Project,
     | "score"
     | "scoreConfidence"
@@ -193,9 +195,38 @@ export async function normalizeProjects(
     phaseConfidence: number;
     phaseReasons: string[];
   }) => {
+    let occupancy = partial.occupancy;
+    let buildingType = partial.buildingType;
+    // MapPLUTO land-use join — Other/Other needs commercial parcel evidence.
+    const otherOnly =
+      /^other$/i.test(String(occupancy || "")) ||
+      /^other$/i.test(String(buildingType || ""));
+    if (otherOnly || !occupancy) {
+      const pluto = await lookupMapPlutoByAddress(partial.address, {
+        borough: partial.borough,
+      });
+      if (pluto?.commercial) {
+        occupancy = occupancy && !/^other$/i.test(occupancy)
+          ? occupancy
+          : "Commercial";
+        buildingType = buildingType && !/^other$/i.test(buildingType)
+          ? buildingType
+          : `MapPLUTO landuse ${pluto.landuse}`;
+      } else if (otherOnly && !pluto?.commercial) {
+        discards.push({
+          at: now,
+          dataset: partial.sourceDataset || "nyc-dob",
+          reason: "unknown_use",
+          jobKey: partial.jobNumber,
+          bin: partial.bin,
+          address: partial.address,
+        });
+        return;
+      }
+    }
     const use = classifyUse({
-      occupancy: partial.occupancy,
-      buildingType: partial.buildingType,
+      occupancy,
+      buildingType,
       jobType: partial.jobType,
       description: partial.description,
       permitType: partial.jobType,
@@ -212,29 +243,51 @@ export async function normalizeProjects(
       });
       return;
     }
-    const scoringInput = {
-      phase: partial.phase,
-      lastActivityAt: partial.lastActivityAt,
-      estimatedJobCost: partial.estimatedJobCost,
-      occupancy: partial.occupancy,
-      buildingType: partial.buildingType,
-      gcName: partial.gcName,
-      architectName: partial.architectName,
-      hasSignPermit: partial.hasSignPermit,
+    const relevance = classifyRelevance({
+      occupancy,
+      buildingType,
       jobType: partial.jobType,
+      description: partial.description,
+      permitType: partial.jobType,
+      workType: partial.jobType,
+    });
+    if (!relevance.keep) {
+      discards.push({
+        at: now,
+        dataset: partial.sourceDataset || "nyc-dob",
+        reason: "unknown_use",
+        jobKey: partial.jobNumber,
+        bin: partial.bin,
+        address: partial.address,
+      });
+      return;
+    }
+    const enriched = { ...partial, occupancy, buildingType };
+    const scoringInput = {
+      phase: enriched.phase,
+      lastActivityAt: enriched.lastActivityAt,
+      estimatedJobCost: enriched.estimatedJobCost,
+      occupancy: enriched.occupancy,
+      buildingType: enriched.buildingType,
+      gcName: enriched.gcName,
+      architectName: enriched.architectName,
+      hasSignPermit: enriched.hasSignPermit,
+      jobType: enriched.jobType,
     };
     const scored = scoreProject(scoringInput);
     const tradeScores = scoreAllTrades(scoringInput);
     const project: Project = {
-      ...partial,
+      ...enriched,
       score: scored.score,
       scoreConfidence: scored.scoreConfidence,
-      scoreReasons: [...partial.phaseReasons, ...scored.scoreReasons],
+      scoreReasons: [...enriched.phaseReasons, ...scored.scoreReasons],
       tradeScores,
       estValueLow: scored.estValueLow,
       estValueHigh: scored.estValueHigh,
       buyingWindowEstimate: scored.buyingWindowEstimate,
-      phaseConfidence: partial.phaseConfidence,
+      phaseConfidence: enriched.phaseConfidence,
+      workClass: relevance.workClass,
+      isRelevant: true,
     };
     projects.push(project);
 
@@ -378,7 +431,7 @@ export async function normalizeProjects(
       f.filing_date ||
       now;
 
-    pushScoredProject({
+    await pushScoredProject({
       id,
       city: "nyc",
       bin,
@@ -487,7 +540,7 @@ export async function normalizeProjects(
       a.filing_representative_business_name ||
       null;
 
-    pushScoredProject({
+    await pushScoredProject({
       id,
       city: "nyc",
       bin,
@@ -567,7 +620,7 @@ export async function normalizeProjects(
       f.applicant_s_last_name,
     );
 
-    pushScoredProject({
+    await pushScoredProject({
       id,
       city: "nyc",
       bin,

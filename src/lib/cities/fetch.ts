@@ -262,6 +262,19 @@ export function mapChicagoRow(row: SocrataRow): RawCityPermit | null {
       .filter(Boolean)
       .join(" ") || str(row.work_description);
   if (!id || lat == null || lng == null || !street) return null;
+  const permitType = str(row.permit_type) || str(row.review_type);
+  const workType = str(row.work_type);
+  const desc = str(row.work_description);
+  // Chicago often omits land-use; treat new construction / renovation-alteration
+  // as commercial evidence so rows are not all unknown.
+  let occupancy =
+    permitType || workType || null;
+  if (
+    /new\s+construction/i.test(`${permitType} ${workType} ${desc}`) ||
+    /renovation|alteration/i.test(`${permitType} ${workType}`)
+  ) {
+    occupancy = "Commercial";
+  }
   return {
     id,
     address: street,
@@ -269,18 +282,14 @@ export function mapChicagoRow(row: SocrataRow): RawCityPermit | null {
     longitude: lng,
     zip: str(row.zip_code) || str(row.contact_1_zipcode),
     borough: str(row.community_area) ? `Community ${str(row.community_area)}` : "Chicago",
-    description: str(row.work_description),
-    permitType: str(row.permit_type) || str(row.review_type),
-    workType: str(row.work_type),
+    description: desc,
+    permitType,
+    workType,
     status: str(row.permit_status) || str(row.permit_milestone),
     estimatedJobCost: parseMoney(row.reported_cost),
     filingDate: str(row.issue_date) || str(row.application_start_date),
-    // Chicago feed: permit_type / work_description carry use signals
-    occupancy:
-      str(row.permit_type) ||
-      str(row.review_type) ||
-      str(row.work_type),
-    buildingType: str(row.work_type) || str(row.permit_type),
+    occupancy,
+    buildingType: workType || permitType,
     ownerName: str(row.contact_1_name),
     applicantName: str(row.contact_2_name),
     sourceDataset: "chicago-building-permits",
@@ -289,19 +298,22 @@ export function mapChicagoRow(row: SocrataRow): RawCityPermit | null {
 
 export function mapLaRow(row: SocrataRow): RawCityPermit | null {
   const id = str(row.pcis_permit) || str(row.permit_nbr) || str(row.id);
-  const loc = row.location_1 as
+  const loc = (row.location_1 || row.geolocation) as
     | { type?: string; coordinates?: [number, number] }
     | undefined;
-  const lng = loc?.coordinates?.[0] ?? num(row.longitude);
-  const lat = loc?.coordinates?.[1] ?? num(row.latitude);
-  const address = [
-    str(row.address_start),
-    str(row.street_direction),
-    str(row.street_name),
-    str(row.street_suffix),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const lng =
+    loc?.coordinates?.[0] ?? num(row.longitude) ?? num(row.lon);
+  const lat =
+    loc?.coordinates?.[1] ?? num(row.latitude) ?? num(row.lat);
+  const address =
+    [
+      str(row.address_start),
+      str(row.street_direction),
+      str(row.street_name),
+      str(row.street_suffix),
+    ]
+      .filter(Boolean)
+      .join(" ") || str(row.primary_address);
   if (!id || lat == null || lng == null || !address) return null;
   return {
     id,
@@ -309,15 +321,19 @@ export function mapLaRow(row: SocrataRow): RawCityPermit | null {
     latitude: lat,
     longitude: lng,
     zip: str(row.zip_code),
-    borough: str(row.initiating_office) || "Los Angeles",
-    description: str(row.work_description),
-    permitType: str(row.permit_type),
-    workType: str(row.permit_sub_type),
-    status: str(row.latest_status),
+    borough:
+      str(row.initiating_office) ||
+      str(row.apc) ||
+      str(row.cpa) ||
+      "Los Angeles",
+    description: str(row.work_description) || str(row.work_desc),
+    permitType: str(row.permit_type) || str(row.permit_group),
+    workType: str(row.permit_sub_type) || str(row.use_desc),
+    status: str(row.latest_status) || str(row.status_desc),
     estimatedJobCost: parseMoney(row.valuation),
     filingDate: str(row.issue_date) || str(row.status_date),
-    buildingType: str(row.permit_sub_type),
-    occupancy: str(row.permit_sub_type),
+    buildingType: str(row.use_desc) || str(row.permit_sub_type),
+    occupancy: str(row.use_desc) || str(row.permit_sub_type),
     gcName: str(row.contractors_business_name),
     applicantName: str(row.applicant_first_name),
     sourceDataset: "la-building-permits",

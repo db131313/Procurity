@@ -80,13 +80,21 @@ describe("classifyUse", () => {
     assert.equal(classifyUse({ occupancy: "R-3" }).keep, false);
   });
 
-  it("keeps Non-Residential class (Seattle) and NYC Other building type", () => {
+  it("keeps Non-Residential; Other/Other alone is unknown without commercial evidence", () => {
     assert.equal(
       classifyUse({ occupancy: "Non-Residential", permitType: "Building" }).keep,
       true,
     );
     assert.equal(
       classifyUse({ buildingType: "Other", occupancy: "Other" }).keep,
+      false,
+    );
+    assert.equal(
+      classifyUse({
+        buildingType: "Other",
+        occupancy: "Other",
+        description: "Commercial tenant fit-out",
+      }).keep,
       true,
     );
     assert.equal(

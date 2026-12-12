@@ -116,6 +116,10 @@ export type Project = {
   isCommercial?: boolean;
   /** classifyUse result class (commercial | mixed | industrial | …). */
   useClass?: string | null;
+  /** classifyRelevance keep flag — trade/maintenance-only = false. */
+  isRelevant?: boolean;
+  /** classifyRelevance work-class label (fit_out | sign_facade | trade_only | …). */
+  workClass?: string | null;
   /** Standard-contract source label (not always persisted). */
   sourceName?: string | null;
   sourceUrl?: string | null;

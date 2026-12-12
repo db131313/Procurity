@@ -8,6 +8,7 @@ import { PICKER_CITIES } from "@/lib/cities/picker";
 import { isValidTeaserCoord } from "@/lib/cities/teaser-bounds";
 import type { RawCityPermit } from "@/lib/cities/score-permits";
 import { classifyUse } from "@/lib/data/commercial-use";
+import { classifyRelevance } from "@/lib/data/commercial-relevance";
 
 export const STANDARD_OCCUPANCY = [
   "commercial",
@@ -70,7 +71,8 @@ export type DropReason =
   | "out_of_bounds"
   | "missing_id"
   | "residential"
-  | "unknown_use";
+  | "unknown_use"
+  | "not_relevant";
 
 export type DropCounts = Partial<Record<DropReason, number>>;
 
@@ -95,7 +97,7 @@ export const SOURCE_CATALOG: Record<
   },
   "la-building-permits": {
     name: "Los Angeles Building Permits",
-    url: "https://data.lacity.org/resource/xnhu-aczu",
+    url: "https://data.lacity.org/resource/pi9x-tg5x",
   },
   "sf-building-permits": {
     name: "San Francisco Building Permits",
@@ -420,6 +422,19 @@ export function normalizeProjects(
         dropped,
         classified.use === "residential" ? "residential" : "unknown_use",
       );
+      continue;
+    }
+    const relevance = classifyRelevance({
+      occupancy: p.occupancy,
+      buildingType: p.buildingType,
+      permitType: p.permitType,
+      workType: p.workType,
+      description: p.description,
+      jobType: p.permitType,
+      isSignal: /new business signal/i.test(String(p.permitType || "")),
+    });
+    if (!relevance.keep) {
+      bump(dropped, "not_relevant");
       continue;
     }
 
