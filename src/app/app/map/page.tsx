@@ -63,7 +63,7 @@ export default async function MapPage({ searchParams }: Props) {
     <main className="relative h-full min-h-0 w-full flex-1 overflow-hidden">
       <PersistCityCookie cityId={cityParam} />
       {showDbHint && (
-        <div className="pointer-events-none absolute left-3 top-12 z-30 max-w-xs md:left-5">
+        <div className="pointer-events-none absolute left-3 top-12 z-30 max-w-xs md:left-[var(--app-nav-map-left,7.5rem)]">
           <p className="rounded-xl border border-warning/40 bg-warning/15 px-2.5 py-1.5 text-[11px] font-medium text-warning">
             DATABASE_URL is not set — map data cannot persist on Netlify until
             Neon is connected.
