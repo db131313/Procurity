@@ -289,9 +289,22 @@ export async function upsertUser(
       phaseChanges: true,
     },
     onboardingComplete: partial.onboardingComplete ?? false,
+    lastMapView: partial.lastMapView ?? null,
     createdAt: new Date().toISOString(),
   };
   db.users.push(user);
+  await save(db);
+  return user;
+}
+
+export async function updateUserLastMapView(
+  userId: string,
+  view: NonNullable<UserRecord["lastMapView"]>,
+) {
+  const db = await ensureDb();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return null;
+  user.lastMapView = view;
   await save(db);
   return user;
 }

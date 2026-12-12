@@ -61,23 +61,17 @@ async function runDesktop(page) {
   });
   await page.getByTestId("map-controls").waitFor({ state: "visible", timeout: 60_000 });
 
-  // Controls must sit below the header (not under z-80 chrome).
+  // Desktop: controls share the logo's vertical center (z-90 above header).
   const layout = await page.evaluate(() => {
-    const header = document.querySelector('[data-testid="site-header"]');
-    const controls = document.querySelector('[data-testid="map-controls"]');
-    const hr = header?.getBoundingClientRect();
-    const cr = controls?.getBoundingClientRect();
-    return {
-      headerBottom: hr?.bottom ?? null,
-      controlsTop: cr?.top ?? null,
-      headerZ: header ? getComputedStyle(header).zIndex : null,
-    };
+    const logo = document.querySelector('[data-testid="site-header"] a');
+    const pill = document.querySelector('[data-testid="map-filters-trigger"]');
+    if (!logo || !pill) return null;
+    const lr = logo.getBoundingClientRect();
+    const pr = pill.getBoundingClientRect();
+    return Math.abs(lr.top + lr.height / 2 - (pr.top + pr.height / 2));
   });
-  assert.ok(layout.controlsTop != null && layout.headerBottom != null);
-  assert.ok(
-    layout.controlsTop >= layout.headerBottom - 1,
-    `controls under header: controlsTop=${layout.controlsTop} headerBottom=${layout.headerBottom}`,
-  );
+  assert.ok(layout != null);
+  assert.ok(layout <= 1, `logo/pill center delta ${layout}px`);
 
   for (const id of ["map-filters-trigger", "location-picker-trigger", "map-route-trigger"]) {
     const hit = await elementAtTrigger(page, id);

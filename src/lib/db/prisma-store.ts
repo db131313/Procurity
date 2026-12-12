@@ -113,6 +113,30 @@ function mapProject(p: PrismaProject): Project {
   };
 }
 
+function asLastMapView(
+  raw: unknown,
+): UserRecord["lastMapView"] {
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const center = v.center;
+  if (
+    !Array.isArray(v.areas) ||
+    !v.areas.every((a) => typeof a === "string") ||
+    !Array.isArray(center) ||
+    center.length !== 2 ||
+    typeof center[0] !== "number" ||
+    typeof center[1] !== "number" ||
+    typeof v.zoom !== "number"
+  ) {
+    return null;
+  }
+  return {
+    areas: v.areas as string[],
+    center: [center[0], center[1]],
+    zoom: v.zoom,
+  };
+}
+
 function mapUser(u: PrismaUser): UserRecord {
   return {
     id: u.id,
@@ -132,6 +156,10 @@ function mapUser(u: PrismaUser): UserRecord {
     zipAllowance: u.zipAllowance,
     notificationPrefs: asNotificationPrefs(u.notificationPrefs),
     onboardingComplete: u.onboardingComplete,
+    lastMapView:
+      "lastMapView" in u
+        ? asLastMapView((u as { lastMapView?: unknown }).lastMapView)
+        : null,
     createdAt: toIso(u.createdAt)!,
   };
 }
@@ -408,6 +436,23 @@ export async function upsertUser(
     ? await prisma.user.update({ where: { id: existing.id }, data })
     : await prisma.user.create({ data });
   return mapUser(row);
+}
+
+export async function updateUserLastMapView(
+  userId: string,
+  view: NonNullable<UserRecord["lastMapView"]>,
+) {
+  const prisma = getPrisma();
+  try {
+    const row = await prisma.user.update({
+      where: { id: userId },
+      data: { lastMapView: view },
+    });
+    return mapUser(row);
+  } catch {
+    // Column may not exist until migrate — ignore quietly.
+    return null;
+  }
 }
 
 export async function updateUserPlan(

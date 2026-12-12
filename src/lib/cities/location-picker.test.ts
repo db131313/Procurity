@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   cityCodesForSelection,
+  defaultMetroSelection,
   formatCitySelection,
   locationTriggerLabel,
+  longIslandWestchesterPresetIds,
+  nyNjCtMetroPresetIds,
   parseCitySelection,
   pickerCitiesByState,
   servedCitiesByState,
   STATE_NAMES,
   type PickerListCity,
 } from "./location-picker";
-import { PICKER_CITIES } from "./picker";
+import { NY_METRO_REGION, PICKER_CITIES } from "./picker";
 
 describe("location picker helpers", () => {
   it("orders states alphabetically by full name", () => {
@@ -54,17 +57,19 @@ describe("location picker helpers", () => {
     ]);
   });
 
-  it("trigger labels cover one / multi / same-state cases", () => {
+  it("trigger labels cover one / multi cases (first +N)", () => {
     assert.equal(locationTriggerLabel(["bergen"]), "Bergen");
-    assert.equal(locationTriggerLabel(["chicago", "boston"]), "2 areas");
-    const njLabel = locationTriggerLabel([
-      "bergen",
-      "hudson",
-      "morris",
-      "somerset",
-      "monmouth",
-    ]);
-    assert.equal(njLabel, "New Jersey (5)");
+    assert.equal(locationTriggerLabel(["chicago", "boston"]), "Chicago +1");
+    assert.equal(
+      locationTriggerLabel([
+        "bergen",
+        "hudson",
+        "morris",
+        "somerset",
+        "monmouth",
+      ]),
+      "Bergen +4",
+    );
   });
 
   it("shows Nassau/Suffolk/Westchester/Stamford as Coming soon until live", () => {
@@ -110,5 +115,38 @@ describe("location picker helpers", () => {
     const groups = pickerCitiesByState();
     assert.ok(groups.length > 0);
     assert.ok(groups.some((g) => g.cities.some((c) => c.id === "nyc" && c.live)));
+  });
+
+  it("metro presets derive from PICKER_CITIES region data", () => {
+    const live = new Set(
+      PICKER_CITIES.filter((c) => c.served).map((c) => c.id),
+    );
+    const metro = nyNjCtMetroPresetIds(live);
+    assert.ok(metro.includes("nyc"));
+    assert.ok(metro.every((id) => {
+      const c = PICKER_CITIES.find((x) => x.id === id);
+      return c?.region === NY_METRO_REGION;
+    }));
+    const li = longIslandWestchesterPresetIds(
+      new Set(["nassau", "suffolk", "westchester", "nyc"]),
+    );
+    assert.deepEqual(li.sort(), ["nassau", "suffolk", "westchester"].sort());
+    const def = defaultMetroSelection(live);
+    assert.ok(def.length >= 2);
+    assert.ok(def.includes("nyc"));
+  });
+
+  it("Coming soon rows sort below live rows within a state", () => {
+    const staticServed = new Set(
+      PICKER_CITIES.filter((c) => c.served).map((c) => c.id),
+    );
+    const ny = pickerCitiesByState(staticServed).find((g) => g.state === "NY");
+    assert.ok(ny);
+    const firstSoon = ny!.cities.findIndex((c) => !c.live);
+    const lastLive = ny!.cities.reduce(
+      (acc, c, i) => (c.live ? i : acc),
+      -1,
+    );
+    if (firstSoon >= 0) assert.ok(lastLive < firstSoon);
   });
 });

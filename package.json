@@ -26,6 +26,8 @@
     "test:side-nav": "tsx --test src/lib/app/side-nav.test.ts",
     "test:iq-side-nav": "node scripts/test-iq-side-nav.mjs",
     "test:map-controls": "node scripts/test-map-controls.mjs",
+    "test:map-dropdowns-memory": "node scripts/test-map-dropdowns-memory.mjs",
+    "test:view-memory": "tsx --test src/lib/map/view-memory.test.ts",
     "test:location-picker": "tsx --test src/lib/cities/location-picker.test.ts",
     "test:pins": "tsx --test src/lib/map/pin-fairness.test.ts",
     "test:quote": "tsx --test src/lib/commercial/quote-schema.test.ts src/app/api/commercial/quote/route.test.ts",

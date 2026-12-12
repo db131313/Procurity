@@ -143,6 +143,8 @@ export function setMapFilters(state: MapFilterState): void {
 type Props = {
   value: MapFilterState;
   onChange: (next: MapFilterState) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** Large outdoor-readable toggle row (~44px). */
@@ -180,14 +182,24 @@ function ToggleRow({
  * Single map filter control for field use (one-handed / outdoor).
  * Opens one panel with score type + status + score band.
  */
-export function MapFilters({ value, onChange }: Props) {
-  const [open, setOpen] = useState(false);
+export function MapFilters({ value, onChange, open: openProp, onOpenChange }: Props) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    onOpenChange?.(next);
+    if (openProp === undefined) setUncontrolledOpen(next);
+  };
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const activeCount =
     (value.quick !== "all" ? 1 : 0) +
     (value.scoreMode !== "general" ? 1 : 0) +
     (value.scorePreset !== "all" ? 1 : 0);
   const anyActive = activeCount > 0;
+
+  function dismiss() {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
 
   return (
     <div className="pointer-events-auto relative">
@@ -198,7 +210,7 @@ export function MapFilters({ value, onChange }: Props) {
         aria-controls="map-filter-panel"
         aria-label="Map filters"
         data-testid="map-filters-trigger"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
         className={cn(
           "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
           open || anyActive
@@ -220,14 +232,14 @@ export function MapFilters({ value, onChange }: Props) {
         anchorRef={triggerRef}
         placement="below-right"
         gap={8}
-        zIndex={85}
-        backdropZIndex={84}
-        onDismiss={() => setOpen(false)}
+        zIndex={91}
+        backdropZIndex={90}
+        onDismiss={dismiss}
         id="map-filter-panel"
         role="dialog"
         aria-label="Map filters"
         data-testid="map-filters-panel"
-        className="max-h-[calc(100dvh-var(--site-header-h)-32px)] w-[min(100vw-1.5rem,20rem)] overflow-y-auto rounded-[2px] border-2 border-line bg-surface p-4 shadow-xl"
+        className="w-[min(372px,calc(100vw-24px))] overflow-y-auto rounded-xl border-2 border-line bg-surface p-4 shadow-xl"
       >
         <section>
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
@@ -284,7 +296,7 @@ export function MapFilters({ value, onChange }: Props) {
             className="mt-5 flex min-h-11 w-full items-center justify-center rounded-[2px] border-2 border-line text-sm font-bold text-slate hover:bg-offwhite"
             onClick={() => {
               onChange(DEFAULT_MAP_FILTERS);
-              setOpen(false);
+              dismiss();
             }}
           >
             Reset all filters

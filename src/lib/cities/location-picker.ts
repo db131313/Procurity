@@ -4,6 +4,7 @@
 
 import {
   DYNAMIC_SERVED_CITY_CODES,
+  NY_METRO_REGION,
   PICKER_CITIES,
   getPickerCity,
   type PickerCity,
@@ -99,9 +100,49 @@ export function pickerCitiesByState(
       stateName: STATE_NAMES[state] || state,
       cities: cities
         .slice()
-        .sort((a, b) => a.shortLabel.localeCompare(b.shortLabel)),
+        .sort((a, b) => {
+          // Live areas first; Coming soon at the bottom of each state.
+          if (a.live !== b.live) return a.live ? -1 : 1;
+          return a.shortLabel.localeCompare(b.shortLabel);
+        }),
     }))
     .sort((a, b) => a.stateName.localeCompare(b.stateName));
+}
+
+/** Live picker ids in the NY/NJ/CT metro region (from PICKER_CITIES.region). */
+export function nyNjCtMetroPresetIds(servedIds?: Set<string>): string[] {
+  const allow = servedIds ?? defaultServedIds();
+  return PICKER_CITIES.filter(
+    (c) =>
+      c.region === NY_METRO_REGION &&
+      Boolean(c.cityCode) &&
+      allow.has(c.id),
+  ).map((c) => c.id);
+}
+
+/**
+ * Long Island + Westchester — derived from metro rows whose labels mention
+ * Long Island, plus Westchester (do not hard-code the id list twice).
+ */
+export function longIslandWestchesterPresetIds(
+  servedIds?: Set<string>,
+): string[] {
+  const allow = servedIds ?? defaultServedIds();
+  return PICKER_CITIES.filter((c) => {
+    if (c.region !== NY_METRO_REGION || !c.cityCode) return false;
+    if (!allow.has(c.id)) return false;
+    return (
+      c.id === "westchester" ||
+      /long island/i.test(c.label) ||
+      /long island/i.test(c.shortLabel)
+    );
+  }).map((c) => c.id);
+}
+
+/** First-visit default: all live NY/NJ/CT metro areas (not NYC alone). */
+export function defaultMetroSelection(servedIds?: Set<string>): string[] {
+  const ids = nyNjCtMetroPresetIds(servedIds);
+  return ids.length ? ids : ["nyc"];
 }
 
 /** @deprecated Prefer pickerCitiesByState — kept for callers that only need live rows. */
@@ -155,24 +196,13 @@ export function cityCodesForSelection(ids: string[]): string[] {
 /**
  * Trigger label:
  * - 1 area → short name ("Bergen")
- * - several → "3 areas"
- * - many in one state → "New Jersey (5)"
+ * - several → "NYC +3" (first short label + remaining count)
  */
 export function locationTriggerLabel(ids: string[]): string {
   if (ids.length === 0) return "Areas";
-  if (ids.length === 1) {
-    return getPickerCity(ids[0]!)?.shortLabel ?? "Area";
-  }
-  const cities = ids
-    .map((id) => getPickerCity(id))
-    .filter((c): c is PickerCity => Boolean(c));
-  const states = new Set(cities.map((c) => c.state));
-  if (states.size === 1) {
-    const st = cities[0]!.state;
-    const name = STATE_NAMES[st] || st;
-    return `${name} (${ids.length})`;
-  }
-  return `${ids.length} areas`;
+  const first = getPickerCity(ids[0]!)?.shortLabel ?? "Area";
+  if (ids.length === 1) return first;
+  return `${first} +${ids.length - 1}`;
 }
 
 export function unionBoundsForSelection(ids: string[]): LonLatBounds {

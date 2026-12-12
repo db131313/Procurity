@@ -20,6 +20,8 @@ type Props = {
   /** Multi-select apply (picker ids). */
   onApply?: (cityIds: string[]) => void;
   counts?: Record<string, { label: string } | undefined>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 function toPickerIds(
@@ -42,7 +44,14 @@ function toPickerIds(
 /**
  * Map location control — multi-select LocationPicker with legacy onChange bridge.
  */
-export function MapCityPicker({ value, onChange, onApply, counts }: Props) {
+export function MapCityPicker({
+  value,
+  onChange,
+  onApply,
+  counts,
+  open,
+  onOpenChange,
+}: Props) {
   const { servedIds } = useServedCities();
   const ids = useMemo(
     () => toPickerIds(value, servedIds),
@@ -53,7 +62,9 @@ export function MapCityPicker({ value, onChange, onApply, counts }: Props) {
     <LocationPicker
       value={ids}
       counts={counts}
-      label="Select areas"
+      label="Areas"
+      open={open}
+      onOpenChange={onOpenChange}
       onApply={(cityIds) => {
         if (onApply) {
           onApply(cityIds);
