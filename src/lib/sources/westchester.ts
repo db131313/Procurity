@@ -62,7 +62,7 @@ export class WestchesterSource implements DataSource {
             : null,
       });
       console.log(
-        `[westchester] kept=${stats.kept} parcelKept=${stats.parcelKept} dropped=${stats.parcelDropped} ${durationMs}ms`,
+        `[westchester] kept=${stats.kept} parcelKept=${stats.parcelKept} dropped=${stats.parcelDropped} stale=${stats.staleDropped} histogram=${JSON.stringify(stats.scoreHistogram)} ${durationMs}ms`,
       );
       return projects;
     } catch (err) {

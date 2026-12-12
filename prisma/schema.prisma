@@ -110,6 +110,10 @@ model Project {
   lastActivityAt       DateTime
   filingDate           DateTime?
   sourceDataset        String?
+  /** Commercial-only gate. Unknown = false. Set at ingest / backfill. */
+  isCommercial         Boolean        @default(false)
+  /** classifyUse class label (commercial | mixed | industrial | …). */
+  useClass             String?
   updatedAt            DateTime       @updatedAt
   permits              Permit[]
   events               ProjectEvent[]
@@ -123,6 +127,8 @@ model Project {
   @@index([city, score])
   @@index([latitude, longitude])
   @@index([city, latitude, longitude])
+  @@index([isCommercial])
+  @@index([city, isCommercial])
 }
 
 model Permit {

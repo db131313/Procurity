@@ -19,6 +19,10 @@ import {
 } from "@/lib/sources/ny-parcels";
 import { fetchSocrataRows } from "@/lib/cities/fetch";
 import { socrataHelpers, type SocrataRow } from "@/lib/sources/socrata-generic";
+import {
+  scoreHistogram,
+  scoreSignalProject,
+} from "@/lib/scoring/signal";
 
 const { str, num } = socrataHelpers;
 
@@ -31,6 +35,7 @@ export type SignalStats = {
   parcelDropped: number;
   parcelSkipped: number;
   classifyDropped: number;
+  staleDropped: number;
   kept: number;
   monthsWindow: number;
   where: string;
@@ -38,6 +43,8 @@ export type SignalStats = {
   sampleRaw: SocrataRow[];
   expectedFields: string[];
   missingFields: string[];
+  /** Score bucket counts after signal scoring (for sync logs / PR). */
+  scoreHistogram: Record<string, number>;
 };
 
 export const NY_SLA_URL = "https://data.ny.gov/resource/9s3h-dpkz.json";
@@ -226,6 +233,7 @@ function emptyStats(url: string, where: string, months: number): SignalStats {
     parcelDropped: 0,
     parcelSkipped: 0,
     classifyDropped: 0,
+    staleDropped: 0,
     kept: 0,
     monthsWindow: months,
     where,
@@ -233,6 +241,64 @@ function emptyStats(url: string, where: string, months: number): SignalStats {
     sampleRaw: [],
     expectedFields: [],
     missingFields: [],
+    scoreHistogram: scoreHistogram([]),
+  };
+}
+
+/**
+ * Re-score buildScoredProjects output with the signal model (age → phase,
+ * licence-class occupancy, 90+ cap). Drops licences older than 180 days.
+ */
+export function applySignalScores(
+  projects: Project[],
+  opts: {
+    hasCommercialParcelMatch?: boolean;
+    leadReason: (p: Project) => string;
+    secondaryReason: string;
+  },
+): { projects: Project[]; staleDropped: number; histogram: Record<string, number> } {
+  const out: Project[] = [];
+  const scores: number[] = [];
+  let staleDropped = 0;
+  for (const p of projects) {
+    const licenceDescription =
+      p.buildingType ||
+      p.occupancy ||
+      p.description ||
+      "";
+    const scored = scoreSignalProject({
+      issuedAt: p.filingDate || p.lastActivityAt,
+      licenceDescription,
+      hasCommercialParcelMatch: opts.hasCommercialParcelMatch,
+    });
+    if (scored.droppedStale) {
+      staleDropped += 1;
+      continue;
+    }
+    scores.push(scored.score);
+    out.push({
+      ...p,
+      jobType: "New business signal",
+      phase: scored.phase,
+      phaseConfidence: scored.phaseConfidence,
+      score: scored.score,
+      scoreConfidence: scored.scoreConfidence,
+      estValueLow: scored.estValueLow,
+      estValueHigh: scored.estValueHigh,
+      buyingWindowEstimate: scored.buyingWindowEstimate,
+      scoreReasons: [
+        opts.leadReason(p),
+        opts.secondaryReason,
+        ...scored.scoreReasons,
+      ],
+      isCommercial: true,
+      useClass: "commercial",
+    });
+  }
+  return {
+    projects: out,
+    staleDropped,
+    histogram: scoreHistogram(scores),
   };
 }
 
@@ -362,19 +428,24 @@ export async function fetchNySlaSignals(
   await flushParcelCache();
 
   const { projects } = buildScoredProjects(city, raw);
-  const labeled = projects.map((p) => ({
-    ...p,
-    jobType: "New business signal",
-    scoreReasons: [
+  // Suffolk/Westchester require a commercial parcel hit; Nassau uses licence class only.
+  const hasParcel = city !== "nassau";
+  const scored = applySignalScores(projects, {
+    hasCommercialParcelMatch: hasParcel,
+    leadReason: (p) =>
       `New liquor license licensed at this commercial address on ${formatMonYear(p.filingDate)}`,
+    secondaryReason:
       "Signal: NY State Liquor Authority — not a building permit",
-      ...p.scoreReasons.filter((r) => !/permit/i.test(r)).slice(0, 3),
-    ],
-    scoreConfidence: "low" as const,
-    phase: "pre_construction" as const,
-  }));
-  stats.kept = labeled.length;
-  return { projects: labeled, stats };
+  });
+  stats.staleDropped = scored.staleDropped;
+  stats.scoreHistogram = scored.histogram;
+  stats.kept = scored.projects.length;
+  console.log(
+    `[${city}] signal score histogram`,
+    JSON.stringify(scored.histogram),
+    `staleDropped=${scored.staleDropped}`,
+  );
+  return { projects: scored.projects, stats };
 }
 
 export async function fetchCtLiquorSignals(
@@ -455,17 +526,19 @@ export async function fetchCtLiquorSignals(
 
   await flushGeocodeCache();
   const { projects } = buildScoredProjects("fairfield_ct", raw);
-  const labeled = projects.map((p) => ({
-    ...p,
-    jobType: "New business signal",
-    scoreReasons: [
+  const scored = applySignalScores(projects, {
+    hasCommercialParcelMatch: false,
+    leadReason: (p) =>
       `CT liquor permit at this address (${formatMonYear(p.filingDate)})`,
-      "Signal: CT liquor permit — not a building permit",
-      ...p.scoreReasons.filter((r) => !/permit/i.test(r)).slice(0, 3),
-    ],
-    scoreConfidence: "low" as const,
-    phase: "pre_construction" as const,
-  }));
-  stats.kept = labeled.length;
-  return { projects: labeled, stats };
+    secondaryReason: "Signal: CT liquor permit — not a building permit",
+  });
+  stats.staleDropped = scored.staleDropped;
+  stats.scoreHistogram = scored.histogram;
+  stats.kept = scored.projects.length;
+  console.log(
+    `[fairfield_ct] signal score histogram`,
+    JSON.stringify(scored.histogram),
+    `staleDropped=${scored.staleDropped}`,
+  );
+  return { projects: scored.projects, stats };
 }

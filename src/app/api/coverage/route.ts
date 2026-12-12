@@ -91,8 +91,10 @@ export async function GET() {
     const { getPrisma } = await import("@/lib/db/prisma");
     const prisma = getPrisma();
     // Cap per-city sample for fill-rate math (full counts still via groupBy).
+    const { commercialWhere } = await import("@/lib/data/commercial-where");
     const groups = await prisma.project.groupBy({
       by: ["city"],
+      where: commercialWhere(),
       _count: { _all: true },
       _max: { filingDate: true, updatedAt: true },
     });
@@ -113,6 +115,7 @@ export async function GET() {
 
     // Sample up to 200 projects per city for fill rates (one query).
     const sample = await prisma.project.findMany({
+      where: commercialWhere(),
       take: 4000,
       orderBy: { updatedAt: "desc" },
       select: {

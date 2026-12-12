@@ -26,8 +26,10 @@ export async function getHomeCoverageStats(): Promise<HomeCoverageStats> {
 
     if (isDatabaseConfigured()) {
       const prisma = getPrisma();
+      const { commercialWhere } = await import("@/lib/data/commercial-where");
       const grouped = await prisma.project.groupBy({
         by: ["city"],
+        where: commercialWhere(),
         _count: { _all: true },
       });
       const byCity = new Map(

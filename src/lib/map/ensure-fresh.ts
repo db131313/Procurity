@@ -83,9 +83,14 @@ async function cityCounts(): Promise<{
     if (isDatabaseConfigured()) {
       const { getPrisma } = await import("@/lib/db/prisma");
       const prisma = getPrisma();
+      const { commercialWhere } = await import("@/lib/data/commercial-where");
       const [projectCount, cityGroups] = await Promise.all([
-        prisma.project.count(),
-        prisma.project.groupBy({ by: ["city"], _count: { _all: true } }),
+        prisma.project.count({ where: commercialWhere() }),
+        prisma.project.groupBy({
+          by: ["city"],
+          where: commercialWhere(),
+          _count: { _all: true },
+        }),
       ]);
       const byCity = new Map<string, number>();
       for (const g of cityGroups) {

@@ -60,7 +60,7 @@ export class NassauSource implements DataSource {
         durationMs,
       });
       console.log(
-        `[nassau] sla signals fetched=${stats.fetched} kept=${stats.kept} ${durationMs}ms`,
+        `[nassau] sla signals fetched=${stats.fetched} kept=${stats.kept} stale=${stats.staleDropped} histogram=${JSON.stringify(stats.scoreHistogram)} ${durationMs}ms`,
       );
       return projects;
     } catch (err) {

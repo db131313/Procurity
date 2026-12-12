@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { DEMO_USER, SEED_EVENTS, SEED_PROJECTS } from "./seed";
+import { classifyUse } from "@/lib/data/commercial-use";
 import type {
   PipelineItem,
   PipelineStage,
@@ -32,6 +33,19 @@ function hydrateProject(raw: Project): Project {
     security: score,
     flooring: score,
   };
+  const classified =
+    typeof raw.isCommercial === "boolean" && raw.useClass
+      ? { keep: raw.isCommercial, use: raw.useClass }
+      : classifyUse({
+          occupancy: raw.occupancy,
+          buildingType: raw.buildingType,
+          jobType: raw.jobType,
+          permitType: raw.jobType,
+          description: [raw.description, ...(raw.scoreReasons ?? [])]
+            .filter(Boolean)
+            .join(" "),
+          useGroup: raw.occupancy,
+        });
   return {
     ...raw,
     tradeScores,
@@ -50,6 +64,8 @@ function hydrateProject(raw: Project): Project {
     filerName: raw.filerName ?? null,
     filerFirm: raw.filerFirm ?? null,
     sourceDataset: raw.sourceDataset ?? null,
+    isCommercial: classified.keep,
+    useClass: classified.use,
   };
 }
 
@@ -180,17 +196,8 @@ export async function listProjects(opts?: {
     const week = Date.now() - 7 * 86400000;
     items = items.filter((p) => new Date(p.updatedAt).getTime() >= week);
   }
-  const { classifyUse } = await import("@/lib/data/commercial-use");
   return items
-    .filter((p) =>
-      classifyUse({
-        occupancy: p.occupancy,
-        buildingType: p.buildingType,
-        jobType: p.jobType,
-        description: p.description,
-        permitType: p.jobType,
-      }).keep,
-    )
+    .filter((p) => p.isCommercial === true)
     .sort((a, b) => b.score - a.score);
 }
 
@@ -216,8 +223,24 @@ export async function replaceProjects(
     ).map(String),
   );
   if (projects.length && cities.size) {
+    const { classifyUse } = await import("@/lib/data/commercial-use");
+    const commercial = projects
+      .map((p) => {
+        const c = classifyUse({
+          occupancy: p.occupancy,
+          buildingType: p.buildingType,
+          jobType: p.jobType,
+          description: [p.description, ...(p.scoreReasons ?? [])]
+            .filter(Boolean)
+            .join(" "),
+          permitType: p.jobType,
+          useGroup: p.occupancy,
+        });
+        return { ...p, isCommercial: c.keep, useClass: c.use };
+      })
+      .filter((p) => p.isCommercial);
     const kept = db.projects.filter((p) => !cities.has(p.city));
-    db.projects = [...kept, ...projects];
+    db.projects = [...kept, ...commercial];
   }
   db.events = [...events, ...db.events].slice(0, 500);
   db.lastSyncAt = new Date().toISOString();
