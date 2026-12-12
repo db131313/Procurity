@@ -1,6 +1,5 @@
 import { MapViewLazy } from "@/components/app/MapViewLazy";
 import { PersistCityCookie } from "@/components/app/PersistCityCookie";
-import { ensureMapDataFresh } from "@/lib/map/ensure-fresh";
 import { isDatabaseConfigured } from "@/lib/db/prisma";
 import {
   CITY_COOKIE,
@@ -11,7 +10,6 @@ import {
   parseCitySelection,
 } from "@/lib/cities/location-picker";
 import { resolvePickerCities } from "@/lib/cities/live-served";
-import { after } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -24,8 +22,9 @@ type Props = {
 };
 
 /**
- * Map HTML paints immediately — no pin dump, no sync await.
- * Pins load client-side against the live viewport; freshness sync runs in `after()`.
+ * Map HTML paints immediately — no pin dump, no request-time sync.
+ * Pins load client-side against the live viewport.
+ * Data freshness is maintained by GitHub Actions (`sync-cities.yml`).
  * Zip allowlists are enforced on `/api/map/pins` (not SSR).
  * `?city=` / `pc_city` accept a single id or a comma-separated list.
  */
@@ -47,13 +46,6 @@ export default async function MapPage({ searchParams }: Props) {
   const cityParam = formatCitySelection(
     selected.length ? selected : [DEFAULT_CITY_ID],
   );
-  const defaultCity = selected[0] ?? DEFAULT_CITY_ID;
-
-  after(() => {
-    void ensureMapDataFresh().catch((err) =>
-      console.warn("[map] background ensureMapDataFresh", err),
-    );
-  });
 
   const showDbHint =
     !isDatabaseConfigured() && process.env.NETLIFY === "true";

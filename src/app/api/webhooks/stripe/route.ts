@@ -6,8 +6,8 @@ import { handleStripeWebhookEvent } from "@/lib/stripe/handle-webhook";
 /**
  * Canonical Stripe webhook endpoint for Netlify.
  * Point Stripe Dashboard → Webhooks to:
- *   https://rococo-scone-8d41f1.netlify.app/api/webhooks/stripe
- * (swap to https://procurity.pro/... after DNS cutover)
+ *   https://procurity.pro/api/webhooks/stripe
+ * (legacy netlify.app URL only for pre-DNS cutover deploys)
  *
  * Events: checkout.session.completed,
  *         customer.subscription.updated,

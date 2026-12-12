@@ -1,6 +1,7 @@
 /**
- * Server-side map data freshness.
- * Prefer non-blocking use via next/server `after()` so map HTML can paint first.
+ * Server-side map data freshness for admin / Actions / scripts.
+ * Do not call from public request handlers or `after()` on Netlify —
+ * sync work belongs to GitHub Actions (`sync-cities.yml`).
  */
 
 import { PICKER_CITIES } from "@/lib/cities/picker";
@@ -16,8 +17,8 @@ export const MAP_DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_DAYS = 21;
 /** Served cities with fewer rows than this are treated as missing. */
 export const MIN_CITY_ROWS = 5;
-/** Soft budget so Netlify/serverless handlers stay under ~60s. */
-const SYNC_BUDGET_MS = 45_000;
+/** Soft budget for admin/script syncs (Netlify sync functions max ~26s). */
+const SYNC_BUDGET_MS = 20_000;
 const METRO_BATCH = 3;
 
 const NJ_CITIES = new Set<CityCode>([
@@ -78,28 +79,32 @@ async function cityCounts(): Promise<{
   total: number;
   byCity: Map<string, number>;
 }> {
-  if (isDatabaseConfigured()) {
-    const { getPrisma } = await import("@/lib/db/prisma");
-    const prisma = getPrisma();
-    const [projectCount, cityGroups] = await Promise.all([
-      prisma.project.count(),
-      prisma.project.groupBy({ by: ["city"], _count: { _all: true } }),
-    ]);
-    const byCity = new Map<string, number>();
-    for (const g of cityGroups) {
-      byCity.set(g.city, g._count._all);
+  try {
+    if (isDatabaseConfigured()) {
+      const { getPrisma } = await import("@/lib/db/prisma");
+      const prisma = getPrisma();
+      const [projectCount, cityGroups] = await Promise.all([
+        prisma.project.count(),
+        prisma.project.groupBy({ by: ["city"], _count: { _all: true } }),
+      ]);
+      const byCity = new Map<string, number>();
+      for (const g of cityGroups) {
+        byCity.set(g.city, g._count._all);
+      }
+      return { total: projectCount, byCity };
     }
-    return { total: projectCount, byCity };
+    const existing = await listProjects();
+    const byCity = new Map<string, number>();
+    for (const p of existing) {
+      byCity.set(p.city, (byCity.get(p.city) ?? 0) + 1);
+    }
+    return { total: existing.length, byCity };
+  } catch {
+    return { total: 0, byCity: new Map() };
   }
-  const existing = await listProjects();
-  const byCity = new Map<string, number>();
-  for (const p of existing) {
-    byCity.set(p.city, (byCity.get(p.city) ?? 0) + 1);
-  }
-  return { total: existing.length, byCity };
 }
 
-/** Fast metadata peek — does not sync. */
+/** Fast metadata peek — does not sync. Safe when DB is unreachable. */
 export async function peekMapFreshness(): Promise<{
   empty: boolean;
   stale: boolean;
@@ -107,11 +112,28 @@ export async function peekMapFreshness(): Promise<{
   projectCount: number;
   lastSyncAt: string | null;
   counts: Record<string, number>;
+  reachable: boolean;
 }> {
-  const meta = await getSyncMeta();
-  const stale = isStale(meta.lastSyncAt);
+  let lastSyncAt: string | null = null;
+  let reachable = true;
+  try {
+    const meta = await getSyncMeta();
+    lastSyncAt = meta.lastSyncAt;
+  } catch {
+    reachable = false;
+  }
   const { total, byCity } = await cityCounts();
-  const active = await activeCityCodes();
+  if (isDatabaseConfigured() && total === 0 && !lastSyncAt) {
+    // Configured but empty + no meta usually means unreachable or never synced.
+    // Keep reachable=false only when getSyncMeta failed.
+  }
+  const stale = isStale(lastSyncAt);
+  let active: CityCode[] = [];
+  try {
+    active = await activeCityCodes();
+  } catch {
+    active = servedCityCodes();
+  }
   const missing = active.filter(
     (c) => (byCity.get(c) ?? 0) < MIN_CITY_ROWS,
   );
@@ -122,8 +144,9 @@ export async function peekMapFreshness(): Promise<{
     stale,
     missing,
     projectCount: total,
-    lastSyncAt: meta.lastSyncAt,
+    lastSyncAt,
     counts,
+    reachable,
   };
 }
 
@@ -185,7 +208,7 @@ async function runBatched(
 /**
  * Ensure the store has recent projects for every served picker city.
  * Missing / low-count cities sync in batches; NJ counties one-at-a-time
- * under a soft time budget so the next `after()` call can resume.
+ * under a soft time budget (for admin/Actions — not public requests).
  */
 export async function ensureMapDataFresh(): Promise<EnsureFreshResult> {
   const peek = await peekMapFreshness();

@@ -4,16 +4,18 @@ import { syncAllCities } from "@/lib/cities/sync-all";
 import { syncDobData } from "@/lib/dob/sync";
 import { getSyncMeta, listProjects } from "@/lib/db/store";
 
-export const maxDuration = 60;
+/** Netlify sync functions are capped ~26s on typical Pro plans. Prefer GitHub Actions for full multi-city ingest. */
+export const maxDuration = 26;
 export const dynamic = "force-dynamic";
 
 function authorize(request: Request) {
   const authHeader = request.headers.get("authorization");
   const secret = process.env.CRON_SECRET?.trim();
   const isDev = process.env.NODE_ENV !== "production";
+  // Fail closed in production when CRON_SECRET is unset.
+  if (!isDev && !secret) return false;
+  if (isDev && !secret) return true;
   return (
-    isDev ||
-    !secret ||
     authHeader === `Bearer ${secret}` ||
     request.headers.get("x-cron-secret") === secret
   );

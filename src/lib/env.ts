@@ -3,7 +3,7 @@
  * then Netlify's automatic URL, then localhost for local dev.
  */
 
-const NETLIFY_FALLBACK = "https://rococo-scone-8d41f1.netlify.app";
+const NETLIFY_FALLBACK = "https://procurity.pro";
 
 /**
  * Public site origin for redirects (Stripe success/cancel, emails, etc.).

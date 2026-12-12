@@ -76,4 +76,4 @@ export function trialSentence(): string {
   return `${start} ${card}`;
 }
 
-export const SITE_URL = "https://www.procurity.pro";
+export const SITE_URL = "https://procurity.pro";
