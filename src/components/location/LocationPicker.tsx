@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, MapPinned } from "lucide-react";
+import { AnchoredPortal } from "@/components/ui/AnchoredPortal";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { cn } from "@/lib/cn";
 import {
@@ -294,6 +295,7 @@ export function LocationPicker({
     return init;
   });
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const listId = useId();
 
   useEffect(() => {
@@ -306,22 +308,6 @@ export function LocationPicker({
     }
     setExpanded(next);
   }, [open, value, groups]);
-
-  useEffect(() => {
-    if (!open || mobile) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    const onDoc = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onDoc);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDoc);
-    };
-  }, [open, mobile]);
 
   function toggle(id: string) {
     setDraft((prev) => {
@@ -379,6 +365,7 @@ export function LocationPicker({
   return (
     <div ref={rootRef} className={cn("pointer-events-auto relative", className)}>
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls={listId}
@@ -401,16 +388,23 @@ export function LocationPicker({
         />
       </button>
 
-      {open && !mobile ? (
-        <div
+      {!mobile ? (
+        <AnchoredPortal
+          open={open}
+          anchorRef={triggerRef}
+          placement="below-right"
+          gap={8}
+          zIndex={85}
+          backdropZIndex={84}
+          onDismiss={() => setOpen(false)}
           id={listId}
           role="dialog"
           aria-label={label}
-          className="absolute right-0 top-full z-40 mt-2 w-[min(calc(100vw-1.5rem),20rem)] overflow-hidden rounded-2xl border-2 border-line bg-surface shadow-xl"
           data-testid="location-picker-panel"
+          className="max-h-[calc(100dvh-var(--site-header-h)-32px)] w-[min(calc(100vw-1.5rem),20rem)] overflow-hidden rounded-[2px] border-2 border-line bg-surface shadow-xl"
         >
           {panel}
-        </div>
+        </AnchoredPortal>
       ) : null}
 
       {mobile ? (
@@ -418,7 +412,7 @@ export function LocationPicker({
           open={open}
           onClose={() => setOpen(false)}
           tone="default"
-          className="!z-[80]"
+          className="!z-[90]"
         >
           <div id={listId} className="px-1 pb-1" data-testid="location-picker-sheet">
             <p className="px-3 pb-2 text-sm font-bold text-ink">{label}</p>

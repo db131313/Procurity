@@ -89,7 +89,6 @@ function isIqActive(pathname: string) {
 export function SiteHeader({ mode }: Props) {
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [scrollState, setScrollState] = useState<HeaderScrollState>("top");
   const menuRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -221,7 +220,6 @@ export function SiteHeader({ mode }: Props) {
     queueMicrotask(() => {
       showSiteHeader();
       setMenu(false);
-      setAccountOpen(false);
       lastYRef.current = clampScrollY();
       downRunRef.current = 0;
       applyState(clampScrollY() < TOP_EPS ? "top" : "shown");
@@ -337,49 +335,7 @@ export function SiteHeader({ mode }: Props) {
               Get quote
             </Link>
           </nav>
-        ) : (
-          <nav
-            className={styles.dl}
-            data-testid="site-desktop-nav"
-            aria-label="Account"
-          >
-            <div className="relative">
-              <button
-                type="button"
-                className={styles.accountBtn}
-                aria-expanded={accountOpen}
-                aria-haspopup="menu"
-                data-testid="site-account-menu"
-                onClick={() => setAccountOpen((v) => !v)}
-              >
-                Account
-              </button>
-              {accountOpen ? (
-                <div className={styles.accountMenu} role="menu">
-                  <Link
-                    href="/app/settings"
-                    role="menuitem"
-                    onClick={() => setAccountOpen(false)}
-                  >
-                    Settings
-                  </Link>
-                  <Link
-                    href="/app/billing"
-                    role="menuitem"
-                    onClick={() => setAccountOpen(false)}
-                  >
-                    Billing
-                  </Link>
-                  <form action={signOutAction}>
-                    <button type="submit" role="menuitem">
-                      Log out
-                    </button>
-                  </form>
-                </div>
-              ) : null}
-            </div>
-          </nav>
-        )}
+        ) : null}
 
         <div className={styles.mobileActions}>
           {mode === "public" ? (

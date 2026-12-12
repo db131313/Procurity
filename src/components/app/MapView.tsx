@@ -39,7 +39,6 @@ import {
 import {
   cityCodesForSelection,
   formatCitySelection,
-  locationTriggerLabel,
   parseCitySelection,
 } from "@/lib/cities/location-picker";
 import { getPickerCity } from "@/lib/cities/picker";
@@ -153,11 +152,6 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
   const [pinsLoading, setPinsLoading] = useState(initialProjects.length === 0);
   /** Subtle refresh chip while pins already on screen (city switch / pan). */
   const [pinsRefreshing, setPinsRefreshing] = useState(false);
-  const [pinCount, setPinCount] = useState<number | null>(
-    initialProjects.length ? initialProjects.length : null,
-  );
-  const [pinsTruncated, setPinsTruncated] = useState(false);
-  const [thinnedAreas, setThinnedAreas] = useState<string[]>([]);
   const boot = initialSelection(initialCity);
   const [activeCities, setActiveCities] = useState<string[]>(boot.cityCodes);
   const [activePickerIds, setActivePickerIds] = useState<string[]>(
@@ -166,7 +160,6 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
   const [areaCounts, setAreaCounts] = useState<
     Record<string, { label: string } | undefined>
   >({});
-  const [visibleCities, setVisibleCities] = useState<string[]>(boot.cityCodes);
   const [routeOpen, setRouteOpen] = useState(false);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [agentBanner, setAgentBanner] = useState<string | null>(null);
@@ -340,7 +333,6 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
               : []
           : intersecting;
 
-    setVisibleCities(scope.length ? scope : [prefer]);
     if (!opts?.quiet) {
       setPinsLoading(true);
     } else {
@@ -376,24 +368,6 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         if (gen !== fetchGen.current) return;
         if (Array.isArray(data.pins)) {
           setProjects(data.pins);
-          setPinCount(
-            typeof data.totalMatched === "number"
-              ? data.totalMatched
-              : data.pins.length,
-          );
-          setPinsTruncated(Boolean(data.truncated));
-          const thinned: string[] = [];
-          if (data.byCity) {
-            for (const [code, stats] of Object.entries(data.byCity)) {
-              if (stats.returned < stats.total) {
-                const label =
-                  getPickerCity(code)?.shortLabel ||
-                  code.replace(/_/g, " ");
-                thinned.push(label);
-              }
-            }
-          }
-          setThinnedAreas(thinned);
         }
       })
       .catch(() => {
@@ -948,11 +922,6 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
     );
   }
 
-  const cityBadgeLabel =
-    visibleCities.length > 1
-      ? locationTriggerLabel(activePickerIds)
-      : (activeCity || "map").replace(/_/g, " ");
-
   return (
     <div className="relative h-full min-h-0 w-full flex-1">
       <div
@@ -961,23 +930,6 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         aria-label="Construction opportunities map"
         role="application"
       />
-
-      <div className="pointer-events-none absolute left-3 top-3 z-30 flex max-w-[min(100%-1.5rem,22rem)] flex-col gap-1.5 md:left-[var(--app-nav-map-left,7.5rem)] md:top-4">
-        <p className="rounded-[2px] border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
-          {cityBadgeLabel}
-          {pinCount != null ? ` · ${pinCount.toLocaleString()} in view` : ""}
-          {pinsTruncated ? " · fair sample" : ""}
-          {pinsRefreshing ? " · updating…" : ""}
-        </p>
-        {thinnedAreas.length > 0 ? (
-          <p className="rounded-[2px] border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-semibold text-slate shadow-sm backdrop-blur">
-            Zoom in for more pins in{" "}
-            {thinnedAreas.length <= 3
-              ? thinnedAreas.join(", ")
-              : `${thinnedAreas.slice(0, 2).join(", ")} +${thinnedAreas.length - 2}`}
-          </p>
-        ) : null}
-      </div>
 
       {pinsLoading && projects.length === 0 && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
@@ -997,7 +949,12 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         </div>
       )}
 
-      <div className="pointer-events-none absolute right-3 top-3 z-50 flex items-start gap-2 md:right-5 md:top-4">
+      {/* Below SiteHeader (z-80); panels portal to z-85 so clicks aren't swallowed */}
+      <div
+        className="pointer-events-none absolute right-3 z-[55] flex items-start gap-2 md:right-5"
+        style={{ top: "calc(var(--site-header-h) + 12px)" }}
+        data-testid="map-controls"
+      >
         <MapCityPicker
           value={activePickerIds}
           onChange={onCityPick}

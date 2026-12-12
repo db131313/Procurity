@@ -13,7 +13,8 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const BASE = process.env.BASE_URL || "http://127.0.0.1:3000";
+// Prefer localhost over 127.0.0.1 — Next 16 blocks cross-origin /_next in dev.
+const BASE = process.env.BASE_URL || "http://localhost:3000";
 
 function demoCookie(url) {
   const payload = Buffer.from(
@@ -69,7 +70,7 @@ async function main() {
     }
   });
 
-  await page.goto(`${BASE}/app/home`, { waitUntil: "networkidle", timeout: 60_000 });
+  await page.goto(`${BASE}/app/home`, { waitUntil: "domcontentloaded", timeout: 60_000 });
 
   const rail = page.getByTestId("app-side-nav");
   await rail.waitFor({ state: "visible", timeout: 30_000 });
