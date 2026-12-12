@@ -11,6 +11,11 @@ import {
 import { Check, ChevronDown, MapPinned, Search, X } from "lucide-react";
 import { AnchoredPortal } from "@/components/ui/AnchoredPortal";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import {
+  MapSheetFooter,
+  MapSheetShell,
+  MapSheetTitle,
+} from "@/components/ui/MapControlSheetChrome";
 import { cn } from "@/lib/cn";
 import {
   locationTriggerLabel,
@@ -21,6 +26,7 @@ import {
   type StateGroup,
 } from "@/lib/cities/location-picker";
 import { useServedCities } from "@/lib/cities/use-served-cities";
+import { useIsMobile } from "@/lib/ui/use-is-mobile";
 
 export type AreaCount = {
   /** "12", "Loading", "Not loaded yet", "No data yet" — never show literal "0" */
@@ -37,18 +43,6 @@ type Props = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
-
-function useIsMobile(breakpoint = 768) {
-  const [mobile, setMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
-    const sync = () => setMobile(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [breakpoint]);
-  return mobile;
-}
 
 function parseCountNumber(label: string | undefined): number | null {
   if (!label) return null;
@@ -99,6 +93,8 @@ function PanelBody({
   listId,
   metroIds,
   liWestIds,
+  /** Desktop keeps Clear all + Apply footer; mobile body is footerless. */
+  chrome = "desktop",
 }: {
   groups: StateGroup[];
   draft: Set<string>;
@@ -115,6 +111,7 @@ function PanelBody({
   listId: string;
   metroIds: string[];
   liWestIds: string[];
+  chrome?: "desktop" | "mobile";
 }) {
   const q = search.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -202,27 +199,53 @@ function PanelBody({
   }
 
   return (
-    <div className="flex h-full max-h-inherit flex-col bg-[#0B0D0E] text-white">
-      <div className="flex shrink-0 items-start gap-3 px-4 pb-2 pt-4">
+    <div
+      className={cn(
+        "flex h-full max-h-inherit flex-col text-white",
+        chrome === "desktop" ? "bg-[#0B0D0E]" : "bg-transparent",
+      )}
+    >
+      <div
+        className={cn(
+          "flex shrink-0 items-start gap-3 pb-2",
+          chrome === "desktop" ? "px-4 pt-4" : "px-1 pt-1",
+        )}
+      >
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold leading-tight text-white">Areas</p>
-          <p className="mt-0.5 text-[13px] font-medium text-white/55 tabular-nums">
+          {chrome === "desktop" ? (
+            <p className="text-[17px] font-bold leading-tight text-white">
+              Areas
+            </p>
+          ) : null}
+          <p
+            className={cn(
+              "text-[13px] font-medium tabular-nums text-white/55",
+              chrome === "desktop" && "mt-0.5",
+            )}
+          >
             {applyCount} selected
             {totalLocations != null
               ? ` · ${totalLocations.toLocaleString()} locations`
               : ""}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClear}
-          className="shrink-0 pt-0.5 text-[13px] font-semibold text-white/70 hover:text-white"
-        >
-          Clear all
-        </button>
+        {chrome === "desktop" ? (
+          <button
+            type="button"
+            onClick={onClear}
+            className="shrink-0 pt-0.5 text-[13px] font-semibold text-white/70 hover:text-white"
+          >
+            Clear all
+          </button>
+        ) : null}
       </div>
 
-      <div className="shrink-0 px-4 pb-3">
+      <div
+        className={cn(
+          "shrink-0 pb-3",
+          chrome === "desktop" ? "px-4" : "px-1",
+        )}
+      >
         {selectedCities.length === 0 ? (
           <p className="rounded-[2px] border border-dashed border-white/20 px-3 py-2.5 text-[13px] text-white/45">
             Pick one or more areas below.
@@ -245,7 +268,12 @@ function PanelBody({
         )}
       </div>
 
-      <div className="shrink-0 px-4 pb-2">
+      <div
+        className={cn(
+          "shrink-0 pb-2",
+          chrome === "desktop" ? "px-4" : "px-1",
+        )}
+      >
         <label className="relative block">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45"
@@ -263,7 +291,12 @@ function PanelBody({
       </div>
 
       {(metroIds.length > 0 || liWestIds.length > 0) && (
-        <div className="flex shrink-0 flex-wrap gap-2 px-4 pb-3">
+        <div
+          className={cn(
+            "flex shrink-0 flex-wrap gap-2 pb-3",
+            chrome === "desktop" ? "px-4" : "px-1",
+          )}
+        >
           {metroIds.length > 0 ? (
             <button
               type="button"
@@ -399,21 +432,23 @@ function PanelBody({
         })}
       </div>
 
-      <div className="shrink-0 border-t border-white/10 px-4 py-3">
-        <button
-          type="button"
-          disabled={applyDisabled}
-          onClick={onApply}
-          className={cn(
-            "flex h-11 w-full items-center justify-center rounded-full text-sm font-bold transition",
-            applyDisabled
-              ? "cursor-not-allowed bg-white/15 text-white/40"
-              : "bg-white text-[#0B0D0E] hover:bg-white/90",
-          )}
-        >
-          Apply ({applyCount})
-        </button>
-      </div>
+      {chrome === "desktop" ? (
+        <div className="shrink-0 border-t border-white/10 px-4 py-3">
+          <button
+            type="button"
+            disabled={applyDisabled}
+            onClick={onApply}
+            className={cn(
+              "flex h-11 w-full items-center justify-center rounded-full text-sm font-bold transition",
+              applyDisabled
+                ? "cursor-not-allowed bg-white/15 text-white/40"
+                : "bg-white text-[#0B0D0E] hover:bg-white/90",
+            )}
+          >
+            Apply ({applyCount})
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -504,25 +539,23 @@ export function LocationPicker({
   }
 
   const triggerText = locationTriggerLabel(value);
-  const panel = (
-    <PanelBody
-      groups={groups}
-      draft={draft}
-      search={search}
-      setSearch={setSearch}
-      toggle={toggle}
-      setDraft={setDraft}
-      counts={counts}
-      onClear={clear}
-      onApply={apply}
-      applyDisabled={draft.size === 0}
-      applyCount={draft.size}
-      searchRef={searchRef}
-      listId={listId}
-      metroIds={metroIds}
-      liWestIds={liWestIds}
-    />
-  );
+  const bodyProps = {
+    groups,
+    draft,
+    search,
+    setSearch,
+    toggle,
+    setDraft,
+    counts,
+    onClear: clear,
+    onApply: apply,
+    applyDisabled: draft.size === 0,
+    applyCount: draft.size,
+    searchRef,
+    listId,
+    metroIds,
+    liWestIds,
+  } as const;
 
   return (
     <div ref={rootRef} className={cn("pointer-events-auto relative", className)}>
@@ -570,18 +603,25 @@ export function LocationPicker({
           data-testid="location-picker-panel"
           className="flex w-[min(372px,calc(100vw-24px))] flex-col overflow-hidden rounded-xl border border-white/12 bg-[#0B0D0E] shadow-xl"
         >
-          {panel}
+          <PanelBody {...bodyProps} chrome="desktop" />
         </AnchoredPortal>
       ) : null}
 
       {mobile ? (
         <BottomSheet open={open} onClose={dismiss} tone="default">
-          <div
-            className="flex max-h-[min(88dvh,720px)] flex-col"
-            data-testid="location-picker-sheet"
-          >
-            {panel}
-          </div>
+          <MapSheetShell testId="location-picker-sheet" tone="dark">
+            <MapSheetTitle title="Areas" onClose={dismiss} tone="dark" />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <PanelBody {...bodyProps} chrome="mobile" />
+            </div>
+            <MapSheetFooter
+              tone="dark"
+              onClear={clear}
+              onApply={apply}
+              applyLabel={`Apply (${draft.size})`}
+              applyDisabled={draft.size === 0}
+            />
+          </MapSheetShell>
         </BottomSheet>
       ) : null}
     </div>

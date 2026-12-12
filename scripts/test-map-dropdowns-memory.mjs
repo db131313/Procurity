@@ -183,7 +183,7 @@ async function main() {
     fullPage: false,
   });
 
-  // --- Mobile ---
+  // --- Mobile sheets (0b) ---
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/app/map`, {
     waitUntil: "domcontentloaded",
@@ -200,17 +200,78 @@ async function main() {
   });
   assert.ok(mobileTop.controlsTop >= (mobileTop.headerBottom ?? 0) - 1);
 
+  async function assertOneMapSheet(testId) {
+    await page.getByTestId(testId).waitFor({ state: "visible" });
+    // Wait out exit animations from the previous sheet
+    await page.waitForFunction(
+      (id) => {
+        const sheets = ["location-picker-sheet", "map-filters-sheet", "map-route-sheet"];
+        const visible = sheets.filter((s) => {
+          const el = document.querySelector(`[data-testid="${s}"]`);
+          if (!el) return false;
+          const st = getComputedStyle(el);
+          return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
+        });
+        return visible.length === 1 && visible[0] === id;
+      },
+      testId,
+      { timeout: 5_000 },
+    );
+  }
+
+  // Areas sheet
   await page.getByTestId("location-picker-trigger").click();
-  await page.getByTestId("location-picker-sheet").waitFor({ state: "visible" });
+  await assertOneMapSheet("location-picker-sheet");
+  // No desktop portal on mobile
+  assert.equal(await page.getByTestId("location-picker-panel").count(), 0);
+  assert.equal(await page.getByTestId("map-filters-panel").count(), 0);
+  const areasFooter = page.getByTestId("location-picker-sheet").getByRole("button", { name: /^Clear$/i });
+  const areasApply = page.getByTestId("location-picker-sheet").getByRole("button", { name: /^Apply/i });
+  await assert.ok(await areasFooter.boundingBox());
+  await assert.ok(await areasApply.boundingBox());
   await page.screenshot({
     path: path.join(OUT, "mobile-areas-sheet.png"),
     fullPage: false,
   });
+  // Escape dismiss (scrim is covered by header/controls at the top of 390 viewports)
   await page.keyboard.press("Escape");
+  await page.getByTestId("location-picker-sheet").waitFor({ state: "hidden", timeout: 5_000 });
+
+  // Filters sheet — only one; Clear resets; Apply closes
+  await page.getByTestId("map-filters-trigger").click();
+  await assertOneMapSheet("map-filters-sheet");
+  assert.equal(await page.getByTestId("map-filters-panel").count(), 0);
+  await page.getByTestId("map-filters-sheet").getByRole("button", { name: /^Hot$/i }).click();
+  await page.getByTestId("map-filters-sheet").getByRole("button", { name: /^Apply$/i }).click();
+  await page.getByTestId("map-filters-sheet").waitFor({ state: "hidden", timeout: 5_000 });
 
   await page.getByTestId("map-filters-trigger").click();
-  await page.getByTestId("map-filters-panel").waitFor({ state: "visible" });
-  await assertPanelInViewport(page, "map-filters-panel");
+  await page.getByTestId("map-filters-sheet").waitFor({ state: "visible" });
+  await page.getByTestId("map-filters-sheet").getByRole("button", { name: /^Clear$/i }).click();
+  // Sheet stays open after Clear
+  await page.getByTestId("map-filters-sheet").waitFor({ state: "visible" });
+  await page.screenshot({
+    path: path.join(OUT, "mobile-filters-sheet.png"),
+    fullPage: false,
+  });
+  await page.keyboard.press("Escape");
+
+  // Route sheet — opening replaces Filters; Generate + Clear present
+  await page.getByTestId("map-route-trigger").click();
+  await assertOneMapSheet("map-route-sheet");
+  assert.equal(await page.getByTestId("map-route-panel").count(), 0);
+  const gen = page.getByTestId("map-route-sheet").getByRole("button", { name: /Generate route/i });
+  await assert.ok(await gen.boundingBox());
+  const clearRoute = page.getByTestId("map-route-sheet").getByRole("button", { name: /^Clear$/i });
+  await assert.ok(await clearRoute.boundingBox());
+  // Footer buttons inside viewport
+  const genBox = await gen.boundingBox();
+  assert.ok(genBox && genBox.y + genBox.height <= 844 + 1);
+  await page.screenshot({
+    path: path.join(OUT, "mobile-route-sheet.png"),
+    fullPage: false,
+  });
+  await clearRoute.click();
   await page.keyboard.press("Escape");
 
   console.log("map-dropdowns-memory ok");
