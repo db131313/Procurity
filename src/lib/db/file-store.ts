@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { DEMO_USER, SEED_EVENTS, SEED_PROJECTS } from "./seed";
 import { classifyUse } from "@/lib/data/commercial-use";
+import { classifyRelevance } from "@/lib/data/commercial-relevance";
 import type {
   PipelineItem,
   PipelineStage,
@@ -33,10 +34,26 @@ function hydrateProject(raw: Project): Project {
     security: score,
     flooring: score,
   };
+  const isSignal = /new business signal/i.test(String(raw.jobType || ""));
   const classified =
     typeof raw.isCommercial === "boolean" && raw.useClass
       ? { keep: raw.isCommercial, use: raw.useClass }
-      : classifyUse({
+      : isSignal
+        ? { keep: true, use: "commercial" as const }
+        : classifyUse({
+            occupancy: raw.occupancy,
+            buildingType: raw.buildingType,
+            jobType: raw.jobType,
+            permitType: raw.jobType,
+            description: [raw.description, ...(raw.scoreReasons ?? [])]
+              .filter(Boolean)
+              .join(" "),
+            useGroup: raw.occupancy,
+          });
+  const relevance =
+    typeof raw.isRelevant === "boolean" && raw.workClass
+      ? { keep: raw.isRelevant, workClass: raw.workClass }
+      : classifyRelevance({
           occupancy: raw.occupancy,
           buildingType: raw.buildingType,
           jobType: raw.jobType,
@@ -44,7 +61,8 @@ function hydrateProject(raw: Project): Project {
           description: [raw.description, ...(raw.scoreReasons ?? [])]
             .filter(Boolean)
             .join(" "),
-          useGroup: raw.occupancy,
+          workType: raw.jobType,
+          isSignal,
         });
   return {
     ...raw,
@@ -66,6 +84,8 @@ function hydrateProject(raw: Project): Project {
     sourceDataset: raw.sourceDataset ?? null,
     isCommercial: classified.keep,
     useClass: classified.use,
+    isRelevant: relevance.keep,
+    workClass: relevance.workClass,
   };
 }
 
@@ -197,7 +217,7 @@ export async function listProjects(opts?: {
     items = items.filter((p) => new Date(p.updatedAt).getTime() >= week);
   }
   return items
-    .filter((p) => p.isCommercial === true)
+    .filter((p) => p.isCommercial === true && p.isRelevant !== false)
     .sort((a, b) => b.score - a.score);
 }
 
@@ -224,9 +244,25 @@ export async function replaceProjects(
   );
   if (projects.length && cities.size) {
     const { classifyUse } = await import("@/lib/data/commercial-use");
+    const { classifyRelevance } = await import(
+      "@/lib/data/commercial-relevance"
+    );
     const commercial = projects
       .map((p) => {
-        const c = classifyUse({
+        const isSignal = /new business signal/i.test(String(p.jobType || ""));
+        const c = isSignal
+          ? { keep: true, use: "commercial" as const }
+          : classifyUse({
+              occupancy: p.occupancy,
+              buildingType: p.buildingType,
+              jobType: p.jobType,
+              description: [p.description, ...(p.scoreReasons ?? [])]
+                .filter(Boolean)
+                .join(" "),
+              permitType: p.jobType,
+              useGroup: p.occupancy,
+            });
+        const rel = classifyRelevance({
           occupancy: p.occupancy,
           buildingType: p.buildingType,
           jobType: p.jobType,
@@ -234,11 +270,18 @@ export async function replaceProjects(
             .filter(Boolean)
             .join(" "),
           permitType: p.jobType,
-          useGroup: p.occupancy,
+          workType: p.jobType,
+          isSignal,
         });
-        return { ...p, isCommercial: c.keep, useClass: c.use };
+        return {
+          ...p,
+          isCommercial: c.keep,
+          useClass: c.use,
+          isRelevant: rel.keep,
+          workClass: rel.workClass,
+        };
       })
-      .filter((p) => p.isCommercial);
+      .filter((p) => p.isCommercial && p.isRelevant);
     const kept = db.projects.filter((p) => !cities.has(p.city));
     db.projects = [...kept, ...commercial];
   }

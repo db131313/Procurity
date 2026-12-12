@@ -184,17 +184,27 @@ export function classifyUse(input: ClassifyUseInput): ClassifyUseResult {
     return { use: "commercial", keep: true, reason: "non-residential class" };
   }
 
-  // NYC DOB building_type "Other" means not 1/2/3-family — keep as commercial
-  // when occupancy/buildingType is exactly Other (unless description is residential-only).
+  // NYC DOB building_type "Other" is not commercial evidence by itself.
+  // Keep only when description / other fields prove commercial (or mixed-use).
   const bt = String(input.buildingType ?? "").trim();
   const occ = String(input.occupancy ?? "").trim();
-  if (/^other$/i.test(bt) || /^other$/i.test(occ)) {
+  const otherOnly =
+    (/^other$/i.test(bt) || /^other$/i.test(occ)) &&
+    !hasCommercialSignal(hay.replace(/\bother\b/gi, " "));
+  if (otherOnly) {
     const withoutOther = hay.replace(/\bother\b/gi, " ").trim();
-    const resOnly =
-      hasResidentialSignal(withoutOther) && !hasCommercialSignal(withoutOther);
-    if (!resOnly) {
-      return { use: "commercial", keep: true, reason: "NYC Other building type" };
+    if (hasResidentialSignal(withoutOther)) {
+      return {
+        use: "residential",
+        keep: false,
+        reason: "Other building type with residential signal",
+      };
     }
+    return {
+      use: "unknown",
+      keep: false,
+      reason: "Other/Other without commercial evidence",
+    };
   }
 
   const ug = classFromUseGroup(useGroup);

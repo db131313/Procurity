@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  isCtKeepCredential,
   isNassauCommercialLicense,
+  isNySlaNewLicence,
   mapCtLiquorRowToRaw,
   mapNySlaRowToRaw,
+  shouldDropNySlaRow,
 } from "./business-signals";
 import { isCommercialPropClass } from "./ny-parcels";
 import {
@@ -80,6 +83,45 @@ describe("signal → raw project mapping", () => {
     assert.equal(isNassauCommercialLicense("Liquor Store"), true);
     assert.equal(isNassauCommercialLicense("Grocery Store"), true);
     assert.equal(isNassauCommercialLicense("Farm winery home"), false);
+  });
+
+  it("new-licence test uses middle year segment of licensepermitid", () => {
+    assert.equal(isNySlaNewLicence("0340-26-162358", "2026-12-11"), true);
+    assert.equal(isNySlaNewLicence("0340-22-103987", "2026-12-11"), false);
+    assert.equal(isNySlaNewLicence("0081-25-100001", "2026-01-15"), true);
+    assert.equal(isNySlaNewLicence("0081-25-100001", "2026-06-15"), false);
+  });
+
+  it("drops temporary / additional bar / parentlicence renewals", () => {
+    assert.ok(
+      shouldDropNySlaRow({
+        licensepermitid: "0524-26-62422",
+        description: "Temporary retail",
+        originalissuedate: "2026-12-11",
+      }),
+    );
+    assert.ok(
+      shouldDropNySlaRow({
+        licensepermitid: "0423-26-103989",
+        description: "Additional Bar",
+        originalissuedate: "2026-12-11",
+        parentlicenseid: "0340-26-103987",
+      }),
+    );
+    assert.equal(
+      shouldDropNySlaRow({
+        licensepermitid: "0340-26-162358",
+        description: "Restaurant",
+        originalissuedate: "2026-12-11",
+      }),
+      null,
+    );
+  });
+
+  it("CT credential prefix gate", () => {
+    assert.equal(isCtKeepCredential("LIR.0018519"), true);
+    assert.equal(isCtKeepCredential("LIP.0016104"), true);
+    assert.equal(isCtKeepCredential("LCT.0000550"), false);
   });
 
   it("maps CT liquor fixture", () => {

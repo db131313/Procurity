@@ -117,6 +117,14 @@ function mapProject(p: PrismaProject): Project {
       "useClass" in p
         ? ((p as { useClass?: string | null }).useClass ?? null)
         : null,
+    isRelevant:
+      "isRelevant" in p
+        ? Boolean((p as { isRelevant?: boolean }).isRelevant)
+        : undefined,
+    workClass:
+      "workClass" in p
+        ? ((p as { workClass?: string | null }).workClass ?? null)
+        : null,
     updatedAt: toIso(p.updatedAt)!,
   };
 }
@@ -243,29 +251,50 @@ function projectToPrisma(p: Project) {
     sourceDataset: p.sourceDataset,
     isCommercial: p.isCommercial !== false,
     useClass: p.useClass ?? null,
+    isRelevant: p.isRelevant !== false,
+    workClass: p.workClass ?? null,
   };
 }
 
 async function enrichCommercialFlags(projects: Project[]): Promise<Project[]> {
   const { classifyUse } = await import("@/lib/data/commercial-use");
+  const { classifyRelevance } = await import(
+    "@/lib/data/commercial-relevance"
+  );
   return projects.map((p) => {
-    const c = classifyUse({
+    const isSignal = /new business signal/i.test(String(p.jobType || ""));
+    const c = isSignal
+      ? { keep: true, use: "commercial" as const }
+      : classifyUse({
+          occupancy: p.occupancy,
+          buildingType: p.buildingType,
+          jobType: p.jobType,
+          description: [
+            p.description,
+            ...(p.scoreReasons ?? []),
+          ]
+            .filter(Boolean)
+            .join(" "),
+          permitType: p.jobType,
+          useGroup: p.occupancy,
+        });
+    const rel = classifyRelevance({
       occupancy: p.occupancy,
       buildingType: p.buildingType,
       jobType: p.jobType,
-      description: [
-        p.description,
-        ...(p.scoreReasons ?? []),
-      ]
+      description: [p.description, ...(p.scoreReasons ?? [])]
         .filter(Boolean)
         .join(" "),
       permitType: p.jobType,
-      useGroup: p.occupancy,
+      workType: p.jobType,
+      isSignal,
     });
     return {
       ...p,
       isCommercial: c.keep,
       useClass: c.use,
+      isRelevant: rel.keep,
+      workClass: rel.workClass,
     };
   });
 }
@@ -319,13 +348,13 @@ export async function replaceProjects(
     ),
   ];
 
-  // Single ingest gate: classify + persist flags; drop non-commercial.
+  // Single ingest gate: classify + relevance; drop non-commercial / trade-only.
   const enriched = await enrichCommercialFlags(projects);
-  const commercial = enriched.filter((p) => p.isCommercial);
+  const commercial = enriched.filter((p) => p.isCommercial && p.isRelevant);
   const dropped = enriched.length - commercial.length;
   if (dropped > 0) {
     console.log(
-      `[replaceProjects] dropped ${dropped} non-commercial of ${enriched.length}`,
+      `[replaceProjects] dropped ${dropped} non-commercial/irrelevant of ${enriched.length}`,
     );
   }
 
