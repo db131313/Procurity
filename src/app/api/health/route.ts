@@ -6,6 +6,16 @@ import { getSyncMeta, listProjects } from "@/lib/db/store";
 import { getCitySyncStatus } from "@/lib/map/sync-status";
 import { peekMapFreshness } from "@/lib/map/ensure-fresh";
 
+function errorClass(err: unknown): string {
+  if (!err) return "Error";
+  if (typeof err === "object" && err && "name" in err) {
+    const n = String((err as { name: string }).name || "").trim();
+    if (n) return n;
+  }
+  if (err instanceof Error) return err.constructor.name || "Error";
+  return "Error";
+}
+
 /**
  * Public readiness probe (no secrets). Used to verify Netlify env wiring.
  */
@@ -13,23 +23,52 @@ export async function GET() {
   let projectCount = 0;
   let lastSyncAt: string | null = null;
   let storeError: string | null = null;
+  let dbErrorClass: string | null = null;
   let dbReachableMs: number | null = null;
-  let dbReachable = false;
+  let db: "ok" | "fail" | "unset" = "unset";
 
   const dbStarted = Date.now();
-  try {
-    const meta = await getSyncMeta();
-    projectCount = meta.projectCount;
-    lastSyncAt = meta.lastSyncAt;
-    if (!projectCount) {
-      projectCount = (await listProjects()).length;
+  if (!isDatabaseConfigured()) {
+    db = "unset";
+    dbReachableMs = 0;
+  } else {
+    try {
+      const meta = await getSyncMeta();
+      projectCount = meta.projectCount;
+      lastSyncAt = meta.lastSyncAt;
+      if (!projectCount) {
+        projectCount = (await listProjects()).length;
+      }
+      db = "ok";
+      dbReachableMs = Date.now() - dbStarted;
+    } catch (err) {
+      storeError = err instanceof Error ? err.message : String(err);
+      dbErrorClass = errorClass(err);
+      db = "fail";
+      dbReachableMs = Date.now() - dbStarted;
     }
-    dbReachable = isDatabaseConfigured();
-    dbReachableMs = Date.now() - dbStarted;
+  }
+
+  let prismaEngine: "ok" | "fail" = "fail";
+  let prismaEngineError: string | null = null;
+  try {
+    const { PrismaClient } = await import("@prisma/client");
+    const client = new PrismaClient({
+      datasources: isDatabaseConfigured()
+        ? undefined
+        : {
+            db: {
+              url: "postgresql://prisma:prisma@127.0.0.1:1/prisma?connect_timeout=1",
+            },
+          },
+    });
+    // Construction + disconnect proves the query engine binary loads.
+    await client.$disconnect();
+    prismaEngine = "ok";
   } catch (err) {
-    storeError = err instanceof Error ? err.message : String(err);
-    dbReachable = false;
-    dbReachableMs = Date.now() - dbStarted;
+    prismaEngine = "fail";
+    prismaEngineError = errorClass(err);
+    console.error("[health] prismaEngine check failed", err);
   }
 
   let citySync: Record<string, { at: string; ok: boolean; error?: string | null }> =
@@ -74,10 +113,7 @@ export async function GET() {
     process.env.GITHUB_SHA ||
     process.env.VERCEL_GIT_COMMIT_SHA ||
     null;
-  const context =
-    process.env.CONTEXT ||
-    process.env.NODE_ENV ||
-    null;
+  const context = process.env.CONTEXT || process.env.NODE_ENV || null;
   const region =
     process.env.AWS_REGION ||
     process.env.AWS_DEFAULT_REGION ||
@@ -91,8 +127,12 @@ export async function GET() {
       commit: commit ? String(commit).slice(0, 40) : null,
       context,
       region,
+      db,
+      dbErrorClass,
+      prismaEngine,
+      prismaEngineError,
       databaseConfigured: isDatabaseConfigured(),
-      databaseReachable: dbReachable && !storeError,
+      databaseReachable: db === "ok",
       databaseLatencyMs: dbReachableMs,
       firebaseConfigured: isFirebaseConfigured(),
       stripeConfigured: stripeConfigured(),

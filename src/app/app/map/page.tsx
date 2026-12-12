@@ -13,6 +13,10 @@ import { resolvePickerCities } from "@/lib/cities/live-served";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import {
+  loadPickerCitiesSafe,
+  resolveMapAuthOutcome,
+} from "@/lib/app/map-page-safe";
 import { needsZipTerritoryPick } from "@/lib/db/types";
 
 export const dynamic = "force-dynamic";
@@ -27,11 +31,14 @@ type Props = {
  * Data freshness is maintained by GitHub Actions (`sync-cities.yml`).
  * Zip allowlists are enforced on `/api/map/pins` (not SSR).
  * `?city=` / `pc_city` accept a single id or a comma-separated list.
+ *
+ * Auth / picker DB failures must not 500 — redirect or static fallback.
  */
 export default async function MapPage({ searchParams }: Props) {
   const user = await getCurrentUser();
-  if (user && needsZipTerritoryPick(user)) {
-    redirect("/app/onboarding");
+  const auth = resolveMapAuthOutcome(user, needsZipTerritoryPick);
+  if (auth.kind === "redirect") {
+    redirect(auth.to);
   }
 
   const sp = await searchParams;
@@ -40,7 +47,9 @@ export default async function MapPage({ searchParams }: Props) {
     (typeof sp.city === "string" && sp.city.trim()) ||
     jar.get(CITY_COOKIE)?.value ||
     DEFAULT_CITY_ID;
-  const picker = await resolvePickerCities();
+
+  const picker = await loadPickerCitiesSafe(() => resolvePickerCities());
+
   const servedIds = new Set(picker.filter((c) => c.served).map((c) => c.id));
   const selected = parseCitySelection(rawCity, servedIds);
   const cityParam = formatCitySelection(
