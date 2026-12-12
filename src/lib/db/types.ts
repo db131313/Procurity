@@ -99,6 +99,13 @@ export type Project = {
   filingDate: string | null;
   sourceDataset: string | null;
   updatedAt: string;
+  /**
+   * Persisted commercial gate. Unknown / residential = false.
+   * Set at ingest in replaceProjects; every list/read filters true.
+   */
+  isCommercial?: boolean;
+  /** classifyUse result class (commercial | mixed | industrial | …). */
+  useClass?: string | null;
   /** Standard-contract source label (not always persisted). */
   sourceName?: string | null;
   sourceUrl?: string | null;

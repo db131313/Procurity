@@ -286,9 +286,10 @@ async function listMapPinsPrisma(
     where.latitude = { gte: s, lte: n };
   }
 
+  const { withCommercialWhere } = await import("@/lib/data/commercial-where");
   const groups = await prisma.project.groupBy({
     by: ["city"],
-    where,
+    where: withCommercialWhere(where),
     _count: { _all: true },
   });
   const counts = groups.map((g) => ({
@@ -311,7 +312,7 @@ async function listMapPinsPrisma(
     const city = counts[0]!.city;
     const fetchTake = Math.min(counts[0]!.count, Math.max(limit * 3, limit));
     const rows = await prisma.project.findMany({
-      where,
+      where: withCommercialWhere(where),
       orderBy: { score: "desc" },
       take: fetchTake,
       select: PIN_SELECT,
@@ -344,7 +345,7 @@ async function listMapPinsPrisma(
         Math.max(quota * 3, Math.min(quota + 200, 800)),
       );
       const rows = await prisma.project.findMany({
-        where: { ...where, city },
+        where: withCommercialWhere({ ...where, city }),
         orderBy: { score: "desc" },
         take: fetchTake,
         select: PIN_SELECT,

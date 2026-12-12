@@ -109,6 +109,14 @@ function mapProject(p: PrismaProject): Project {
     lastActivityAt: toIso(p.lastActivityAt)!,
     filingDate: toIso(p.filingDate),
     sourceDataset: p.sourceDataset,
+    isCommercial:
+      "isCommercial" in p
+        ? Boolean((p as { isCommercial?: boolean }).isCommercial)
+        : undefined,
+    useClass:
+      "useClass" in p
+        ? ((p as { useClass?: string | null }).useClass ?? null)
+        : null,
     updatedAt: toIso(p.updatedAt)!,
   };
 }
@@ -233,7 +241,33 @@ function projectToPrisma(p: Project) {
     lastActivityAt: new Date(p.lastActivityAt),
     filingDate: p.filingDate ? new Date(p.filingDate) : null,
     sourceDataset: p.sourceDataset,
+    isCommercial: p.isCommercial !== false,
+    useClass: p.useClass ?? null,
   };
+}
+
+async function enrichCommercialFlags(projects: Project[]): Promise<Project[]> {
+  const { classifyUse } = await import("@/lib/data/commercial-use");
+  return projects.map((p) => {
+    const c = classifyUse({
+      occupancy: p.occupancy,
+      buildingType: p.buildingType,
+      jobType: p.jobType,
+      description: [
+        p.description,
+        ...(p.scoreReasons ?? []),
+      ]
+        .filter(Boolean)
+        .join(" "),
+      permitType: p.jobType,
+      useGroup: p.occupancy,
+    });
+    return {
+      ...p,
+      isCommercial: c.keep,
+      useClass: c.use,
+    };
+  });
 }
 
 export async function listProjects(opts?: {
@@ -242,6 +276,7 @@ export async function listProjects(opts?: {
   filter?: "all" | "hot" | "buying" | "new";
   city?: string;
 }): Promise<Project[]> {
+  const { withCommercialWhere } = await import("@/lib/data/commercial-where");
   const prisma = getPrisma();
   const where: Record<string, unknown> = {};
   if (opts?.city) where.city = opts.city;
@@ -258,19 +293,10 @@ export async function listProjects(opts?: {
     where.updatedAt = { gte: new Date(Date.now() - 7 * 86400000) };
   }
   const rows = await prisma.project.findMany({
-    where,
+    where: withCommercialWhere(where),
     orderBy: { score: "desc" },
   });
-  const { classifyUse } = await import("@/lib/data/commercial-use");
-  return rows.map(mapProject).filter((p) =>
-    classifyUse({
-      occupancy: p.occupancy,
-      buildingType: p.buildingType,
-      jobType: p.jobType,
-      description: p.description,
-      permitType: p.jobType,
-    }).keep,
-  );
+  return rows.map(mapProject);
 }
 
 export async function getProject(id: string) {
@@ -283,6 +309,7 @@ export async function replaceProjects(
   events: ProjectEvent[],
   opts?: { cities?: string[] },
 ) {
+  const { commercialWhere } = await import("@/lib/data/commercial-where");
   const prisma = getPrisma();
   const cities = [
     ...new Set(
@@ -292,13 +319,23 @@ export async function replaceProjects(
     ),
   ];
 
+  // Single ingest gate: classify + persist flags; drop non-commercial.
+  const enriched = await enrichCommercialFlags(projects);
+  const commercial = enriched.filter((p) => p.isCommercial);
+  const dropped = enriched.length - commercial.length;
+  if (dropped > 0) {
+    console.log(
+      `[replaceProjects] dropped ${dropped} non-commercial of ${enriched.length}`,
+    );
+  }
+
   await prisma.$transaction(async (tx) => {
+    // Always clear city when ingest ran (even if every row failed the gate).
     if (cities.length && projects.length) {
       await tx.project.deleteMany({ where: { city: { in: cities } } });
-      // Create in chunks to stay under param limits
       const chunk = 100;
-      for (let i = 0; i < projects.length; i += chunk) {
-        const slice = projects.slice(i, i + chunk);
+      for (let i = 0; i < commercial.length; i += chunk) {
+        const slice = commercial.slice(i, i + chunk);
         await tx.project.createMany({
           data: slice.map(projectToPrisma),
           skipDuplicates: true,
@@ -306,19 +343,25 @@ export async function replaceProjects(
       }
     }
     if (events.length) {
-      await tx.projectEvent.createMany({
-        data: events.slice(0, 200).map((e) => ({
-          id: e.id,
-          projectId: e.projectId,
-          type: e.type,
-          title: e.title,
-          body: e.body,
-          createdAt: new Date(e.createdAt),
-        })),
-        skipDuplicates: true,
-      });
+      const commercialIds = new Set(commercial.map((p) => p.id));
+      const keepEvents = events
+        .filter((e) => commercialIds.has(e.projectId))
+        .slice(0, 200);
+      if (keepEvents.length) {
+        await tx.projectEvent.createMany({
+          data: keepEvents.map((e) => ({
+            id: e.id,
+            projectId: e.projectId,
+            type: e.type,
+            title: e.title,
+            body: e.body,
+            createdAt: new Date(e.createdAt),
+          })),
+          skipDuplicates: true,
+        });
+      }
     }
-    const projectCount = await tx.project.count();
+    const projectCount = await tx.project.count({ where: commercialWhere() });
     await tx.syncMeta.upsert({
       where: { id: "default" },
       create: {
@@ -579,9 +622,12 @@ export async function movePipelineItem(
 }
 
 export async function getSyncMeta() {
+  const { commercialWhere } = await import("@/lib/data/commercial-where");
   const prisma = getPrisma();
   const meta = await prisma.syncMeta.findUnique({ where: { id: "default" } });
-  const projectCount = meta?.projectCount ?? (await prisma.project.count());
+  const projectCount =
+    meta?.projectCount ??
+    (await prisma.project.count({ where: commercialWhere() }));
   return {
     lastSyncAt: toIso(meta?.lastSyncAt) ?? null,
     projectCount,

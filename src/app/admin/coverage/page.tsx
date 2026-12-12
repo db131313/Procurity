@@ -94,7 +94,9 @@ export default async function AdminCoveragePage() {
 
   if (isDatabaseConfigured()) {
     const { getPrisma } = await import("@/lib/db/prisma");
+    const { commercialWhere } = await import("@/lib/data/commercial-where");
     const rows = await getPrisma().project.findMany({
+      where: commercialWhere(),
       take: 5000,
       orderBy: { updatedAt: "desc" },
     });

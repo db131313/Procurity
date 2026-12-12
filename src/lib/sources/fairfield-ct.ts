@@ -55,7 +55,7 @@ export class FairfieldCtSource implements DataSource {
         durationMs,
       });
       console.log(
-        `[fairfield_ct] kept=${stats.kept} geocoded=${stats.geocoded} miss=${stats.geocodeMiss} ${durationMs}ms`,
+        `[fairfield_ct] kept=${stats.kept} geocoded=${stats.geocoded} miss=${stats.geocodeMiss} stale=${stats.staleDropped} histogram=${JSON.stringify(stats.scoreHistogram)} ${durationMs}ms`,
       );
       return projects;
     } catch (err) {

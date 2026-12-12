@@ -53,12 +53,20 @@ describe("classifyUse", () => {
     assert.equal(warehouse.keep, true);
   });
 
-  it("mixed residential+commercial keeps as mixed", () => {
-    const r = classifyUse({
-      description: "Mixed use — ground floor retail, residential above",
+  it("explicit mixed-use keeps; residential+commercial otherwise drops", () => {
+    const mixed = classifyUse({
+      description: "Mixed-use — ground floor retail, residential above",
     });
-    assert.equal(r.keep, true);
-    assert.equal(r.use, "mixed");
+    assert.equal(mixed.keep, true);
+    assert.equal(mixed.use, "mixed");
+
+    const beat = classifyUse({
+      description: "Residential alteration — new commercial kitchen hood",
+      permitType: "Alteration",
+    });
+    assert.equal(beat.keep, false);
+    assert.equal(beat.use, "residential");
+    assert.match(beat.reason, /residential beats/i);
   });
 
   it("Miami RESCOMM codes", () => {

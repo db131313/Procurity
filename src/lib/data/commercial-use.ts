@@ -224,7 +224,16 @@ export function classifyUse(input: ClassifyUseInput): ClassifyUseResult {
   }
 
   if (res && com) {
-    return { use: "mixed", keep: true, reason: "mixed residential+commercial" };
+    // Explicit mixed-use language keeps; otherwise residential beats
+    // generic commercial words (sign, alteration, commercial permit, etc.).
+    if (/\bmixed[-\s]?use\b/i.test(hay)) {
+      return { use: "mixed", keep: true, reason: "mixed-use" };
+    }
+    return {
+      use: "residential",
+      keep: false,
+      reason: "residential beats commercial keywords",
+    };
   }
 
   if (res && !com) {

@@ -62,7 +62,7 @@ export class SuffolkSource implements DataSource {
             : null,
       });
       console.log(
-        `[suffolk] kept=${stats.kept} parcelKept=${stats.parcelKept} dropped=${stats.parcelDropped} ${durationMs}ms`,
+        `[suffolk] kept=${stats.kept} parcelKept=${stats.parcelKept} dropped=${stats.parcelDropped} stale=${stats.staleDropped} histogram=${JSON.stringify(stats.scoreHistogram)} ${durationMs}ms`,
       );
       return projects;
     } catch (err) {
