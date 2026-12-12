@@ -38,6 +38,16 @@ const BOUNDS: Record<string, LatLngBounds> = {
   vancouver: { minLat: 49.2, maxLat: 49.35, minLng: -123.3, maxLng: -122.95 },
   new_orleans: { minLat: 29.87, maxLat: 30.1, minLng: -90.25, maxLng: -89.9 },
   portland: { minLat: 45.4, maxLat: 45.65, minLng: -122.85, maxLng: -122.45 },
+  washington_dc: { minLat: 38.79, maxLat: 38.995, minLng: -77.12, maxLng: -76.91 },
+  baltimore: { minLat: 39.2, maxLat: 39.38, minLng: -76.72, maxLng: -76.52 },
+  durham: { minLat: 35.75, maxLat: 36.2, minLng: -79.2, maxLng: -78.7 },
+  raleigh: { minLat: 35.7, maxLat: 35.95, minLng: -78.8, maxLng: -78.5 },
+  charlotte: { minLat: 35.05, maxLat: 35.4, minLng: -81.05, maxLng: -80.65 },
+  nashville: { minLat: 36.0, maxLat: 36.35, minLng: -87.05, maxLng: -86.55 },
+  orlando: { minLat: 28.35, maxLat: 28.65, minLng: -81.55, maxLng: -81.2 },
+  tampa: { minLat: 27.8, maxLat: 28.15, minLng: -82.65, maxLng: -82.25 },
+  memphis: { minLat: 34.9, maxLat: 35.4, minLng: -90.25, maxLng: -89.65 },
+  pittsburgh: { minLat: 40.35, maxLat: 40.55, minLng: -80.1, maxLng: -79.85 },
 };
 
 export function boundsForCity(city: PickerCity): LatLngBounds {

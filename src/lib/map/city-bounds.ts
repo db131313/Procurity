@@ -44,6 +44,16 @@ export const CITY_BOUNDS: Record<string, LonLatBounds> = {
   vancouver: { west: -123.3, south: 49.2, east: -122.95, north: 49.35 },
   new_orleans: { west: -90.25, south: 29.87, east: -89.9, north: 30.1 },
   portland: { west: -122.85, south: 45.4, east: -122.45, north: 45.65 },
+  washington_dc: { west: -77.12, south: 38.79, east: -76.91, north: 38.995 },
+  baltimore: { west: -76.72, south: 39.2, east: -76.52, north: 39.38 },
+  durham: { west: -79.2, south: 35.75, east: -78.7, north: 36.2 },
+  raleigh: { west: -78.8, south: 35.7, east: -78.5, north: 35.95 },
+  charlotte: { west: -81.05, south: 35.05, east: -80.65, north: 35.4 },
+  nashville: { west: -87.05, south: 36.0, east: -86.55, north: 36.35 },
+  orlando: { west: -81.55, south: 28.35, east: -81.2, north: 28.65 },
+  tampa: { west: -82.65, south: 27.8, east: -82.25, north: 28.15 },
+  memphis: { west: -90.25, south: 34.9, east: -89.65, north: 35.4 },
+  pittsburgh: { west: -80.1, south: 40.35, east: -79.85, north: 40.55 },
 };
 
 /** Estimate a viewport bbox around a center/zoom (WebMercator-ish degrees). */

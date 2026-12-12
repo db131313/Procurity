@@ -27,6 +27,16 @@ import { vancouverSource } from "./vancouver";
 import { philadelphiaSource } from "./philadelphia";
 import { newOrleansSource } from "./new-orleans";
 import { portlandSource } from "./portland";
+import { washingtonDcSource } from "./washington-dc";
+import { baltimoreSource } from "./baltimore";
+import { durhamSource } from "./durham";
+import { raleighSource } from "./raleigh";
+import { charlotteSource } from "./charlotte";
+import { nashvilleSource } from "./nashville";
+import { orlandoSource } from "./orlando";
+import { tampaSource } from "./tampa";
+import { memphisSource } from "./memphis";
+import { pittsburghSource } from "./pittsburgh";
 import type { DataSource, SourceRegionId } from "./types";
 
 export type {
@@ -51,6 +61,16 @@ export const DATA_SOURCES: DataSource[] = [
   philadelphiaSource,
   newOrleansSource,
   portlandSource,
+  washingtonDcSource,
+  baltimoreSource,
+  durhamSource,
+  raleighSource,
+  charlotteSource,
+  nashvilleSource,
+  orlandoSource,
+  tampaSource,
+  memphisSource,
+  pittsburghSource,
   westchesterSource,
   nassauSource,
   suffolkSource,

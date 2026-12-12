@@ -30,7 +30,17 @@ export type SourceRegionId =
   | "austin"
   | "vancouver"
   | "new_orleans"
-  | "portland";
+  | "portland"
+  | "washington_dc"
+  | "baltimore"
+  | "durham"
+  | "raleigh"
+  | "charlotte"
+  | "nashville"
+  | "orlando"
+  | "tampa"
+  | "memphis"
+  | "pittsburgh";
 
 export type SourceCoverageStatus = "live" | "limited" | "coming_soon";
 
