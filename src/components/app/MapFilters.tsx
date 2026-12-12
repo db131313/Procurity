@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { AnchoredPortal } from "@/components/ui/AnchoredPortal";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import {
+  MapSheetFooter,
+  MapSheetShell,
+  MapSheetTitle,
+} from "@/components/ui/MapControlSheetChrome";
+import { useIsMobile } from "@/lib/ui/use-is-mobile";
 
 export type MapQuickFilter = "all" | "hot" | "buying" | "new";
 export type TradeKey =
@@ -140,6 +147,14 @@ export function setMapFilters(state: MapFilterState): void {
   }
 }
 
+function activeFilterCount(state: MapFilterState): number {
+  return (
+    (state.quick !== "all" ? 1 : 0) +
+    (state.scoreMode !== "general" ? 1 : 0) +
+    (state.scorePreset !== "all" ? 1 : 0)
+  );
+}
+
 type Props = {
   value: MapFilterState;
   onChange: (next: MapFilterState) => void;
@@ -178,11 +193,78 @@ function ToggleRow({
   );
 }
 
+function FilterSections({
+  state,
+  onChange,
+}: {
+  state: MapFilterState;
+  onChange: (next: MapFilterState) => void;
+}) {
+  return (
+    <>
+      <section>
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
+          Status
+        </p>
+        <div className="space-y-2">
+          {QUICK.map((f) => (
+            <ToggleRow
+              key={f.id}
+              active={state.quick === f.id}
+              label={f.label}
+              onClick={() => onChange({ ...state, quick: f.id })}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-5">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
+          Score type
+        </p>
+        <div className="space-y-2">
+          {SCORE_MODES.map((m) => (
+            <ToggleRow
+              key={m.id}
+              active={state.scoreMode === m.id}
+              label={m.label}
+              Icon={m.Icon}
+              onClick={() => onChange({ ...state, scoreMode: m.id })}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-5">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
+          Score band
+        </p>
+        <div className="space-y-2">
+          {SCORE_PRESETS.map((s) => (
+            <ToggleRow
+              key={s.id}
+              active={state.scorePreset === s.id}
+              label={s.label}
+              onClick={() => onChange({ ...state, scorePreset: s.id })}
+            />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
 /**
  * Single map filter control for field use (one-handed / outdoor).
- * Opens one panel with score type + status + score band.
+ * Desktop: portal panel. Mobile: BottomSheet with draft + Clear/Apply.
  */
-export function MapFilters({ value, onChange, open: openProp, onOpenChange }: Props) {
+export function MapFilters({
+  value,
+  onChange,
+  open: openProp,
+  onOpenChange,
+}: Props) {
+  const mobile = useIsMobile(768);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
   const setOpen = (next: boolean) => {
@@ -190,15 +272,35 @@ export function MapFilters({ value, onChange, open: openProp, onOpenChange }: Pr
     if (openProp === undefined) setUncontrolledOpen(next);
   };
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const activeCount =
-    (value.quick !== "all" ? 1 : 0) +
-    (value.scoreMode !== "general" ? 1 : 0) +
-    (value.scorePreset !== "all" ? 1 : 0);
+  const [draft, setDraft] = useState<MapFilterState>(value);
+  const [draftKey, setDraftKey] = useState("");
+
+  const activeCount = activeFilterCount(value);
   const anyActive = activeCount > 0;
+
+  // Sync draft when the sheet opens.
+  const openKey = open ? JSON.stringify(value) : "";
+  if (mobile && open && draftKey !== openKey) {
+    setDraftKey(openKey);
+    setDraft(value);
+  } else if (!open && draftKey) {
+    setDraftKey("");
+  }
 
   function dismiss() {
     setOpen(false);
     triggerRef.current?.focus();
+  }
+
+  function applyDraft() {
+    onChange(draft);
+    dismiss();
+  }
+
+  function clearDraft() {
+    // Clear applies defaults immediately; sheet stays open showing defaults.
+    setDraft(DEFAULT_MAP_FILTERS);
+    onChange(DEFAULT_MAP_FILTERS);
   }
 
   return (
@@ -227,82 +329,51 @@ export function MapFilters({ value, onChange, open: openProp, onOpenChange }: Pr
         ) : null}
       </button>
 
-      <AnchoredPortal
-        open={open}
-        anchorRef={triggerRef}
-        placement="below-right"
-        gap={8}
-        zIndex={91}
-        backdropZIndex={90}
-        onDismiss={dismiss}
-        id="map-filter-panel"
-        role="dialog"
-        aria-label="Map filters"
-        data-testid="map-filters-panel"
-        className="w-[min(372px,calc(100vw-24px))] overflow-y-auto rounded-xl border-2 border-line bg-surface p-4 shadow-xl"
-      >
-        <section>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
-            Status
-          </p>
-          <div className="space-y-2">
-            {QUICK.map((f) => (
-              <ToggleRow
-                key={f.id}
-                active={value.quick === f.id}
-                label={f.label}
-                onClick={() => onChange({ ...value, quick: f.id })}
-              />
-            ))}
-          </div>
-        </section>
+      {!mobile ? (
+        <AnchoredPortal
+          open={open}
+          anchorRef={triggerRef}
+          placement="below-right"
+          gap={8}
+          zIndex={91}
+          backdropZIndex={90}
+          onDismiss={dismiss}
+          id="map-filter-panel"
+          role="dialog"
+          aria-label="Map filters"
+          data-testid="map-filters-panel"
+          className="w-[min(372px,calc(100vw-24px))] overflow-y-auto rounded-xl border-2 border-line bg-surface p-4 shadow-xl"
+        >
+          <FilterSections state={value} onChange={onChange} />
+          {anyActive ? (
+            <button
+              type="button"
+              className="mt-5 flex min-h-11 w-full items-center justify-center rounded-[2px] border-2 border-line text-sm font-bold text-slate hover:bg-offwhite"
+              onClick={() => {
+                onChange(DEFAULT_MAP_FILTERS);
+              }}
+            >
+              Reset all filters
+            </button>
+          ) : null}
+        </AnchoredPortal>
+      ) : null}
 
-        <section className="mt-5">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
-            Score type
-          </p>
-          <div className="space-y-2">
-            {SCORE_MODES.map((m) => (
-              <ToggleRow
-                key={m.id}
-                active={value.scoreMode === m.id}
-                label={m.label}
-                Icon={m.Icon}
-                onClick={() => onChange({ ...value, scoreMode: m.id })}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-5">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
-            Score band
-          </p>
-          <div className="space-y-2">
-            {SCORE_PRESETS.map((s) => (
-              <ToggleRow
-                key={s.id}
-                active={value.scorePreset === s.id}
-                label={s.label}
-                onClick={() => onChange({ ...value, scorePreset: s.id })}
-              />
-            ))}
-          </div>
-        </section>
-
-        {anyActive ? (
-          <button
-            type="button"
-            className="mt-5 flex min-h-11 w-full items-center justify-center rounded-[2px] border-2 border-line text-sm font-bold text-slate hover:bg-offwhite"
-            onClick={() => {
-              onChange(DEFAULT_MAP_FILTERS);
-              dismiss();
-            }}
-          >
-            Reset all filters
-          </button>
-        ) : null}
-      </AnchoredPortal>
+      {mobile ? (
+        <BottomSheet open={open} onClose={dismiss} tone="default">
+          <MapSheetShell testId="map-filters-sheet">
+            <MapSheetTitle title="Filters" onClose={dismiss} />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2">
+              <FilterSections state={draft} onChange={setDraft} />
+            </div>
+            <MapSheetFooter
+              onClear={clearDraft}
+              onApply={applyDraft}
+              applyLabel="Apply"
+            />
+          </MapSheetShell>
+        </BottomSheet>
+      ) : null}
     </div>
   );
 }
