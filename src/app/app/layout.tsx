@@ -18,10 +18,12 @@ export default async function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const path = (await headers()).get("x-pathname") || "/app";
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(path)}`);
+  }
 
-  const path = (await headers()).get("x-pathname");
   // Only redirect when proxy provided a path (avoids loops if header is missing).
   if (
     needsZipTerritoryPick(user) &&

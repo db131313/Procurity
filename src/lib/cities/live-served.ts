@@ -95,19 +95,24 @@ export async function getLiveCityStatuses(): Promise<LiveCityStatus[]> {
 
 /** Picker cities with runtime served overrides for signal areas. */
 export async function resolvePickerCities(): Promise<PickerCity[]> {
-  const statuses = await getLiveCityStatuses();
-  const byId = new Map(statuses.map((s) => [s.id, s]));
-  return PICKER_CITIES.map((c) => {
-    const live = byId.get(c.id);
-    if (!live || !c.cityCode || !DYNAMIC_SERVED_CITIES.has(c.cityCode)) {
-      return c;
-    }
-    return {
-      ...c,
-      served: live.served,
-      comingSoonReason: live.reason ?? c.comingSoonReason,
-    };
-  });
+  try {
+    const statuses = await getLiveCityStatuses();
+    const byId = new Map(statuses.map((s) => [s.id, s]));
+    return PICKER_CITIES.map((c) => {
+      const live = byId.get(c.id);
+      if (!live || !c.cityCode || !DYNAMIC_SERVED_CITIES.has(c.cityCode)) {
+        return c;
+      }
+      return {
+        ...c,
+        served: live.served,
+        comingSoonReason: live.reason ?? c.comingSoonReason,
+      };
+    });
+  } catch (err) {
+    console.error("[live-served] resolvePickerCities failed; static list", err);
+    return PICKER_CITIES;
+  }
 }
 
 export async function isCityLiveServed(cityCode: CityCode): Promise<boolean> {

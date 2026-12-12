@@ -48,18 +48,25 @@ export async function getSession(): Promise<SessionPayload | null> {
 }
 
 export async function getCurrentUser(): Promise<UserRecord | null> {
-  const session = await getSession();
-  if (!session) return null;
-  if (session.demo) return withEffectivePlan(await getDemoUser());
-  const user = await getUserByFirebaseUid(session.uid);
-  if (user) return withEffectivePlan(user);
-  return withEffectivePlan(
-    await upsertUser({
-      firebaseUid: session.uid,
-      email: session.email,
-      name: session.name ?? null,
-    }),
-  );
+  try {
+    const session = await getSession();
+    if (!session) return null;
+    if (session.demo) return withEffectivePlan(await getDemoUser());
+    const user = await getUserByFirebaseUid(session.uid);
+    if (user) return withEffectivePlan(user);
+    return withEffectivePlan(
+      await upsertUser({
+        firebaseUid: session.uid,
+        email: session.email,
+        name: session.name ?? null,
+      }),
+    );
+  } catch (err) {
+    // Unreachable Neon / Prisma init must not 500 authenticated SSR
+    // (e.g. /app/map). Treat as signed-out so the layout can redirect.
+    console.error("[auth/session] getCurrentUser failed", err);
+    return null;
+  }
 }
 
 export async function requireUser() {

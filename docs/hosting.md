@@ -18,7 +18,7 @@ Set in **Netlify → Site settings → Environment variables** for **Production*
 
 | Name | Required | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes (prod) | Neon pooled URL for runtime + migrate |
+| `DATABASE_URL` | Yes (prod) | Neon **pooled** URL (`…pooler…` + `pgbouncer=true&connection_limit=1`) for runtime; migrate uses the same URL here |
 | `AUTH_SECRET` | Yes | Session signing |
 | `NEXT_PUBLIC_APP_URL` | Yes | `https://procurity.pro` |
 | Firebase `NEXT_PUBLIC_*` | Yes | Auth |
