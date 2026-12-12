@@ -109,10 +109,7 @@ export function BottomSheet({
           <motion.button
             type="button"
             aria-label="Dismiss"
-            className={cn(
-              "fixed inset-0 z-30 bg-[#0B0D0E]/40 md:z-40",
-              className?.includes("z-[80]") && "!z-[70]",
-            )}
+            className="fixed inset-0 z-[89] bg-[#0B0D0E]/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -124,7 +121,7 @@ export function BottomSheet({
             aria-modal
             data-pc-sheet={isPaper ? "project-public" : "project"}
             className={cn(
-              "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-lg flex-col bg-[#0B0D0E] md:max-w-xl",
+              "fixed inset-x-0 bottom-0 z-[90] mx-auto flex max-w-lg flex-col bg-[#0B0D0E] md:max-w-xl",
               isFull && "md:bottom-3 md:max-w-2xl",
               className,
             )}

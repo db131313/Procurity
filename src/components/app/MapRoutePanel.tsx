@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Route as RouteIcon, X } from "lucide-react";
 import { WorkingSpinner } from "@/components/ui/WorkingIndicator";
+import { AnchoredPortal } from "@/components/ui/AnchoredPortal";
 import { PICKER_CITIES } from "@/lib/cities/picker";
 import { useServedCities } from "@/lib/cities/use-served-cities";
 import { METRO_ZIP_OPTIONS } from "@/lib/geo/zip-to-metro";
@@ -45,6 +46,7 @@ export function MapRoutePanel({
   const [limit, setLimit] = useState(8);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (city) setMetro(city);
@@ -114,9 +116,11 @@ export function MapRoutePanel({
   return (
     <div className="pointer-events-auto relative">
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-label="Daily route"
+        data-testid="map-route-trigger"
         onClick={() => onOpenChange(!open)}
         className={cn(
           "flex h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
@@ -134,8 +138,19 @@ export function MapRoutePanel({
         ) : null}
       </button>
 
-      {open ? (
-        <div className="absolute right-0 top-full z-40 mt-2 w-[min(92vw,20rem)] rounded-2xl border-2 border-line bg-surface p-3 shadow-xl">
+      <AnchoredPortal
+        open={open}
+        anchorRef={triggerRef}
+        placement="below-right"
+        gap={8}
+        zIndex={85}
+        backdropZIndex={84}
+        onDismiss={() => onOpenChange(false)}
+        role="dialog"
+        aria-label="Daily route"
+        data-testid="map-route-panel"
+        className="max-h-[calc(100dvh-var(--site-header-h)-32px)] w-[min(92vw,20rem)] overflow-y-auto rounded-[2px] border-2 border-line bg-surface p-3 shadow-xl"
+      >
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-bold text-ink">Plan today&apos;s route</p>
             <button
@@ -283,8 +298,7 @@ export function MapRoutePanel({
               ))}
             </ol>
           ) : null}
-        </div>
-      ) : null}
+      </AnchoredPortal>
     </div>
   );
 }

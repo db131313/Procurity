@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import {
   Check,
   Gauge,
@@ -12,6 +12,7 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { AnchoredPortal } from "@/components/ui/AnchoredPortal";
 
 export type MapQuickFilter = "all" | "hot" | "buying" | "new";
 export type TradeKey =
@@ -181,127 +182,115 @@ function ToggleRow({
  */
 export function MapFilters({ value, onChange }: Props) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const activeCount =
     (value.quick !== "all" ? 1 : 0) +
     (value.scoreMode !== "general" ? 1 : 0) +
     (value.scorePreset !== "all" ? 1 : 0);
   const anyActive = activeCount > 0;
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   return (
-    <div className="pointer-events-none relative z-50">
-      <div className="pointer-events-auto relative">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="map-filter-panel"
-          aria-label="Map filters"
-          onClick={() => setOpen((o) => !o)}
-          className={cn(
-            "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
-            open || anyActive
-              ? "border-accent bg-accent text-[#0B0D0E]"
-              : "border-line bg-surface/95 text-ink",
-          )}
-        >
-          <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden />
-          <span className="pr-0.5">Filters</span>
-          {anyActive ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface/25 px-1.5 text-[11px] font-bold">
-              {activeCount}
-            </span>
-          ) : null}
-        </button>
-
-        {open ? (
-          <>
-            <button
-              type="button"
-              aria-label="Close filters"
-              className="fixed inset-0 z-30 cursor-default bg-black/20"
-              onClick={() => setOpen(false)}
-            />
-            <div
-              id="map-filter-panel"
-              role="dialog"
-              aria-label="Map filters"
-              className="absolute right-0 top-full z-40 mt-2 max-h-[min(70vh,32rem)] w-[min(100vw-1.5rem,20rem)] overflow-y-auto rounded-2xl border-2 border-line bg-surface p-4 shadow-xl"
-            >
-              <section>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
-                  Status
-                </p>
-                <div className="space-y-2">
-                  {QUICK.map((f) => (
-                    <ToggleRow
-                      key={f.id}
-                      active={value.quick === f.id}
-                      label={f.label}
-                      onClick={() => onChange({ ...value, quick: f.id })}
-                    />
-                  ))}
-                </div>
-              </section>
-
-              <section className="mt-5">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
-                  Score type
-                </p>
-                <div className="space-y-2">
-                  {SCORE_MODES.map((m) => (
-                    <ToggleRow
-                      key={m.id}
-                      active={value.scoreMode === m.id}
-                      label={m.label}
-                      Icon={m.Icon}
-                      onClick={() => onChange({ ...value, scoreMode: m.id })}
-                    />
-                  ))}
-                </div>
-              </section>
-
-              <section className="mt-5">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
-                  Score band
-                </p>
-                <div className="space-y-2">
-                  {SCORE_PRESETS.map((s) => (
-                    <ToggleRow
-                      key={s.id}
-                      active={value.scorePreset === s.id}
-                      label={s.label}
-                      onClick={() =>
-                        onChange({ ...value, scorePreset: s.id })
-                      }
-                    />
-                  ))}
-                </div>
-              </section>
-
-              {anyActive ? (
-                <button
-                  type="button"
-                  className="mt-5 flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-line text-sm font-bold text-slate hover:bg-offwhite"
-                  onClick={() => {
-                    onChange(DEFAULT_MAP_FILTERS);
-                    setOpen(false);
-                  }}
-                >
-                  Reset all filters
-                </button>
-              ) : null}
-            </div>
-          </>
+    <div className="pointer-events-auto relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls="map-filter-panel"
+        aria-label="Map filters"
+        data-testid="map-filters-trigger"
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border-2 px-3.5 text-sm font-bold shadow-md backdrop-blur transition",
+          open || anyActive
+            ? "border-accent bg-accent text-[#0B0D0E]"
+            : "border-line bg-surface/95 text-ink",
+        )}
+      >
+        <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden />
+        <span className="pr-0.5">Filters</span>
+        {anyActive ? (
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface/25 px-1.5 text-[11px] font-bold">
+            {activeCount}
+          </span>
         ) : null}
-      </div>
+      </button>
+
+      <AnchoredPortal
+        open={open}
+        anchorRef={triggerRef}
+        placement="below-right"
+        gap={8}
+        zIndex={85}
+        backdropZIndex={84}
+        onDismiss={() => setOpen(false)}
+        id="map-filter-panel"
+        role="dialog"
+        aria-label="Map filters"
+        data-testid="map-filters-panel"
+        className="max-h-[calc(100dvh-var(--site-header-h)-32px)] w-[min(100vw-1.5rem,20rem)] overflow-y-auto rounded-[2px] border-2 border-line bg-surface p-4 shadow-xl"
+      >
+        <section>
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
+            Status
+          </p>
+          <div className="space-y-2">
+            {QUICK.map((f) => (
+              <ToggleRow
+                key={f.id}
+                active={value.quick === f.id}
+                label={f.label}
+                onClick={() => onChange({ ...value, quick: f.id })}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-5">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
+            Score type
+          </p>
+          <div className="space-y-2">
+            {SCORE_MODES.map((m) => (
+              <ToggleRow
+                key={m.id}
+                active={value.scoreMode === m.id}
+                label={m.label}
+                Icon={m.Icon}
+                onClick={() => onChange({ ...value, scoreMode: m.id })}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-5">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate">
+            Score band
+          </p>
+          <div className="space-y-2">
+            {SCORE_PRESETS.map((s) => (
+              <ToggleRow
+                key={s.id}
+                active={value.scorePreset === s.id}
+                label={s.label}
+                onClick={() => onChange({ ...value, scorePreset: s.id })}
+              />
+            ))}
+          </div>
+        </section>
+
+        {anyActive ? (
+          <button
+            type="button"
+            className="mt-5 flex min-h-11 w-full items-center justify-center rounded-[2px] border-2 border-line text-sm font-bold text-slate hover:bg-offwhite"
+            onClick={() => {
+              onChange(DEFAULT_MAP_FILTERS);
+              setOpen(false);
+            }}
+          >
+            Reset all filters
+          </button>
+        ) : null}
+      </AnchoredPortal>
     </div>
   );
 }

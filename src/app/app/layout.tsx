@@ -35,7 +35,7 @@ export default async function AuthenticatedLayout({
   }
 
   return (
-    <AppShell>
+    <AppShell userEmail={user.email}>
       <PageTransition>{children}</PageTransition>
     </AppShell>
   );
