@@ -962,7 +962,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         role="application"
       />
 
-      <div className="pointer-events-none absolute left-3 top-3 z-30 flex max-w-[min(100%-1.5rem,22rem)] flex-col gap-1.5 md:left-5 md:top-4">
+      <div className="pointer-events-none absolute left-3 top-3 z-30 flex max-w-[min(100%-1.5rem,22rem)] flex-col gap-1.5 md:left-[var(--app-nav-map-left,7.5rem)] md:top-4">
         <p className="rounded-[2px] border border-line bg-surface/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
           {cityBadgeLabel}
           {pinCount != null ? ` · ${pinCount.toLocaleString()} in view` : ""}
@@ -1018,7 +1018,7 @@ export function MapView({ projects: initialProjects, city: initialCity }: Props)
         <MapFilters value={filters} onChange={updateFilters} />
       </div>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-30 md:bottom-6 md:left-5">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-30 md:bottom-6 md:left-[var(--app-nav-map-left,7.5rem)]">
         <MapPinLegend scoreMode={filters.scoreMode} />
       </div>
 

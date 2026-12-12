@@ -23,6 +23,8 @@
     "test:dashboard": "tsx --test src/lib/dashboard/home-stats.test.ts",
     "test:fresh": "tsx --test src/lib/map/ensure-fresh.test.ts",
     "test:map-safe": "tsx --test src/lib/app/map-page-safe.test.ts",
+    "test:side-nav": "tsx --test src/lib/app/side-nav.test.ts",
+    "test:iq-side-nav": "node scripts/test-iq-side-nav.mjs",
     "test:location-picker": "tsx --test src/lib/cities/location-picker.test.ts",
     "test:pins": "tsx --test src/lib/map/pin-fairness.test.ts",
     "test:quote": "tsx --test src/lib/commercial/quote-schema.test.ts src/app/api/commercial/quote/route.test.ts",
