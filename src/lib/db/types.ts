@@ -29,7 +29,17 @@ export type CityCode =
   | "austin"
   | "vancouver"
   | "new_orleans"
-  | "portland";
+  | "portland"
+  | "washington_dc"
+  | "baltimore"
+  | "durham"
+  | "raleigh"
+  | "charlotte"
+  | "nashville"
+  | "orlando"
+  | "tampa"
+  | "memphis"
+  | "pittsburgh";
 
 export type ProjectPhase =
   | "pre_construction"

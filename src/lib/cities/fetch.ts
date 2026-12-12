@@ -22,17 +22,24 @@ export async function fetchSocrataRows(
     if (opts?.throwOnError) throw new Error("Socrata resourceUrl is empty");
     return [];
   }
-  const qs = new URLSearchParams({
-    $limit: String(opts?.limit ?? 800),
-    ...params,
-  });
+  // Keep literal `$limit` / `$where` keys — some city fronts (Orlando Akamai)
+  // 403 when URLSearchParams encodes `$` as `%24`.
+  const qsParts: string[] = [
+    `$limit=${encodeURIComponent(String(opts?.limit ?? 800))}`,
+  ];
+  for (const [key, value] of Object.entries(params)) {
+    qsParts.push(`${key}=${encodeURIComponent(value)}`);
+  }
   const token =
     process.env[opts?.tokenEnv || "SOCRATA_APP_TOKEN"]?.trim() ||
     process.env.NYC_OPEN_DATA_APP_TOKEN?.trim();
-  const url = `${resourceUrl}?${qs.toString()}`;
+  const url = `${resourceUrl}?${qsParts.join("&")}`;
   const res = await fetch(url, {
     headers: {
       Accept: "application/json",
+      // Some city Socrata fronts (e.g. Orlando) 403 bare bots without a UA.
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
       ...(token ? { "X-App-Token": token } : {}),
     },
     next: { revalidate: 0 },
@@ -68,37 +75,87 @@ export type ArcGisFeature = {
 export async function fetchArcGisFeatures(
   layerUrl: string,
   params: Record<string, string> = {},
-  opts?: { limit?: number },
+  opts?: {
+    limit?: number;
+    /** Page with resultOffset until limit or empty page. */
+    pageSize?: number;
+    throwOnError?: boolean;
+  },
 ): Promise<ArcGisFeature[]> {
-  if (!layerUrl) return [];
-  const qs = new URLSearchParams({
-    where: "1=1",
-    outFields: "*",
-    returnGeometry: "true",
-    outSR: "4326",
-    f: "json",
-    resultRecordCount: String(opts?.limit ?? 800),
-    ...params,
-  });
+  if (!layerUrl) {
+    if (opts?.throwOnError) throw new Error("ArcGIS layerUrl is empty");
+    return [];
+  }
+  const limit = opts?.limit ?? 800;
+  const pageSize = Math.min(opts?.pageSize ?? Math.min(limit, 1000), limit);
   const base = layerUrl.replace(/\/$/, "");
-  const url = `${base}/query?${qs.toString()}`;
-  const res = await fetch(url, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: 0 },
-  });
-  if (!res.ok) {
-    console.warn("[arcgis]", layerUrl, res.status, await res.text().catch(() => ""));
-    return [];
+  const out: ArcGisFeature[] = [];
+  let offset = 0;
+  while (out.length < limit) {
+    const take = Math.min(pageSize, limit - out.length);
+    const qs = new URLSearchParams({
+      where: "1=1",
+      outFields: "*",
+      returnGeometry: "true",
+      outSR: "4326",
+      f: "json",
+      resultRecordCount: String(take),
+      ...params,
+    });
+    // Some servers (e.g. DC DCRA) 500 when resultOffset is present even as 0.
+    if (offset > 0) qs.set("resultOffset", String(offset));
+    const url = `${base}/query?${qs.toString()}`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 0 },
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      const msg = `[arcgis] ${res.status} ${url} ${body.slice(0, 200)}`;
+      if (opts?.throwOnError) throw new Error(msg);
+      console.warn(msg);
+      break;
+    }
+    const body = (await res.json()) as {
+      error?: { message?: string };
+      features?: ArcGisFeature[];
+      exceededTransferLimit?: boolean;
+    };
+    if (body.error) {
+      const msg = `[arcgis] ${layerUrl} ${body.error.message}`;
+      if (opts?.throwOnError) throw new Error(msg);
+      console.warn(msg);
+      break;
+    }
+    const features = Array.isArray(body.features) ? body.features : [];
+    out.push(...features);
+    if (features.length < take) break;
+    offset += features.length;
+    if (!body.exceededTransferLimit && features.length === 0) break;
   }
-  const body = (await res.json()) as {
-    error?: { message?: string };
-    features?: ArcGisFeature[];
-  };
-  if (body.error) {
-    console.warn("[arcgis]", layerUrl, body.error.message);
-    return [];
+  return out;
+}
+
+/** Centroid of first polygon ring (lng/lat). */
+export function polygonRingCentroid(
+  geometry?: ArcGisFeature["geometry"] & { rings?: number[][][] },
+): { lat: number; lng: number } | null {
+  const rings = (geometry as { rings?: number[][][] } | undefined)?.rings;
+  const ring = rings?.[0];
+  if (!ring?.length) return null;
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const pt of ring) {
+    const x = pt[0];
+    const y = pt[1];
+    if (typeof x !== "number" || typeof y !== "number") continue;
+    sx += x;
+    sy += y;
+    n += 1;
   }
-  return Array.isArray(body.features) ? body.features : [];
+  if (!n) return null;
+  return { lng: sx / n, lat: sy / n };
 }
 
 export function arcGisEpochToIso(v: unknown): string | null {

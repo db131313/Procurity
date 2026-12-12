@@ -1,10 +1,12 @@
 /**
- * Runtime served flags: signal areas are live only when ≥10 commercial rows exist.
- * (Lowered from 25 so a first sync of new-business signals can go live quickly.)
+ * Runtime served flags:
+ * - Signal areas (NY SLA / CT liquor): ≥10 commercial rows.
+ * - New East/Southeast cities: ≥25 commercial rows.
  */
 
 import {
   DYNAMIC_SERVED_CITY_CODES,
+  EAST_DYNAMIC_CITY_CODES,
   PICKER_CITIES,
   type PickerCity,
 } from "./picker";
@@ -18,6 +20,14 @@ export const DYNAMIC_SERVED_CITIES = DYNAMIC_SERVED_CITY_CODES;
 
 /** Signal-only areas (NY SLA / CT liquor) flip live at this commercial row count. */
 export const MIN_SERVED_LOCATIONS = 10;
+
+/** East Coast / Southeast open-data cities flip live at this count. */
+export const MIN_SERVED_EAST_LOCATIONS = 25;
+
+export function minServedForCity(code: CityCode): number {
+  if (EAST_DYNAMIC_CITY_CODES.has(code)) return MIN_SERVED_EAST_LOCATIONS;
+  return MIN_SERVED_LOCATIONS;
+}
 
 export type LiveCityStatus = {
   id: string;
@@ -65,13 +75,14 @@ export async function getLiveCityStatuses(): Promise<LiveCityStatus[]> {
     const count = code ? (counts.get(code) ?? 0) : 0;
     const entry = code ? sync[code] : undefined;
     if (code && DYNAMIC_SERVED_CITIES.has(code)) {
-      const served = count >= MIN_SERVED_LOCATIONS;
+      const need = minServedForCity(code);
+      const served = count >= need;
       const reason = served
         ? null
         : c.comingSoonReason ||
           entry?.error ||
           (count > 0
-            ? `Only ${count} commercial locations (need ${MIN_SERVED_LOCATIONS})`
+            ? `Only ${count} commercial locations (need ${need})`
             : "No commercial locations synced yet — run Sync cities");
       return {
         id: c.id,

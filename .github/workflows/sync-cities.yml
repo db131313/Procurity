@@ -39,6 +39,16 @@ on:
           - vancouver
           - new_orleans
           - fort_worth
+          - washington_dc
+          - baltimore
+          - durham
+          - raleigh
+          - charlotte
+          - nashville
+          - orlando
+          - tampa
+          - memphis
+          - pittsburgh
 
 jobs:
   sync:

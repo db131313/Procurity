@@ -16,6 +16,16 @@ import { vancouverSource } from "@/lib/sources/vancouver";
 import { philadelphiaSource } from "@/lib/sources/philadelphia";
 import { newOrleansSource } from "@/lib/sources/new-orleans";
 import { portlandSource } from "@/lib/sources/portland";
+import { washingtonDcSource } from "@/lib/sources/washington-dc";
+import { baltimoreSource } from "@/lib/sources/baltimore";
+import { durhamSource } from "@/lib/sources/durham";
+import { raleighSource } from "@/lib/sources/raleigh";
+import { charlotteSource } from "@/lib/sources/charlotte";
+import { nashvilleSource } from "@/lib/sources/nashville";
+import { orlandoSource } from "@/lib/sources/orlando";
+import { tampaSource } from "@/lib/sources/tampa";
+import { memphisSource } from "@/lib/sources/memphis";
+import { pittsburghSource } from "@/lib/sources/pittsburgh";
 import { bergenSource } from "@/lib/sources/bergen";
 import { hudsonSource } from "@/lib/sources/hudson";
 import { essexNjSource } from "@/lib/sources/essex-nj";
@@ -53,6 +63,16 @@ type CityParam =
   | "philadelphia"
   | "new_orleans"
   | "portland"
+  | "washington_dc"
+  | "baltimore"
+  | "durham"
+  | "raleigh"
+  | "charlotte"
+  | "nashville"
+  | "orlando"
+  | "tampa"
+  | "memphis"
+  | "pittsburgh"
   | "bergen"
   | "hudson"
   | "essex_nj"
@@ -77,6 +97,16 @@ const CITY_SOURCES: Partial<Record<CityCode, DataSource>> = {
   philadelphia: philadelphiaSource,
   new_orleans: newOrleansSource,
   portland: portlandSource,
+  washington_dc: washingtonDcSource,
+  baltimore: baltimoreSource,
+  durham: durhamSource,
+  raleigh: raleighSource,
+  charlotte: charlotteSource,
+  nashville: nashvilleSource,
+  orlando: orlandoSource,
+  tampa: tampaSource,
+  memphis: memphisSource,
+  pittsburgh: pittsburghSource,
   bergen: bergenSource,
   hudson: hudsonSource,
   essex_nj: essexNjSource,

@@ -154,6 +154,46 @@ export const SOURCE_CATALOG: Record<
     name: "Connecticut Liquor Permits (signal)",
     url: "https://data.ct.gov/resource/gwv2-eswx",
   },
+  "dc-dcra-building-permits": {
+    name: "Washington DC DCRA Building Permits",
+    url: "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/DCRA/FeatureServer",
+  },
+  "baltimore-dhcd-building-permits": {
+    name: "Baltimore DHCD Housing and Building Permits",
+    url: "https://baltegis.baltimorecity.gov/mapping/rest/services/Housing/DHCD_Open_Baltimore_Datasets/FeatureServer/3",
+  },
+  "durham-active-building-permits": {
+    name: "Durham Active Building Permits",
+    url: "https://services2.arcgis.com/G5vR3cOjh6g2Ed8E/arcgis/rest/services/Permits/FeatureServer/13",
+  },
+  "raleigh-building-permits": {
+    name: "Raleigh Building Permits",
+    url: "https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Building_Permits_Issued_Past_180_Days/FeatureServer/0",
+  },
+  "charlotte-landdev-commercial": {
+    name: "Charlotte Land Development Commercial Projects",
+    url: "https://gis.charlottenc.gov/arcgis/rest/services/PLN/LandDevCommercialProjects/MapServer/0",
+  },
+  "nashville-building-permits-issued": {
+    name: "Nashville Building Permits Issued",
+    url: "https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Building_Permits_Issued_2/FeatureServer/0",
+  },
+  "orlando-permit-applications": {
+    name: "Orlando Permit Applications",
+    url: "https://data.cityoforlando.net/resource/ryhf-m453",
+  },
+  "hillsborough-issued-permits": {
+    name: "Hillsborough Residential/Commercial Issued Permits",
+    url: "https://maps.hillsboroughcounty.org/arcgis/rest/services/PermitsPlus/ResidentialCommericalIssuedPermitsCertOccMapService/MapServer/0",
+  },
+  "memphis-dpd-building-permits": {
+    name: "Memphis DPD Building Permits",
+    url: "https://services2.arcgis.com/saWmpKJIUAjyyNVc/arcgis/rest/services/DPD_Building_Permits/FeatureServer/0",
+  },
+  "pittsburgh-pli-permits-wprdc": {
+    name: "Pittsburgh PLI Permits (WPRDC)",
+    url: "https://data.wprdc.org/dataset/pli-permits",
+  },
 };
 
 export function sourceLabel(sourceDataset: string | null | undefined): string {
